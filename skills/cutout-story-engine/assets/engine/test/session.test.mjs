@@ -96,7 +96,7 @@ test("a sequel keeps its own plan, reuses built assets and renders only after bo
   sequel.characters[0].source = sequel.environments[0].source = "reuse";
   const yard = {...sequel.environments[0], id:"Yard", component:"Yard", source:"build"};
   sequel.environments.push(yard);
-  sequel.scenes.push({...structuredClone(sequel.scenes[0]), id:"outside", environmentId:"Yard"});
+  sequel.scenes.push({...structuredClone(sequel.scenes[0]), id:"outside", environmentId:"Yard", transition:"hardCut"});
   sequel.durationSec *= 2;
   // A silent fixture exercises real production scheduling without paid APIs or binaries.
   for (const scene of sequel.scenes) Object.assign(scene, {lines:[], sfx:[], ambience:null});

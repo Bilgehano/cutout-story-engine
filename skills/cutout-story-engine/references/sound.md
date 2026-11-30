@@ -22,7 +22,7 @@ Never voice physical actions or ambient events. Convey them with three channels:
 
 1. **Ambience** (`scene.ambience`): one looping ElevenLabs sound-generation prompt per scene, e.g. `"quiet bedroom at night, faint distant traffic, soft room tone"`. Mixed at volume 0.18. Present-day scenes only; one bed per location.
 2. **SFX** (`scene.sfx[]`): `{ prompt, atSec, durationSec }`, one cue per physical event, mixed at 0.85. Prompts are concrete and short: `"single slow heavy heartbeat, close and muffled, chest resonance"`, `"two soft knuckle knocks on a wooden door"`, `"one dull body thud on a carpeted floor"`.
-3. **Visual events** (`scene.events[]`): `{ type, atSec, durationSec?, characterId?, value? }` synchronized to the SFX `atSec`.
+3. **Visual events** (`scene.events[]`): `{ type, atSec, durationSec?, characterId?, value?, sfx? }`. A sound that belongs to a visible action goes in that event's `sfx` (`{ prompt, volume?, durationSec? }`), so it starts exactly with the picture; `scene.sfx` is for sounds with nothing on screen to sync to.
 
 **Never generate:** crowd laughter, cheering or applause; phone vibrations, beeps, monitor tones or flatlines in a hook; whooshes to fill silence. They sound synthetic and cost more retention than they add. Laughter is shown, not heard: smug faces, chat messages, a climbing reaction counter.
 

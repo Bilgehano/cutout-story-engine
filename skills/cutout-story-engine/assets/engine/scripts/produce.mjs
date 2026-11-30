@@ -318,6 +318,32 @@ async function main() {
     scenes.push(produced);
   }
 
+  // Delivery check: a line far louder or quieter than the speaker's usual level was probably whispered or shouted.
+  const level = (file) => {
+    const out = spawnSync("ffmpeg", ["-hide_banner", "-nostats", "-i", file, "-af", "volumedetect", "-f", "null", "-"], { encoding: "utf8" });
+    const m = /mean_volume:\s*(-?[\d.]+) dB/.exec(out.stderr ?? "");
+    return m ? Number(m[1]) : null;
+  };
+  const bySpeaker = new Map();
+  for (const s of scenes) for (const seg of s.segments) {
+    const db = level(path.join("public", seg.audioFile));
+    if (db === null) continue;
+    if (!bySpeaker.has(seg.speakerId)) bySpeaker.set(seg.speakerId, []);
+    bySpeaker.get(seg.speakerId).push({ db, scene: s.id, text: seg.text });
+  }
+  for (const [speaker, takes] of bySpeaker) {
+    if (takes.length < 3) continue;
+    const median = [...takes].map((t) => t.db).sort((a, b) => a - b)[Math.floor(takes.length / 2)];
+    for (const t of takes) {
+      const diff = t.db - median;
+      if (Math.abs(diff) > 4) {
+        const msg = `${t.scene}: "${t.text.slice(0, 30)}" is ${Math.abs(diff).toFixed(1)} dB ${diff > 0 ? "louder" : "quieter"} than ${speaker}'s usual level (${diff > 0 ? "shouted?" : "whispered?"}). Check the tags.`;
+        warnings.push(msg);
+        log(`WARNING: ${msg}`);
+      }
+    }
+  }
+
   const episode = {
     episodeNumber: draft.episodeNumber,
     languageCode: draft.languageCode,

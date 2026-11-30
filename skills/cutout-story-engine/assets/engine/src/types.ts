@@ -139,7 +139,7 @@ export type SceneCharacter = {
 
 export type EpisodeScene = {
   /** "whip": fast sideways swish into the scene (same moment, new angle or place). */
-  transition?: "cut" | "blink" | "flash" | "fadeFromBlack" | "eyesOpen" | "whip";
+  transition?: "cut" | "hardCut" | "blink" | "flash" | "fadeFromBlack" | "eyesOpen" | "whip";
   exit?: "flash" | "eyesClose";
   effect?: "heartAttack" | "dying";
   /** Small time stamp shown at the top of the scene. */

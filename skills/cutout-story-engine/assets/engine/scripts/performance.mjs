@@ -49,6 +49,8 @@ const FPS = 30;
 export const FIT_PAD = 0.12;
 export const FIT_SLACK = 0.35;
 const round = (seconds) => Math.round(seconds * FPS) / FPS;
+/** An event ending this close to the planned scene end counts as "until the end". */
+const END_TOLERANCE = 0.25;
 
 /**
  * Fits a scene to its recorded speech. Every cue that starts at or after the end of a resized slot
@@ -78,7 +80,7 @@ export function fitScene(scene, spoken, changes = []) {
   // An event planned to last until the scene end (a held prop, a title) still lasts until the new end.
   for (const e of fitted.events ?? []) {
     const planned = scene.events.find((p) => p.type === e.type && p.value === e.value && p.characterId === e.characterId && p.durationSec === e.durationSec);
-    if (planned && planned.atSec + planned.durationSec >= plannedEnd - 1 / FPS) e.durationSec = round(fitted.durationSec - e.atSec);
+    if (planned && planned.atSec + planned.durationSec >= plannedEnd - END_TOLERANCE) e.durationSec = round(fitted.durationSec - e.atSec);
   }
   return fitted;
 }

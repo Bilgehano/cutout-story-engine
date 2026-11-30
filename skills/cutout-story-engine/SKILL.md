@@ -38,7 +38,20 @@ Paths starting with `workflows/`, `references/`, `scripts/init.mjs` or `assets/`
 
 1. **Find the project.** The project is the folder the user is working in. If it has no `.cutout-engine.json`, the only valid workflow is `/setup`, which installs the engine there with `node <skill>/scripts/init.mjs`.
 2. **Keep the engine current.** Run `node <skill>/scripts/init.mjs --sync` from the project folder. It prints "up to date" and does nothing when the project already has this skill's engine; otherwise it replaces the changed engine files (old copies go to `.engine-backup/`, series data is never touched). If it says files were replaced, tell the user in one line; if it says dependencies changed, run `npm install`. Engine fixes belong in the skill, not in one project, because the next sync replaces them.
-3. **Read the project's `AGENTS.md` once.** It is the non-negotiable constitution: setup gatekeeper, SVG-only art, show-don't-tell, the three speech modes and mandatory visual QA.
+3. **Read the creator profile** `~/.cutout-story-engine/profile.json` if it exists: `rules` are this creator's standing preferences for every series (for example "thoughts never whispered"). They apply like `series.json` rules; series rules win on conflict.
+4. **Read the project's `AGENTS.md` once.** It is the non-negotiable constitution: setup gatekeeper, SVG-only art, show-don't-tell, the three speech modes and mandatory visual QA.
+
+## Automatic direction (`scripts/direct.mjs`)
+
+The engine applies these to every plan before lint and render, so plans stay short and the basics never depend on memory:
+
+- **Series intro:** `series.json` `intro.scenes` open every episode; the plan sets `"intro": false` to skip it.
+- **Transitions:** a scene planned as `cut` that changes set gets `whip` plus a whoosh; one with a time `label` gets `flash`. `hardCut` keeps a deliberate hard cut. Same-set cuts stay cuts.
+- **Camera:** a scene with two or more characters and no planned `camera` event glides to each new speaker (face shot, 0.35s). Plan any camera event to direct the scene yourself.
+- **Event sounds:** an event's `sfx` (`{ prompt, volume?, durationSec? }`) starts with the event and moves with it when timing is fitted. Use it for every sound that belongs to something visible (writing, a door, a slam).
+- **Delivery:** lines carry `intensity` 1 (everyday, default), 2 or 3; whisper, shout or crying tags need 3 or lint warns. `produce` warns when a take is more than 4 dB louder or quieter than the speaker's usual level.
+
+Revisions edit the plan in place: `npm run session -- set <path> <json>`, `insert <path> <json>` and `remove <path>`, where scene, character and environment ids name array items (`scenes.pred2.lines.1.intensity`, `scenes.+` appends). Then lock again. Approved, unchanged assets keep their QA across plan versions, so `/video` only rechecks new or unlocked artwork.
 
 ## Shared contracts (`src/types.ts`)
 

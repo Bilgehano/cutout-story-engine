@@ -6,6 +6,7 @@ import { isDeepStrictEqual } from "node:util";
 import Ajv from "ajv";
 import dotenv from "dotenv";
 
+import { direct, withIntro } from "./direct.mjs";
 const json = (file) => JSON.parse(fs.readFileSync(file, "utf8"));
 const validate = new Ajv({ allErrors: true }).compile(json(new URL("./plan.schema.json", import.meta.url)));
 const check = (ok, message) => { if (!ok) throw new Error(message); };
@@ -50,6 +51,36 @@ function setup() {
   return json("story-bible.json");
 }
 
+const series = () => (fs.existsSync("series.json") ? json("series.json") : null);
+
+/** Plan edits by path, so revisions need no throwaway scripts: scene, character and environment ids name array items. */
+function editPlan(file, command, where, value) {
+  check(where, `Usage: npm run session -- ${command} <path> ${command === "remove" ? "" : "<json value>"}`);
+  const plan = json(file);
+  const keys = where.split(".");
+  const last = keys.pop();
+  const step = (node, key) => (Array.isArray(node) && !/^\d+$/.test(key) ? node.find((x) => x?.id === key) : node?.[key]);
+  const parent = keys.reduce((node, key) => {
+    const next = step(node, key);
+    check(next !== undefined, `No ${key} in ${where}.`);
+    return next;
+  }, plan);
+  const index = Array.isArray(parent) ? (/^\d+$/.test(last) ? Number(last) : last === "+" ? parent.length : parent.findIndex((x) => x?.id === last)) : last;
+  check(index !== -1, `No ${last} in ${where}.`);
+  if (command === "remove") {
+    check(step(parent, last) !== undefined, `No ${last} in ${where}.`);
+    if (Array.isArray(parent)) parent.splice(index, 1); else delete parent[index];
+  } else {
+    let parsed;
+    try { parsed = JSON.parse(value); } catch { parsed = value; }
+    if (command === "insert") { check(Array.isArray(parent), "insert needs an array position"); parent.splice(index, 0, parsed); }
+    else parent[index] = parsed;
+  }
+  if (Array.isArray(plan.scenes)) plan.durationSec = plan.scenes.reduce((n, s) => n + frames(s.durationSec ?? 0), 0) / 30;
+  fs.writeFileSync(file, `${JSON.stringify(plan, null, 2)}\n`);
+  return { edited: where, durationSec: plan.durationSec, next: "npm run session -- lock" };
+}
+
 function unique(values, name) {
   planned(new Set(values).size === values.length, `Duplicate ${name}.`);
 }
@@ -81,7 +112,7 @@ export function validatePlan(raw, bible, number) {
       (c.conditions ?? []).forEach((x) => require(asset.conditions?.includes(x), `undeclared condition ${c.characterId}/${x}`));
     });
     for (const cue of [...s.lines, ...s.sfx, ...s.events]) {
-      require(frames(cue.durationSec) > 0 && frames(cue.atSec) + frames(cue.durationSec) <= frames(s.durationSec), "cue outside the scene");
+      require(frames(cue.durationSec) > 0 && frames(cue.atSec + cue.durationSec) <= frames(s.durationSec), "cue outside the scene");
     }
     let end = 0;
     for (const line of s.lines) {
@@ -157,7 +188,25 @@ export function lint(p) {
   if (firstSound > 0.5) warn(first, `first sound at ${firstSound === Infinity ? "never" : `${firstSound}s`}; start on a sound or line within 0.5s`);
   if (first.durationSec > 4) warn(first, `opening shot runs ${first.durationSec}s; cut or move the camera by 3s`);
   if (!last.events.some((e) => e.type === "endCard")) warn(last, "no endCard; end on the series call to action");
-  if (p.scenes.filter((s) => s.lines.some((l) => l.lineType === "narration")).length > 2) warn(null, "narration in more than two scenes; show it instead");
+  const intro = new Set((series()?.intro?.scenes ?? []).map((s) => s.id));
+  if (p.scenes.filter((s) => !intro.has(s.id) && s.lines.some((l) => l.lineType === "narration")).length > 2) warn(null, "narration in more than two scenes; show it instead");
+  const extreme = /whisper|shout|scream|yell|cry|crying|sob|tearful|loud|hush/i;
+  for (const s of p.scenes) for (const l of s.lines) {
+    if ((l.intensity ?? 1) < 3 && (l.tags ?? []).some((t) => extreme.test(t))) warn(s, `"${l.text.slice(0, 30)}" has tags [${l.tags}] but intensity ${l.intensity ?? 1}; use everyday tags or set intensity 3 on purpose`);
+  }
+  for (const s of p.scenes) {
+    const talking = s.lines.filter((l) => l.lineType === "dialogue");
+    if (s.events.some((e) => e.type === "mouthAlong")) warn(s, "mouthAlong makes two mouths move at once; viewers read it as both talking");
+    for (const [k, a] of talking.entries()) for (const b of talking.slice(k + 1)) if (b.atSec < a.atSec + a.durationSec - 0.05) warn(s, "two dialogue lines overlap");
+  }
+  const shot = (s) => `${s.environmentId}/${s.timeOfDay}/${s.events.filter((e) => e.type === "prop").map((e) => e.value).sort()}`;
+  p.scenes.forEach((s, i) => {
+    if (!s.events.some((e) => e.type === "title")) return;
+    const later = p.scenes.slice(i + 1).find((x) => !x.events.some((e) => e.type === "title") && shot(x) === shot(s));
+    if (later) warn(s, `opens on the same shot as ${later.id}; the hook must not reuse a later shot`);
+  });
+  const hook = p.scenes.find((s) => !intro.has(s.id) && s.events.some((e) => e.type === "title"));
+  if (hook && !hook.lines.some((l) => l.lineType !== "thought")) warn(hook, "the hook has no spoken promise; say what this episode will prove or reveal");
   p.scenes.forEach((s, i) => {
     const before = p.scenes[i - 1];
     if (before && before.perspective !== s.perspective && (s.transition ?? "cut") === "cut" && !before.exit) warn(s, "time jump without a transition (flash, blink, eyesClose/eyesOpen)");
@@ -240,14 +289,24 @@ export function session(command, arg) {
   const dir = `sessions/episode-${latest}`;
   const file = `${dir}/plan.json`;
   planned(latest && fs.existsSync(file), `Missing active episode plan (${file}).`);
+  if (["set", "remove", "insert"].includes(command)) return editPlan(file, command, arg, process.argv[4]);
   const raw = fs.readFileSync(file, "utf8");
   let parsed;
   try { parsed = JSON.parse(raw); } catch (e) { planned(false, `${file}: ${e.message}`); }
-  const plan = validatePlan(parsed, bible, latest);
+  const plan = direct(validatePlan(withIntro(parsed, series()), bible, latest));
   const hash = createHash("sha256").update(raw).digest("hex");
   const marked = (stage) => fs.existsSync(`${dir}/${stage}.lock`) && fs.readFileSync(`${dir}/${stage}.lock`, "utf8") === hash;
   const mark = (stage) => fs.writeFileSync(`${dir}/${stage}.lock`, hash);
   if (command !== "lock") planned(marked("create"), "No completed /create for this version of the active plan.");
+  // Assets whose approved artwork is untouched keep their QA from earlier plans; only new or unlocked ones need a fresh receipt.
+  const settled = (kind) => {
+    const [collection, folder] = kinds[kind];
+    return plan[collection].every((asset) => {
+      const entry = bible[collection].find((item) => item.id === asset.id);
+      const file = assetFile(folder, asset.component);
+      return entry && !entry.needsUpdate && entry.fingerprint && fs.existsSync(file) && entry.fingerprint === fingerprint(file);
+    });
+  };
   const scan = () => Object.fromEntries(Object.keys(kinds).map((kind) => [kind, inventory(plan, bible, kind)]));
   let missing = scan();
   if (command === "lock") {
@@ -265,7 +324,7 @@ export function session(command, arg) {
   } else if (command === "video") {
     for (const kind of Object.keys(kinds)) {
       check(!missing[kind].length, `Missing ${kind}: ${missing[kind].join(", ")}. Resume /video to build assets.`);
-      check(marked(kind), `Resume /video: ${kind} QA is incomplete for this plan.`);
+      check(marked(kind) || settled(kind), `Resume /video: ${kind} QA is incomplete for this plan.`);
     }
   } else check(command === "status", `Unknown session command: ${command}`);
   return { dir, plan, bible, missing, ...(["lock", "status"].includes(command) ? { warnings: lint(plan) } : {}) };
