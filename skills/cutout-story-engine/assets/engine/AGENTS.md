@@ -31,15 +31,17 @@ Characters and the storyteller MUST NEVER verbally describe physical actions, de
 
 Every script segment is exactly one of:
 
-- `"dialogue"`: spoken aloud by a character (`character.voiceId`). Rhubarb lip-sync runs; only that character's mouth moves (no speech gestures).
+- `"dialogue"`: spoken aloud by a character (`character.voiceId`). Rhubarb lip-sync runs; only that character's mouth moves (no speech gestures), except a character with a planned `mouthAlong` event, who silently mouths the same words as a visual gag.
 - `"thought"`: a character's inner monologue (`character.voiceId`). The character's mouth MUST stay closed (`mouthShape="X"`, `isTalking=false`); the character reacts only via `eyeLook` and `mood` eyebrows.
 - `"narration"`: spoken by the Storyteller (`narratorVoiceId`, speaker `"narrator"`). ALL character mouths MUST stay closed (`mouthShape="X"`, `isTalking=false`).
 
 ## 6. Mandatory Visual QA
 
-Every newly created or edited character/environment SVG must be rendered to a PNG still via `npx remotion still` into `out/` and visually inspected before you finish. Fix defects and re-render until the still is clean.
+Every newly created or edited character/environment SVG must be rendered to a PNG still via `npx remotion still` into `out/characters/` or `out/environments/` and visually inspected before you finish. Fix defects and re-render until the still is clean.
 
 ## Operating Notes
+
+- `out/` layout: `out/episode-N/` holds `episode_N.mp4`, `sheet.png`, `qa/` stills and `revisions/` (earlier renders and sheets); `out/characters/<Id>.png` and `out/environments/<Id>.png` hold asset QA stills. Put nothing loose in `out/`.
 
 - Never commit or print secrets. `.env`, `story-bible.json`, `refs/`, `bin/`, generated characters/environments, audio caches, `src/data/` and `out/` are git-ignored.
 - Audio is cached by SHA-256; re-renders after animation tweaks must cost 0 ElevenLabs credits. Never delete `public/audio`, `public/sfx` or `public/ambience` caches without asking.

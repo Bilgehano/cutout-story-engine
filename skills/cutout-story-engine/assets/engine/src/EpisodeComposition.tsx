@@ -16,7 +16,7 @@ import { Subtitle } from "./components/Subtitle";
 import { SceneTransitions } from "./components/Transitions";
 import { HeartOverlay, useHeartStyle } from "./components/HeartEffect";
 import { HeartAttack } from "./components/HeartAttack";
-import { EndCard, RoomEffects, TimeLabel, TitleCard, cameraStyle } from "./components/Overlays";
+import { Counter, EndCard, RoomEffects, Stamp, TimeLabel, TitleCard, cameraStyle } from "./components/Overlays";
 import type {
   EpisodeData,
   EpisodeEvent,
@@ -220,7 +220,11 @@ const SceneView: React.FC<{ scene: EpisodeScene; languageCode?: string }> = ({ s
       }
     }
 
-    const mouth = mouthAt(scene, frame, fps, id);
+    // A planned "mouthAlong" lets a character silently mouth the words someone else is saying.
+    const along = sortedEvents(scene.events, "mouthAlong", id).some((e) => frame >= e.frame && frame < e.frame + e.durationInFrames);
+    const mouth = along && activeSegment?.lineType === "dialogue" && activeSegment.speakerId !== id
+      ? mouthAt(scene, frame, fps, activeSegment.speakerId)
+      : mouthAt(scene, frame, fps, id);
     const lids = heldState(sortedEvents(scene.events, "eyes", id), frame, fps, 0, (v) => (v === "closed" ? 1 : 0));
     const rising = sortedEvents(scene.events, "standUp", id)[0];
     const falling = sortedEvents(scene.events, "fall", id)[0];
@@ -270,6 +274,8 @@ const SceneView: React.FC<{ scene: EpisodeScene; languageCode?: string }> = ({ s
 
   const attack = scene.effect === "heartAttack" ? scene.characters[0] : null;
   const progress = Math.min(1, frame / 14);
+  // Whip: the new shot swishes in from the right with motion blur over 8 frames.
+  const whip = scene.transition === "whip" ? Math.max(0, 1 - frame / 8) ** 2 : 0;
   const time = activeSegment ? (frame - activeSegment.startFrame) / fps : -1;
   const caption = activeSegment?.captions?.find(cue => time >= cue.start && time < cue.end);
   return (
@@ -285,8 +291,9 @@ const SceneView: React.FC<{ scene: EpisodeScene; languageCode?: string }> = ({ s
       ) : (<>
       <AbsoluteFill style={heart}>
       <AbsoluteFill style={{
-        filter: scene.perspective === "memory" ? "grayscale(1) brightness(0.72) contrast(1.18)" : undefined,
+        filter: [scene.perspective === "memory" ? "grayscale(1) brightness(0.72) contrast(1.18)" : "", whip > 0 ? `blur(${(28 * whip).toFixed(1)}px)` : ""].join(" ").trim() || undefined,
         clipPath: scene.transition === "blink" ? `inset(${50 * (1 - progress)}% 0)` : undefined,
+        transform: whip > 0 ? `translateX(${(1080 * whip).toFixed(0)}px) skewX(${(-8 * whip).toFixed(2)}deg)` : undefined,
         backgroundColor: "#000",
       }}>
       <AbsoluteFill style={cameraStyle(scene.events, frame)}>
@@ -296,6 +303,8 @@ const SceneView: React.FC<{ scene: EpisodeScene; languageCode?: string }> = ({ s
           doorState={doorState}
           phoneVibrate={phoneVibrate}
           lightFlicker={lightFlicker}
+          cues={sortedEvents(scene.events, "prop").filter((e) => frame >= e.frame && frame < e.frame + e.durationInFrames).map((e) => String(e.value))}
+          cueFrames={Object.fromEntries(sortedEvents(scene.events, "prop").filter((e) => frame >= e.frame && frame < e.frame + e.durationInFrames).map((e) => [String(e.value), frame - e.frame]))}
         >
           {actors}
         </Background>
@@ -321,6 +330,8 @@ const SceneView: React.FC<{ scene: EpisodeScene; languageCode?: string }> = ({ s
       <SceneTransitions scene={scene} />
       <TimeLabel text={scene.label} />
       <TitleCard scene={scene} />
+      <Counter scene={scene} />
+      <Stamp scene={scene} />
       <EndCard scene={scene} />
 
       {scene.segments.map((segment) => (

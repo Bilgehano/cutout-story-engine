@@ -72,6 +72,6 @@ One component per character. Switch only the affected layers from `outfit` (clot
 
 Use `animation.md` rules only if needed. Render one sheet, with props `{"characterId":"Mara","poses":["standing"],"outfits":[],"conditions":[]}`:
 
-`npx remotion still src/index.ts CharacterSheet out/char_Mara.png --props=src/data/check.char.json --scale=0.5 --log=error`
+`npx remotion still src/index.ts CharacterSheet out/characters/Mara.png --props=src/data/check.char.json --scale=0.5 --log=error`
 
 Approved files are fingerprinted. Never edit a locked character; extending one requires the user to approve `npm run session -- unlock <id>`.

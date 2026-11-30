@@ -2,6 +2,10 @@
 
 Run the steps in order. Stop and report on any failure; never fake a passing check.
 
+## Step 0 - Project folder
+
+The project is the folder the user opened; never create, choose or move to another folder. A new series starts in an empty folder the user made: setup turns it into the full project skeleton (engine code, `out/` and `sessions/` folders, `story-bible.json`, `series.template.json`, MCP config). If the folder already holds a different project or unrelated files, say so and ask before installing. One folder holds one series.
+
 ## Step 1 - Engine install
 
 Run `node -v` (Node 18+ required; if missing, stop and tell the user how to install it for their OS). The project is the folder the user is working in; the engine lives in this skill under `assets/engine/`.

@@ -17,4 +17,4 @@ Time-of-day palettes: `day` bright and neutral, `sunset` warm orange wash + long
 
 Props `{"environmentId":"Bedroom","characterId":"Mara","pose":"sitting_desk"}`:
 
-`npx remotion still src/index.ts EnvironmentCheck out/bg_Bedroom.png --props=src/data/check.env.json --scale=0.5 --log=error`
+`npx remotion still src/index.ts EnvironmentCheck out/environments/Bedroom.png --props=src/data/check.env.json --scale=0.5 --log=error`

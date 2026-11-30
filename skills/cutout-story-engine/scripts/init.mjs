@@ -28,7 +28,7 @@ const MARKER = ".cutout-engine.json";
 /** Stored without a leading dot so they cannot affect the skill repository or be dropped by installers. */
 const RENAMED = { gitignore: ".gitignore", "env.example": ".env.example" };
 /** Folders the project needs; created empty with a .gitkeep so the project's .gitignore rules apply. */
-const KEEP_DIRS = ["bin", "refs", "public/audio", "public/sfx", "public/ambience", "public/lipsync", "src/data"];
+const KEEP_DIRS = ["bin", "refs", "public/audio", "public/sfx", "public/ambience", "public/lipsync", "src/data", "sessions", "out/characters", "out/environments"];
 
 const args = process.argv.slice(2);
 const flag = (name) => args.includes(name);

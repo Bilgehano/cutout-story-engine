@@ -4,11 +4,11 @@ Read `references/animation.md` and section 8 of `references/storytelling.md` (in
 
 ## Gatekeeper
 
-Verify `.setup-complete`, `.env` (non-empty `ELEVENLABS_API_KEY`), `story-bible.json` and `bin/rhubarb`(`.exe`). If ANY is missing, HALT, list what is missing and tell the user to run `/setup`. Also HALT if no `out/episode_*.mp4` exists and tell the user to run `/video`.
+Verify `.setup-complete`, `.env` (non-empty `ELEVENLABS_API_KEY`), `story-bible.json` and `bin/rhubarb`(`.exe`). If ANY is missing, HALT, list what is missing and tell the user to run `/setup`. Also HALT if no `out/episode-*/episode_*.mp4` exists and tell the user to run `/video`.
 
 ## Step 1 - Technical audit
 
-1. Run `npm run session -- video`. Use only the returned episode's `out/episode_<N>.mp4` and `sessions/episode-N/episode.json`. If either is missing or predates the locked plan, stop and request `/video`. Run `ffprobe -v error -show_entries stream=codec_type,codec_name,width,height,r_frame_rate,sample_rate,channels -show_entries format=duration -of json <file>` and verify: `1080x1920`, `30/1` frame rate, audio when planned, and duration within 0.1s of `fittedSec` in `sessions/episode-N/timing.json` (the plan's length after fitting to the recorded speech).
+1. Run `npm run session -- video`. Use only the returned episode's `out/episode-N/episode_N.mp4` and `sessions/episode-N/episode.json`. If either is missing or predates the locked plan, stop and request `/video`. Run `ffprobe -v error -show_entries stream=codec_type,codec_name,width,height,r_frame_rate,sample_rate,channels -show_entries format=duration -of json <file>` and verify: `1080x1920`, `30/1` frame rate, audio when planned, and duration within 0.1s of `fittedSec` in `sessions/episode-N/timing.json` (the plan's length after fitting to the recorded speech).
 2. Validate this episode's `episode.json`:
    - every `"thought"` and `"narration"` segment has exactly the closed-mouth cue `[{ "start": 0, "end": 999, "value": "X" }]`;
    - every `"dialogue"` segment has non-empty Rhubarb `mouthCues` using only `X A B C D E F G H`, starting at `0`;
@@ -20,9 +20,9 @@ Verify `.setup-complete`, `.env` (non-empty `ELEVENLABS_API_KEY`), `story-bible.
 
 Render three stills and inspect each one visually (use frame 0 if no dialogue):
 
-- `npx remotion still src/index.ts Episode out/qa_start.png --props=sessions/episode-N/episode.json --scale=0.33 --log=error --frame=<first dialogue frame>`
-- `npx remotion still src/index.ts Episode out/qa_mid.png --props=sessions/episode-N/episode.json --scale=0.33 --log=error --frame=<middle frame>`
-- `npx remotion still src/index.ts Episode out/qa_end.png --props=sessions/episode-N/episode.json --scale=0.33 --log=error --frame=<last frame - 1>`
+- `npx remotion still src/index.ts Episode out/episode-N/qa/start.png --props=sessions/episode-N/episode.json --scale=0.33 --log=error --frame=<first dialogue frame>`
+- `npx remotion still src/index.ts Episode out/episode-N/qa/mid.png --props=sessions/episode-N/episode.json --scale=0.33 --log=error --frame=<middle frame>`
+- `npx remotion still src/index.ts Episode out/episode-N/qa/end.png --props=sessions/episode-N/episode.json --scale=0.33 --log=error --frame=<last frame - 1>`
 
 Check for: subtitle overlap with social UI zones (subtitles must sit at `bottom: 360px`; nothing important in the bottom 360px or top 250px), layer z-index bugs (characters vs. desk/foreground), facial misalignment, open mouths during thought/narration, and characters outside the canvas.
 

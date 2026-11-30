@@ -5,7 +5,8 @@
  *   locked session plan -> ElevenLabs TTS / ambience / SFX (cached by SHA-256)
  *                     -> ffmpeg + Rhubarb Lip Sync (ONLY for "dialogue" lines)
  *                     -> ffprobe durations -> src/data/episode.json
- *                     -> npx remotion render Episode out/episode_<n>.mp4
+ *                     -> npx remotion render Episode out/episode-<n>/episode_<n>.mp4
+ *                        (the previous render moves to out/episode-<n>/revisions/)
  *
  * Usage: node scripts/produce.mjs [--no-render] [--keep-timing]
  *
@@ -346,8 +347,17 @@ async function main() {
     log("--no-render set: skipping Remotion render.");
     return;
   }
-  const output = `out/episode_${draft.episodeNumber}.mp4`;
-  const raw = `out/episode_${draft.episodeNumber}.raw.mp4`;
+  // Each episode keeps its own folder: the current render, its sheet, QA stills and earlier renders.
+  const outDir = `out/episode-${draft.episodeNumber}`;
+  fs.mkdirSync(`${outDir}/revisions`, { recursive: true });
+  const output = `${outDir}/episode_${draft.episodeNumber}.mp4`;
+  const raw = `${outDir}/episode_${draft.episodeNumber}.raw.mp4`;
+  if (fs.existsSync(output)) {
+    const stamp = fs.statSync(output).mtime.toISOString().slice(0, 16).replace(/[-:]/g, "").replace("T", "-");
+    fs.renameSync(output, `${outDir}/revisions/episode_${draft.episodeNumber}_${stamp}.mp4`);
+    const sheet = `${outDir}/sheet.png`;
+    if (fs.existsSync(sheet)) fs.renameSync(sheet, `${outDir}/revisions/sheet_${stamp}.png`);
+  }
   log(`Rendering ${output} ...`);
   const render = spawnSync(
     "npx",

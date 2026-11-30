@@ -62,6 +62,10 @@ export type BackgroundProps = {
   phoneVibrate: boolean;
   /** 1 = lamp at full brightness, lower values dim the lamp. */
   lightFlicker: number;
+  /** Values of the scene's `prop` events active at this frame: set-specific prop actions such as "writing". */
+  cues?: string[];
+  /** Frames since each active cue started, so a set can animate the action. */
+  cueFrames?: Record<string, number>;
   /** The characterSlot layer: characters are rendered between mid and foreground. */
   children?: React.ReactNode;
 };
@@ -85,7 +89,11 @@ export type EventType =
   | "knock"
   | "notify"
   | "endCard"
-  | "title";
+  | "title"
+  | "counter"
+  | "stamp"
+  | "prop"
+  | "mouthAlong";
 
 export type EpisodeEvent = {
   type: EventType;
@@ -130,7 +138,8 @@ export type SceneCharacter = {
 };
 
 export type EpisodeScene = {
-  transition?: "cut" | "blink" | "flash" | "fadeFromBlack" | "eyesOpen";
+  /** "whip": fast sideways swish into the scene (same moment, new angle or place). */
+  transition?: "cut" | "blink" | "flash" | "fadeFromBlack" | "eyesOpen" | "whip";
   exit?: "flash" | "eyesClose";
   effect?: "heartAttack" | "dying";
   /** Small time stamp shown at the top of the scene. */

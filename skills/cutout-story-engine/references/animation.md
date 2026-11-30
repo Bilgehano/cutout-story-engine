@@ -14,9 +14,9 @@
 Create the props file (for example `src/data/check.char.json` containing `{"characterId":"Mara","pose":"standing"}`, and `src/data/check.env.json` containing `{"environmentId":"Bedroom","characterId":"Mara","pose":"sitting_desk"}`), then render a still:
 
 ```
-npx remotion still src/index.ts CharacterCheck out/char_Mara_check.png --props=src/data/check.char.json
-npx remotion still src/index.ts EnvironmentCheck out/bg_Bedroom_check.png --props=src/data/check.env.json
-npx remotion still src/index.ts Episode out/qa_mid.png --props=src/data/episode.json --frame=120
+npx remotion still src/index.ts CharacterCheck out/characters/Mara_check.png --props=src/data/check.char.json
+npx remotion still src/index.ts EnvironmentCheck out/environments/Bedroom_check.png --props=src/data/check.env.json
+npx remotion still src/index.ts Episode out/episode-N/qa/mid.png --props=src/data/episode.json --frame=120
 ```
 
 Inspect every PNG visually: proportions, outline weight, shading, layer order, subtitle safe-zone (`bottom: 360px`).

@@ -21,6 +21,19 @@ Turns a premise (a few sentences are enough) into finished 1080x1920, 30 FPS epi
 
 Paths starting with `workflows/`, `references/`, `scripts/init.mjs` or `assets/` are inside this skill. Every other path (`src/`, `scripts/session.mjs`, `sessions/`, `series.json`, `story-bible.json`, `out/`) is inside the user's project, and commands run from the project folder.
 
+**One project folder is one series.** The user makes an empty folder for a new series and runs `/setup` in it; setup builds the whole skeleton there (engine code, `out/` and `sessions/` folders, `story-bible.json`, `series.template.json`, MCP config). It never creates or picks a folder itself. A folder holds exactly one `series.json`, one `story-bible.json` and that series' characters, sets, audio and renders.
+
+**`out/` layout.** Nothing lies loose in `out/`:
+
+| Path | Holds |
+| --- | --- |
+| `out/episode-N/episode_N.mp4` | the current render of episode N (written by `npm run produce`) |
+| `out/episode-N/sheet.png` | its contact sheet (written by `npm run sheet`) |
+| `out/episode-N/qa/` | QA stills of that episode (`start.png`, `mid.png`, `end.png`, any extra checks) |
+| `out/episode-N/revisions/` | earlier renders and sheets; `produce` moves the previous ones here with a timestamp |
+| `out/characters/<Id>.png` | character sheets and checks (`<Id>_check.png`) |
+| `out/environments/<Id>.png` | set stills and checks (`<Id>_check.png`) |
+
 ## Before any workflow
 
 1. **Find the project.** The project is the folder the user is working in. If it has no `.cutout-engine.json`, the only valid workflow is `/setup`, which installs the engine there with `node <skill>/scripts/init.mjs`.

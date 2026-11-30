@@ -55,7 +55,7 @@
       "properties":{
         "turn":{"$ref":"#/definitions/text"},
         "perspective":{"enum":["present","memory"]},
-        "transition":{"enum":["cut","blink","flash","fadeFromBlack","eyesOpen"]},
+        "transition":{"enum":["cut","blink","flash","fadeFromBlack","eyesOpen","whip"]},
         "exit":{"enum":["flash","eyesClose"]},
         "effect":{"enum":["heartAttack","dying"]},
         "label":{"$ref":"#/definitions/text"},
@@ -74,7 +74,7 @@
         "sfx":{"type":"array","items":{"type":"object","additionalProperties":false,"required":["prompt","atSec","durationSec"],
           "properties":{"volume":{"$ref":"#/definitions/unit"},"prompt":{"$ref":"#/definitions/text"},"atSec":{"$ref":"#/definitions/at"},"durationSec":{"type":"number","minimum":0.5,"maximum":30}}}},
         "events":{"type":"array","items":{"type":"object","additionalProperties":false,"required":["type","atSec","durationSec"],
-          "properties":{"type":{"enum":["phoneVibrate","doorState","lightFlicker","characterEnter","eyeLook","mood","jump","eyes","standUp","fall","walk","camera","knock","notify","endCard","title"]},
+          "properties":{"type":{"enum":["phoneVibrate","doorState","lightFlicker","characterEnter","eyeLook","mood","jump","eyes","standUp","fall","walk","camera","knock","notify","endCard","title","counter","stamp","prop","mouthAlong"]},
             "atSec":{"$ref":"#/definitions/at"},"durationSec":{"$ref":"#/definitions/positive"},"characterId":{"$ref":"#/definitions/id"},"value":{}}}}
       }
     }

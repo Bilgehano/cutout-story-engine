@@ -33,6 +33,8 @@ export type RigLook = {
   faceExtras?: React.ReactNode;
   eyeExtras?: React.ReactNode;
   neck: React.ReactNode;
+  /** Replaces a resting arm (side 0: both arms) with a planned action (holding a phone up); drawn in front of the head. */
+  raisedArm?: { side: -1 | 0 | 1; node: React.ReactNode };
   torso: React.ReactNode;
   phase: number;
 };
@@ -216,7 +218,7 @@ export const Puppet: React.FC<CharacterProps & { look: RigLook }> = ({
           <g transform={`translate(${L.headCx} ${L.headCy})`}>{L.hairBack}</g>
           {L.neck}
           {L.torso}
-          {arm(-1)}
+          {L.raisedArm && L.raisedArm.side !== 1 ? null : arm(-1)}
           <g transform={`translate(${L.headCx} ${L.headCy}) rotate(${talk * Math.sin(frame / 13 + L.phase) * 2.5})`}>
             <ellipse cx={-Math.abs(L.eyeDx) * 2.15} cy={14} rx={17} ry={25} fill={L.skin} {...line} />
             <ellipse cx={Math.abs(L.eyeDx) * 2.15} cy={14} rx={17} ry={25} fill={L.skin} {...line} />
@@ -238,7 +240,8 @@ export const Puppet: React.FC<CharacterProps & { look: RigLook }> = ({
               return <path key={dx} d={`M${dx} ${dy + t * 26 - 12} q10 15 0 20 q-10 -5 0 -20 Z`} fill="#BFE8FA" stroke="#4E8FB8" strokeWidth={2} />;
             }) : null}
           </g>
-          {arm(1)}
+          {L.raisedArm && L.raisedArm.side !== -1 ? null : arm(1)}
+          {L.raisedArm?.node}
         </g>
       </g>
     </svg>

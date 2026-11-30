@@ -99,7 +99,13 @@ export const TitleCard: React.FC<{ scene: EpisodeScene }> = ({ scene }) => {
   const age = frame - card.frame;
   const fade = interpolate(card.frame + card.durationInFrames - frame, [0, 5], [0, 1], clamp);
   const lines = String(card.value).split("|").map((line) =>
-    line.split("*").flatMap((part, i) => (i % 2 === 1 ? [{ text: part.trim(), red: true }] : part.split(" ").filter(Boolean).map((text) => ({ text, red: false })))).filter((w) => w.text));
+    line.split("*").flatMap((part, i) => (i % 2 === 1 ? [{ text: part.trim(), red: true }] : part.split(" ").filter(Boolean).map((text) => ({ text, red: false })))).filter((w) => w.text)
+      // Punctuation right after a *starred* word stays attached to it instead of floating as its own word.
+      .reduce<{ text: string; red: boolean; tail?: string }[]>((out, w) => {
+        if (out.length && /^[.,!?:;]+$/.test(w.text)) out[out.length - 1] = { ...out[out.length - 1], tail: w.text };
+        else out.push(w);
+        return out;
+      }, []));
   const longest = Math.max(...lines.map((words) => words.map((w) => w.text).join(" ").length));
   const size = lines.length > 1 ? Math.min(96, Math.floor(1000 / (longest * 0.62))) : 96;
   const outline = "-4px -4px 0 #1E1B18, 4px -4px 0 #1E1B18, -4px 4px 0 #1E1B18, 4px 4px 0 #1E1B18, 0 6px 0 #1E1B18, 0 10px 30px rgba(0,0,0,0.85)";
@@ -112,12 +118,42 @@ export const TitleCard: React.FC<{ scene: EpisodeScene }> = ({ scene }) => {
           {words.map((word) => {
             const pop = spring({ frame: age - index++ * 2, fps, config: { damping: 12, stiffness: 210 } });
             return (
-              <span key={index} style={{ display: "inline-block", whiteSpace: "nowrap", font: `900 ${size}px/1.12 ${font}`, color: word.red ? "#FF3B4C" : "#fff", textShadow: outline, transform: `translateY(${(1 - pop) * 40}px) scale(${0.85 + 0.15 * pop})`, opacity: Math.min(1, Math.max(0, pop)) }}>{word.text}</span>
+              <span key={index} style={{ display: "inline-block", whiteSpace: "nowrap", font: `900 ${size}px/1.12 ${font}`, color: word.red ? "#FF3B4C" : "#fff", textShadow: outline, transform: `translateY(${(1 - pop) * 40}px) scale(${0.85 + 0.15 * pop})`, opacity: Math.min(1, Math.max(0, pop)) }}>{word.text}{word.tail ? <span style={{ color: "#fff" }}>{word.tail}</span> : null}</span>
             );
           })}
         </div>
       ))}
       </div>
+    </div>
+  );
+};
+
+/** Running score in the top right ("VORHERSAGE 1/3"): the latest `counter` event stays until the scene ends. */
+export const Counter: React.FC<{ scene: EpisodeScene }> = ({ scene }) => {
+  const frame = useCurrentFrame();
+  const { fps } = useVideoConfig();
+  const card = scene.events.filter((e) => e.type === "counter" && frame >= e.frame).at(-1);
+  if (!card) return null;
+  const pop = spring({ frame: frame - card.frame, fps, config: { damping: 11, stiffness: 220 } });
+  return (
+    <div style={{ position: "absolute", top: 60, right: 40, transform: `scale(${0.6 + 0.4 * pop})`, transformOrigin: "100% 0", opacity: Math.min(1, pop) }}>
+      <div style={{ padding: "14px 28px", borderRadius: 50, background: "rgba(18,18,22,0.92)", border: "4px solid #FFD84D", boxShadow: "0 0 26px rgba(255,216,77,0.45)", font: `900 44px/1.1 ${font}`, color: "#FFD84D", letterSpacing: 1 }}>{String(card.value)}</div>
+    </div>
+  );
+};
+
+/** Short green pop-up in the middle of the frame ("+10 Sekunden") for `durationSec`. */
+export const Stamp: React.FC<{ scene: EpisodeScene }> = ({ scene }) => {
+  const frame = useCurrentFrame();
+  const { fps } = useVideoConfig();
+  const card = scene.events.find((e) => e.type === "stamp" && frame >= e.frame && frame < e.frame + e.durationInFrames);
+  if (!card) return null;
+  const age = frame - card.frame;
+  const pop = spring({ frame: age, fps, config: { damping: 9, stiffness: 240 } });
+  const fade = interpolate(card.frame + card.durationInFrames - frame, [0, 5], [0, 1], clamp);
+  return (
+    <div style={{ position: "absolute", top: 560, left: 0, right: 0, display: "flex", justifyContent: "center", opacity: fade }}>
+      <div style={{ padding: "12px 34px", borderRadius: 24, background: "#1FA45A", border: "5px solid #1E1B18", transform: `scale(${pop}) rotate(-4deg)`, font: `900 70px/1.1 ${font}`, color: "#fff", textShadow: "0 4px 0 #1E1B18" }}>{String(card.value)}</div>
     </div>
   );
 };

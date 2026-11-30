@@ -72,7 +72,13 @@ export function fitScene(scene, spoken, changes = []) {
     fitted.durationSec = round(Math.max(1, fitted.durationSec + delta));
     changes.push({ scene: scene.id, line: index + 1, text: line.text, seconds: delta });
   });
+  const plannedEnd = scene.durationSec;
   // A cue that ran past the old end (for example a camera move) still has to fit inside the scene.
   for (const cue of cues()) fitted.durationSec = Math.max(fitted.durationSec, round(cue.atSec + (cue.durationSec ?? 0)));
+  // An event planned to last until the scene end (a held prop, a title) still lasts until the new end.
+  for (const e of fitted.events ?? []) {
+    const planned = scene.events.find((p) => p.type === e.type && p.value === e.value && p.characterId === e.characterId && p.durationSec === e.durationSec);
+    if (planned && planned.atSec + planned.durationSec >= plannedEnd - 1 / FPS) e.durationSec = round(fitted.durationSec - e.atSec);
+  }
   return fitted;
 }

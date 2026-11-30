@@ -43,6 +43,10 @@ Never voice physical actions or ambient events. Convey them with three channels:
 | `knock`          | none                                          | "knock" lettering at the door, in the episode language |
 | `notify`         | none                                          | chat reactions pop up over the phone              |
 | `title`          | text, `*word*` red, `\|` line break, max 60 chars | big hook text in the upper middle for `durationSec` |
+| `counter`        | text, max 30 chars                            | score pill top right ("VORHERSAGE 1/3"); the latest one stays to the scene end |
+| `stamp`          | text, max 30 chars                            | short green pop-up in the middle for `durationSec` |
+| `prop`           | a set-specific action name                    | passed to the set as `cues` while active (for example `writing`) |
+| `mouthAlong`     | none (+ `characterId`)                        | that character silently mouths the active dialogue line |
 | `endCard`        | text                                          | closing call to action over a darkened picture    |
 
 A camera at zoom `z` shows the set only while `540/z <= x <= 1080-540/z` and `960/z <= y <= 1920-960/z`; outside that it shows the black past the set.
