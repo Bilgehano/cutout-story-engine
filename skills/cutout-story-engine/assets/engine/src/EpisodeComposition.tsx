@@ -392,7 +392,8 @@ const SceneView: React.FC<{ scene: EpisodeScene; languageCode?: string }> = ({ s
         />
       ) : null}
 
-      <Subtitle cue={caption} time={time} emphasis={activeSegment?.highlight} />
+      <Subtitle cue={caption} time={time} emphasis={activeSegment?.highlight}
+        low={scene.events.some((e) => e.type === "choice" && frame >= e.frame && frame < e.frame + e.durationInFrames)} />
     </AbsoluteFill>
   );
 };

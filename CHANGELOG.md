@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.5.1
+
+- Captions move below an open choice card instead of covering its bottom line.
+
 ## 1.5.0
 
 Pacing measured against short animated series that work: they have 3-4s of silence per minute and a new shot every 1-2s; Episode 3 had 20s of silence in 78s and lost most viewers in the first second.
