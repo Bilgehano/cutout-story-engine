@@ -137,8 +137,10 @@ export const Puppet: React.FC<CharacterProps & { look: RigLook }> = ({
         </g>
       );
     }
+    // Walking or running: the arms pump against the legs, swinging from the shoulder.
+    const pump = walking ? -side * stride * 34 : 0;
     return (
-      <g>
+      <g transform={`rotate(${pump} ${sx} ${sy})`}>
         <g transform={`rotate(${rotate} ${ex} ${ey})`}>
           <Limb d={`M${ex} ${ey} L${hx} ${hy}`} width={L.armWidth - 8} color={L.sleeve} />
           <ellipse cx={hx} cy={hy + 22} rx={L.armWidth * 0.34} ry={L.armWidth * 0.42} fill={L.skin} {...line} />

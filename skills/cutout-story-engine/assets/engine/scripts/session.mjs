@@ -135,6 +135,12 @@ export function validatePlan(raw, bible, number) {
       if (e.type === "walk") require(within(e.value, 0, 1), "walk needs a target x between 0 and 1");
       if (e.type === "camera") require(within(e.value?.x, 0, 1080) && within(e.value?.y, 0, 1920) && within(e.value?.zoom, 1, 6), "camera needs {x, y, zoom}");
       if (["counter","stamp","prop"].includes(e.type)) require(typeof e.value === "string" && e.value.trim() && e.value.length <= 30, `${e.type} needs its text (max 30 characters)`);
+      if (["typewriter","numberPop","slam","timeCard"].includes(e.type)) require(typeof e.value === "string" && e.value.trim() && e.value.length <= 80, `${e.type} needs its text (max 80 characters)`);
+      if (e.type === "particles") require(["confetti","coins","leaves"].includes(e.value), "particles is confetti, coins or leaves");
+      if (["shake","punchZoom"].includes(e.type)) require(e.value === undefined || (typeof e.value === "number" && e.value > 0 && e.value <= (e.type === "shake" ? 20 : 4)), `${e.type} value is a number (shake px up to 20, punchZoom start scale up to 4)`);
+      if (e.type === "choice") require(e.value && typeof e.value === "object" && ["left","right"].every((k) => typeof e.value[k] === "string" && e.value[k].trim()), "choice needs {left, right} texts (top, bottom, leftIcon, rightIcon optional)");
+      if (e.type === "hud") require(e.value && typeof e.value === "object" && (p.hud ?? []).some((h) => h.key === e.value.key) && typeof e.value.value === "string" && e.value.value.trim() &&
+        (e.value.bar === undefined || (typeof e.value.bar === "number" && e.value.bar >= 0 && e.value.bar <= 1)), "hud needs {key, value, bar?} with a key from the plan's hud");
       if (e.type === "endCard") require(typeof e.value === "string" && e.value.trim(), "endCard needs its text");
       if (e.type === "title") require(typeof e.value === "string" && e.value.trim() && e.value.length <= 60, "title needs its text (max 60 characters)");
       const choices = { mood: ["neutral","happy","sad","angry","surprised","worried"], characterEnter: ["left","right"], doorState: ["closed","ajar","open"], eyes: ["open","closed"], eyeLook: ["center","left","right","up","down","phone"] };
@@ -182,14 +188,22 @@ export function lint(p) {
   const moves = new Set(["camera", "walk", "standUp", "fall", "characterEnter", "jump"]);
   const [first] = p.scenes;
   const last = p.scenes.at(-1);
-  if (p.durationSec < 40 || p.durationSec > 75) warn(null, `runtime ${p.durationSec}s; episodes hold best at 45-65s`);
+  if (p.durationSec < 35 || p.durationSec > 65) warn(null, `runtime ${p.durationSec}s; episodes hold best at 40-60s (over 60s only on purpose, for example for monetisation)`);
   if (!first.events.some((e) => e.type === "title" && e.atSec <= 0.5)) warn(first, "no title card in the first 0.5s; the opening must read with the sound off");
   const firstSound = Math.min(...[...first.lines, ...first.sfx].map((c) => c.atSec), Infinity);
   if (firstSound > 0.5) warn(first, `first sound at ${firstSound === Infinity ? "never" : `${firstSound}s`}; start on a sound or line within 0.5s`);
+  if (first.events.some((e) => e.type === "timeCard" && e.atSec < 0.3)) warn(first, "the first frame is a black time card; open on a bright close-up");
   if (first.durationSec > 4) warn(first, `opening shot runs ${first.durationSec}s; cut or move the camera by 3s`);
   if (!last.events.some((e) => e.type === "endCard")) warn(last, "no endCard; end on the series call to action");
   const intro = new Set((series()?.intro?.scenes ?? []).map((s) => s.id));
   if (p.scenes.filter((s) => !intro.has(s.id) && s.lines.some((l) => l.lineType === "narration")).length > 2) warn(null, "narration in more than two scenes; show it instead");
+  // Retention: the first frame is the hook, never the recap; short shots; the progress panel stays on screen.
+  if (intro.has(first.id)) warn(first, "the series intro opens the episode; returning viewers swipe a recap away in the first second, so open on the hook");
+  const story = p.scenes.filter((s) => !intro.has(s.id));
+  const average = story.reduce((n, s) => n + s.durationSec, 0) / Math.max(1, story.length);
+  if (average > 4) warn(null, `scenes average ${average.toFixed(1)}s; cut every 2-3s (a new shot, angle, zoom or graphic)`);
+  for (const s of story) if (s.durationSec > 7) warn(s, `${s.durationSec}s in one scene; split it into shots of 2-3s`);
+  if (series()?.hud?.length && !p.hud?.length) warn(null, "series.json has a hud but the plan has none; carry the progress panel into every episode");
   const extreme = /whisper|shout|scream|yell|cry|crying|sob|tearful|loud|hush/i;
   for (const s of p.scenes) for (const l of s.lines) {
     if ((l.intensity ?? 1) < 3 && (l.tags ?? []).some((t) => extreme.test(t))) warn(s, `"${l.text.slice(0, 30)}" has tags [${l.tags}] but intensity ${l.intensity ?? 1}; use everyday tags or set intensity 3 on purpose`);
@@ -216,7 +230,7 @@ export function lint(p) {
     lines.slice(1).forEach((line, k) => {
       const end = lines[k].atSec + lines[k].durationSec;
       const filled = [...s.sfx, ...s.events].some((c) => c.atSec >= end - 0.05 && c.atSec < line.atSec);
-      if (line.atSec - end > 1.2 && !filled) warn(s, `${(line.atSec - end).toFixed(1)}s of dead air before "${line.text.slice(0, 30)}"`);
+      if (line.atSec - end > 0.6 && !filled && !line.hold) warn(s, `${(line.atSec - end).toFixed(1)}s of dead air before "${line.text.slice(0, 30)}"`);
     });
     for (const e of s.events.filter((x) => x.type === "camera")) {
       const { x, y, zoom } = e.value;

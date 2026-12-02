@@ -3,6 +3,7 @@ import {
   AbsoluteFill,
   Audio,
   Easing,
+  Freeze,
   Sequence,
   interpolate,
   spring,
@@ -16,7 +17,8 @@ import { Subtitle } from "./components/Subtitle";
 import { SceneTransitions } from "./components/Transitions";
 import { HeartOverlay, useHeartStyle } from "./components/HeartEffect";
 import { HeartAttack } from "./components/HeartAttack";
-import { Counter, EndCard, RoomEffects, Stamp, TimeLabel, TitleCard, cameraStyle } from "./components/Overlays";
+import { ChoiceCard, NumberPop, Particles, Slam, SpeedLines, TimeCard, Typewriter, freezeAt, shotTransform } from "./components/Effects";
+import { Counter, EndCard, Hud, RoomEffects, Stamp, TimeLabel, TitleCard, cameraStyle } from "./components/Overlays";
 import type {
   EpisodeData,
   EpisodeEvent,
@@ -48,7 +50,7 @@ const DOOR_TARGETS: Record<string, number> = {
 
 const toEye = (value: EpisodeEvent["value"]): Vec2 => {
   if (typeof value === "object" && value !== null) {
-    return value;
+    return value as Vec2;
   }
   return EYE_TARGETS[String(value)] ?? EYE_TARGETS.center;
 };
@@ -276,6 +278,19 @@ const SceneView: React.FC<{ scene: EpisodeScene; languageCode?: string }> = ({ s
   const progress = Math.min(1, frame / 14);
   // Whip: the new shot swishes in from the right with motion blur over 8 frames.
   const whip = scene.transition === "whip" ? Math.max(0, 1 - frame / 8) ** 2 : 0;
+  // Glitch: four frames of sliced, colour-split jumps into the new shot.
+  const glitching = scene.transition === "glitch" && frame < 4;
+  const end = scene.durationInFrames - 1;
+  // CRT power-off: the picture collapses to a line, then to a dot.
+  const crtY = scene.exit === "crtOff" ? interpolate(frame, [end - 8, end - 4], [1, 0.012], { extrapolateLeft: "clamp", extrapolateRight: "clamp" }) : 1;
+  const crtX = scene.exit === "crtOff" ? interpolate(frame, [end - 4, end], [1, 0.02], { extrapolateLeft: "clamp", extrapolateRight: "clamp" }) : 1;
+  const frozen = freezeAt(scene.events, frame);
+  const transforms = [
+    whip > 0 ? `translateX(${(1080 * whip).toFixed(0)}px) skewX(${(-8 * whip).toFixed(2)}deg)` : "",
+    glitching ? `translateX(${[46, -34, 22, -10][frame]}px)` : "",
+    frozen?.offset ? `translateX(${frozen.offset}px)` : "",
+    crtY < 1 || crtX < 1 ? `scale(${crtX}, ${crtY})` : "",
+  ].filter(Boolean).join(" ");
   const time = activeSegment ? (frame - activeSegment.startFrame) / fps : -1;
   const caption = activeSegment?.captions?.find(cue => time >= cue.start && time < cue.end);
   return (
@@ -291,12 +306,20 @@ const SceneView: React.FC<{ scene: EpisodeScene; languageCode?: string }> = ({ s
       ) : (<>
       <AbsoluteFill style={heart}>
       <AbsoluteFill style={{
-        filter: [scene.perspective === "memory" ? "grayscale(1) brightness(0.72) contrast(1.18)" : "", whip > 0 ? `blur(${(28 * whip).toFixed(1)}px)` : ""].join(" ").trim() || undefined,
-        clipPath: scene.transition === "blink" ? `inset(${50 * (1 - progress)}% 0)` : undefined,
-        transform: whip > 0 ? `translateX(${(1080 * whip).toFixed(0)}px) skewX(${(-8 * whip).toFixed(2)}deg)` : undefined,
+        filter: [
+          scene.perspective === "memory" ? "grayscale(1) brightness(0.72) contrast(1.18)" : "",
+          whip > 0 ? `blur(${(28 * whip).toFixed(1)}px)` : "",
+          glitching ? "drop-shadow(12px 0 0 rgba(255,0,60,0.8)) drop-shadow(-12px 0 0 rgba(0,220,255,0.8))" : "",
+          frozen?.filter ?? "",
+          crtY < 1 ? `brightness(${1 + (1 - crtY) * 2})` : "",
+        ].join(" ").trim() || undefined,
+        clipPath: scene.transition === "blink" ? `inset(${50 * (1 - progress)}% 0)` : glitching && frame % 2 === 0 ? "polygon(0 0,100% 0,100% 38%,0 38%,0 46%,100% 46%,100% 100%,0 100%)" : undefined,
+        transform: transforms || undefined,
         backgroundColor: "#000",
       }}>
-      <AbsoluteFill style={cameraStyle(scene.events, frame)}>
+      <Freeze frame={frozen?.frame ?? 0} active={Boolean(frozen)}>
+      <AbsoluteFill style={{ transform: shotTransform(scene.events, frame) }}>
+      <AbsoluteFill style={cameraStyle(scene.events, frozen ? frozen.frame : frame)}>
       {Background ? (
         <Background
           timeOfDay={scene.timeOfDay}
@@ -323,6 +346,10 @@ const SceneView: React.FC<{ scene: EpisodeScene; languageCode?: string }> = ({ s
       )}
       <RoomEffects events={scene.events} languageCode={languageCode} />
       </AbsoluteFill>
+      <Particles events={scene.events} />
+      <SpeedLines events={scene.events} />
+      </AbsoluteFill>
+      </Freeze>
       </AbsoluteFill>
       </AbsoluteFill>
       <HeartOverlay scene={scene} />
@@ -332,6 +359,11 @@ const SceneView: React.FC<{ scene: EpisodeScene; languageCode?: string }> = ({ s
       <TitleCard scene={scene} />
       <Counter scene={scene} />
       <Stamp scene={scene} />
+      <NumberPop scene={scene} />
+      <Slam scene={scene} />
+      <Typewriter scene={scene} />
+      <TimeCard scene={scene} />
+      <ChoiceCard scene={scene} />
       <EndCard scene={scene} />
 
       {scene.segments.map((segment) => (
@@ -360,12 +392,12 @@ const SceneView: React.FC<{ scene: EpisodeScene; languageCode?: string }> = ({ s
         />
       ) : null}
 
-      <Subtitle text={caption?.text} emphasis={activeSegment?.highlight} />
+      <Subtitle cue={caption} time={time} emphasis={activeSegment?.highlight} />
     </AbsoluteFill>
   );
 };
 
-export const EpisodeComposition: React.FC<EpisodeData> = ({ scenes, languageCode }) => (
+export const EpisodeComposition: React.FC<EpisodeData> = ({ scenes, languageCode, hud }) => (
   <AbsoluteFill style={{ backgroundColor: "#000" }}>
     {scenes.map((scene) => (
       <Sequence
@@ -376,5 +408,6 @@ export const EpisodeComposition: React.FC<EpisodeData> = ({ scenes, languageCode
         <SceneView scene={scene} languageCode={languageCode} />
       </Sequence>
     ))}
+    <Hud items={hud} scenes={scenes} />
   </AbsoluteFill>
 );

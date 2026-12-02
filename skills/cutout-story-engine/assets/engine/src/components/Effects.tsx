@@ -1,0 +1,267 @@
+import React from "react";
+import { AbsoluteFill, Easing, interpolate, spring, useCurrentFrame, useVideoConfig } from "remotion";
+import type { EpisodeEvent, EpisodeScene } from "../types";
+
+/**
+ * Reusable effect events. Picture effects (shake, punchZoom, freeze, particles, speedLines) act on
+ * the shot; text effects (typewriter, numberPop, slam, timeCard, choice) sit above it like titles.
+ * Text values mark red words with *stars*, like `title`.
+ */
+const clamp = { extrapolateLeft: "clamp" as const, extrapolateRight: "clamp" as const };
+const font = "Arial, sans-serif";
+const RED = "#E62328";
+const outline = "-4px -4px 0 #1E1B18, 4px -4px 0 #1E1B18, -4px 4px 0 #1E1B18, 4px 4px 0 #1E1B18, 0 6px 0 #1E1B18, 0 10px 30px rgba(0,0,0,0.85)";
+const active = (e: EpisodeEvent, frame: number) => frame >= e.frame && frame < e.frame + e.durationInFrames;
+const of = (events: EpisodeEvent[], type: string) => events.filter((e) => e.type === type);
+/** Deterministic pseudo-random number in [0, 1) for particle i, channel k. */
+const rand = (i: number, k: number) => {
+  const x = Math.sin(i * 127.1 + k * 311.7) * 43758.5453;
+  return x - Math.floor(x);
+};
+const words = (text: string) => text.split("*").map((part, i) => ({ text: part, red: i % 2 === 1 }));
+
+/** Shake and punch-zoom offsets for the whole shot at this frame. A `slam` brings its own shake. */
+export const shotTransform = (events: EpisodeEvent[], frame: number): string | undefined => {
+  let dx = 0;
+  let dy = 0;
+  let scale = 1;
+  for (const e of [...of(events, "shake"), ...of(events, "slam").map((s) => ({ ...s, value: 6, durationInFrames: 8 }))]) {
+    if (!active(e, frame)) continue;
+    const amp = (typeof e.value === "number" ? e.value : 4) * (1 - (frame - e.frame) / e.durationInFrames);
+    dx += Math.round(Math.sin(frame * 2.7 + e.frame) * amp);
+    dy += Math.round(Math.cos(frame * 3.3 + e.frame) * amp);
+  }
+  for (const e of of(events, "punchZoom")) {
+    if (frame < e.frame || frame >= e.frame + e.durationInFrames) continue;
+    const from = typeof e.value === "number" ? e.value : 1.3;
+    scale *= interpolate(frame, [e.frame, e.frame + e.durationInFrames], [from, 1], { ...clamp, easing: Easing.out(Easing.cubic) });
+  }
+  return dx || dy || scale !== 1 ? `translate(${dx}px, ${dy}px) scale(${scale})` : undefined;
+};
+
+/** The active freeze: the picture holds on its first frame, drains to grey and glitches for two frames. */
+export const freezeAt = (events: EpisodeEvent[], frame: number) => {
+  const e = of(events, "freeze").find((f) => active(f, frame));
+  if (!e) return null;
+  const age = frame - e.frame;
+  const grey = interpolate(age, [0, 6], [0, 1], clamp);
+  const glitch = age < 2 ? "drop-shadow(10px 0 0 rgba(255,0,60,0.75)) drop-shadow(-10px 0 0 rgba(0,220,255,0.75))" : "";
+  return { frame: e.frame, filter: `grayscale(${grey}) ${glitch}`.trim(), offset: age < 2 ? (age === 0 ? 14 : -9) : 0 };
+};
+
+const Confetti: React.FC<{ age: number; length: number; coins: boolean }> = ({ age, length, coins }) => {
+  const t = age / 30;
+  const count = coins ? 26 : 70;
+  const fade = interpolate(age, [length - 8, length], [1, 0], clamp);
+  return (
+    <svg viewBox="0 0 1080 1920" width="100%" height="100%" style={{ position: "absolute", inset: 0, opacity: fade }}>
+      {Array.from({ length: count }, (_, i) => {
+        const angle = rand(i, 1) * Math.PI * 2;
+        const speed = 700 + rand(i, 2) * 1100;
+        const x = 540 + Math.cos(angle) * speed * t;
+        const y = 900 + Math.sin(angle) * speed * t * 0.8 + 1300 * t * t;
+        const spin = (rand(i, 3) - 0.5) * 900 * t;
+        if (coins) {
+          const flip = Math.abs(Math.cos(t * 9 + i));
+          return (
+            <g key={i} transform={`translate(${x} ${y}) rotate(${spin / 4}) scale(${0.25 + 0.75 * flip} 1)`}>
+              <circle r={26} fill="#F5C542" stroke="#1E1B18" strokeWidth={3} />
+              <circle r={17} fill="none" stroke="#C9952A" strokeWidth={4} />
+            </g>
+          );
+        }
+        const colors = ["#FFD84D", "#F5C542", "#FFFFFF", RED, "#FFB020"];
+        return <rect key={i} x={-9} y={-15} width={18} height={30} rx={3} fill={colors[i % colors.length]} transform={`translate(${x} ${y}) rotate(${spin})`} />;
+      })}
+    </svg>
+  );
+};
+
+const Leaves: React.FC<{ age: number; length: number }> = ({ age, length }) => {
+  const fade = interpolate(age, [0, 6, length - 8, length], [0, 1, 1, 0], clamp);
+  return (
+    <svg viewBox="0 0 1080 1920" width="100%" height="100%" style={{ position: "absolute", inset: 0, opacity: fade }}>
+      {Array.from({ length: 12 }, (_, i) => {
+        const x = 1180 - ((age * (9 + rand(i, 1) * 8) + rand(i, 2) * 900) % 1400);
+        const y = 1250 + rand(i, 3) * 500 + Math.sin(age / 6 + i) * 40;
+        return <path key={i} d="M0 -14 Q14 0 0 14 Q-14 0 0 -14 Z" fill={["#B5652A", "#D9902F", "#8A5A2B"][i % 3]} stroke="#1E1B18" strokeWidth={2} transform={`translate(${x} ${y}) rotate(${age * 8 + i * 40}) scale(1.6)`} />;
+      })}
+    </svg>
+  );
+};
+
+/** Particles inside the shot, so a freeze stops them mid-air. */
+export const Particles: React.FC<{ events: EpisodeEvent[] }> = ({ events }) => {
+  const frame = useCurrentFrame();
+  return (
+    <>
+      {of(events, "particles").filter((e) => active(e, frame)).map((e, i) => {
+        const age = frame - e.frame;
+        if (e.value === "leaves") return <Leaves key={i} age={age} length={e.durationInFrames} />;
+        return <Confetti key={i} age={age} length={e.durationInFrames} coins={e.value === "coins"} />;
+      })}
+    </>
+  );
+};
+
+/** White streaks racing past the frame edges. */
+export const SpeedLines: React.FC<{ events: EpisodeEvent[] }> = ({ events }) => {
+  const frame = useCurrentFrame();
+  if (!of(events, "speedLines").some((e) => active(e, frame))) return null;
+  return (
+    <svg viewBox="0 0 1080 1920" width="100%" height="100%" style={{ position: "absolute", inset: 0 }}>
+      {Array.from({ length: 26 }, (_, i) => {
+        const y = 120 + rand(i, 1) * 1680;
+        const len = 160 + rand(i, 2) * 260;
+        const x = 1180 - ((frame * (70 + rand(i, 3) * 50) + rand(i, 4) * 1400) % 1500);
+        const edge = y < 700 || y > 1500 || x < 200 || x > 880;
+        return edge ? <line key={i} x1={x} y1={y} x2={x + len} y2={y} stroke="#fff" strokeOpacity={0.85} strokeWidth={9} strokeLinecap="round" /> : null;
+      })}
+    </svg>
+  );
+};
+
+/** Centered text typed one character per frame; red words get an underline that draws in once typed. */
+export const Typewriter: React.FC<{ scene: EpisodeScene }> = ({ scene }) => {
+  const frame = useCurrentFrame();
+  const e = scene.events.find((x) => x.type === "typewriter" && active(x, frame));
+  if (!e) return null;
+  const shown = frame - e.frame + 1;
+  let used = 0;
+  const parts = words(String(e.value)).map((p) => {
+    const visible = p.text.slice(0, Math.max(0, shown - used));
+    const done = shown - used >= p.text.length;
+    const underline = p.red && done ? interpolate(shown - used - p.text.length, [0, 6], [0, 100], clamp) : 0;
+    used += p.text.length;
+    return { ...p, visible, underline };
+  });
+  const cursor = shown <= used && Math.floor(frame / 8) % 2 === 0;
+  return (
+    <AbsoluteFill style={{ justifyContent: "center", alignItems: "center", padding: "0 60px" }}>
+      <div style={{ padding: "22px 34px", borderRadius: 28, background: "rgba(0,0,0,0.62)", font: `900 74px/1.2 ${font}`, color: "#fff", textAlign: "center", textShadow: "0 4px 0 #1E1B18" }}>
+        {parts.map((p, i) => (
+          <span key={i} style={{ color: p.red ? RED : "#fff", position: "relative", whiteSpace: "pre-wrap" }}>
+            {p.visible}
+            {p.red ? <span style={{ position: "absolute", left: 0, bottom: -6, height: 8, width: `${p.underline}%`, background: RED, borderRadius: 4 }} /> : null}
+          </span>
+        ))}
+        {cursor ? <span style={{ opacity: 0.8 }}>|</span> : null}
+      </div>
+    </AbsoluteFill>
+  );
+};
+
+/** Numbers ("7 · 13 · 21") pop in one by one with red rings, spread across the scene's event length. */
+export const NumberPop: React.FC<{ scene: EpisodeScene }> = ({ scene }) => {
+  const frame = useCurrentFrame();
+  const { fps } = useVideoConfig();
+  const e = scene.events.find((x) => x.type === "numberPop" && active(x, frame));
+  if (!e) return null;
+  const items = String(e.value).split("·").map((s) => s.trim()).filter(Boolean);
+  const step = Math.max(3, Math.min(5, Math.floor(e.durationInFrames / items.length)));
+  return (
+    <AbsoluteFill style={{ justifyContent: "center", alignItems: "flex-end", flexDirection: "row", gap: 22, flexWrap: "wrap", padding: "0 50px 560px" }}>
+      {items.map((n, i) => {
+        const pop = spring({ frame: frame - e.frame - i * step, fps, config: { damping: 9, stiffness: 260 } });
+        return (
+          <div key={i} style={{ width: 150, height: 150, borderRadius: 75, border: `8px solid ${RED}`, background: "rgba(0,0,0,0.55)", display: "flex", alignItems: "center", justifyContent: "center", transform: `scale(${pop})`, font: `900 78px/1 ${font}`, color: "#fff", textShadow: outline }}>{n}</div>
+        );
+      })}
+    </AbsoluteFill>
+  );
+};
+
+/** A huge red word or number slamming in (300% to 100% in 5 frames) with one white flash frame. */
+export const Slam: React.FC<{ scene: EpisodeScene }> = ({ scene }) => {
+  const frame = useCurrentFrame();
+  const e = scene.events.find((x) => x.type === "slam" && active(x, frame));
+  if (!e) return null;
+  const age = frame - e.frame;
+  const scale = interpolate(age, [0, 5, 8], [3, 0.94, 1], { ...clamp, easing: Easing.out(Easing.quad) });
+  const text = String(e.value);
+  const size = Math.min(420, Math.floor(1700 / Math.max(2, text.length)));
+  return (
+    <AbsoluteFill style={{ justifyContent: "center", alignItems: "center" }}>
+      {age === 5 ? <AbsoluteFill style={{ background: "#fff" }} /> : null}
+      <div style={{ font: `900 ${size}px/1 ${font}`, color: RED, transform: `scale(${scale})`, textShadow: "-8px -8px 0 #fff, 8px -8px 0 #fff, -8px 8px 0 #fff, 8px 8px 0 #fff, 0 20px 50px rgba(0,0,0,0.6)" }}>{text}</div>
+    </AbsoluteFill>
+  );
+};
+
+/** Full black card with white text sliding in from a horizontal blur and a clock spinning backwards. */
+export const TimeCard: React.FC<{ scene: EpisodeScene }> = ({ scene }) => {
+  const frame = useCurrentFrame();
+  const e = scene.events.find((x) => x.type === "timeCard" && active(x, frame));
+  if (!e) return null;
+  const age = frame - e.frame;
+  const blur = interpolate(age, [0, 6], [26, 0], clamp);
+  const shift = interpolate(age, [0, 6], [120, 0], { ...clamp, easing: Easing.out(Easing.cubic) });
+  const fade = interpolate(e.frame + e.durationInFrames - frame, [0, 4], [0, 1], clamp);
+  return (
+    <AbsoluteFill style={{ background: "#000", justifyContent: "center", alignItems: "center", gap: 34 }}>
+      <svg width={120} height={120} viewBox="-60 -60 120 120" style={{ opacity: fade }}>
+        <circle r={52} fill="none" stroke="#fff" strokeWidth={7} />
+        <line x1={0} y1={0} x2={0} y2={-34} stroke="#fff" strokeWidth={7} strokeLinecap="round" transform={`rotate(${-age * 24})`} />
+        <line x1={0} y1={0} x2={22} y2={0} stroke="#fff" strokeWidth={7} strokeLinecap="round" transform={`rotate(${-age * 2})`} />
+      </svg>
+      <div style={{ font: `900 78px/1.2 ${font}`, color: "#fff", textAlign: "center", padding: "0 60px", filter: `blur(${blur}px)`, transform: `translateX(${shift}px)`, opacity: fade }}>
+        {words(String(e.value)).map((p, i) => <span key={i} style={{ color: p.red ? RED : "#fff" }}>{p.text}</span>)}
+      </div>
+    </AbsoluteFill>
+  );
+};
+
+const Icon: React.FC<{ name?: string }> = ({ name }) => {
+  if (name === "cream") return (
+    <svg width={190} height={190} viewBox="0 0 200 200">
+      <rect x={62} y={40} width={76} height={120} rx={18} fill="#F6F1E8" stroke="#1E1B18" strokeWidth={6} />
+      <rect x={76} y={18} width={48} height={28} rx={8} fill="#8FC7E8" stroke="#1E1B18" strokeWidth={6} />
+      <rect x={74} y={84} width={52} height={36} rx={8} fill="#8FC7E8" />
+    </svg>
+  );
+  if (name === "razor") return (
+    <svg width={190} height={190} viewBox="0 0 200 200">
+      <rect x={90} y={70} width={20} height={118} rx={10} fill="#3C6FD6" stroke="#1E1B18" strokeWidth={6} />
+      <rect x={42} y={30} width={116} height={46} rx={12} fill="#D9DEE6" stroke="#1E1B18" strokeWidth={6} />
+      <path d="M52 64 H148" stroke="#1E1B18" strokeWidth={4} />
+    </svg>
+  );
+  return null;
+};
+
+/**
+ * Interactive ending: two halves slide in from the sides and pulse. value:
+ * { top, left, right, bottom, leftIcon?, rightIcon? } where icons are "cream" or "razor"; texts use *red*.
+ */
+export const ChoiceCard: React.FC<{ scene: EpisodeScene }> = ({ scene }) => {
+  const frame = useCurrentFrame();
+  const e = scene.events.find((x) => x.type === "choice" && frame >= x.frame);
+  if (!e || typeof e.value !== "object" || e.value === null) return null;
+  const v = e.value as Record<string, string>;
+  const age = frame - e.frame;
+  const slide = interpolate(age, [0, 8], [1, 0], { ...clamp, easing: Easing.out(Easing.cubic) });
+  const pulse = 1 + 0.03 * Math.sin(age / 5);
+  const rich = (text = "", size: number) => (
+    <span style={{ font: `900 ${size}px/1.15 ${font}`, color: "#fff", textShadow: outline }}>
+      {words(text).map((p, i) => <span key={i} style={{ color: p.red ? RED : "#fff" }}>{p.text}</span>)}
+    </span>
+  );
+  const half = (side: "left" | "right") => (
+    <div style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 26, padding: 24,
+      background: side === "left" ? "rgba(46,120,200,0.88)" : "rgba(214,60,60,0.88)", borderRadius: 32, border: "6px solid #1E1B18",
+      transform: `translateX(${(side === "left" ? -1 : 1) * 620 * slide}px) scale(${pulse})` }}>
+      <Icon name={v[`${side}Icon`]} />
+      <div style={{ width: 96, height: 96, borderRadius: 48, background: "#fff", border: "6px solid #1E1B18", display: "flex", alignItems: "center", justifyContent: "center", font: `900 60px/1 ${font}`, color: "#1E1B18" }}>{side === "left" ? "A" : "B"}</div>
+      <div style={{ textAlign: "center" }}>{rich(v[side], 58)}</div>
+    </div>
+  );
+  return (
+    <AbsoluteFill style={{ background: "rgba(0,0,0,0.55)", padding: "250px 40px 480px", gap: 30 }}>
+      <div style={{ textAlign: "center", opacity: 1 - slide }}>{rich(v.top, 74)}</div>
+      <div style={{ flex: 1, display: "flex", gap: 24 }}>{half("left")}{half("right")}</div>
+      <div style={{ textAlign: "center", opacity: 1 - slide }}>
+        <span style={{ display: "inline-block", padding: "12px 30px", borderRadius: 24, background: "rgba(0,0,0,0.7)" }}>{rich(v.bottom, 64)}</span>
+      </div>
+    </AbsoluteFill>
+  );
+};

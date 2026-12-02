@@ -47,6 +47,16 @@ Never voice physical actions or ambient events. Convey them with three channels:
 | `stamp`          | text, max 30 chars                            | short green pop-up in the middle for `durationSec` |
 | `prop`           | a set-specific action name                    | passed to the set as `cues` while active (for example `writing`) |
 | `mouthAlong`     | none (+ `characterId`)                        | that character silently mouths the active dialogue line |
+| `shake`          | px, default 4 (max 20)                        | the shot shakes, fading out over `durationSec` |
+| `punchZoom`      | start scale, default 1.3 (max 4)              | the shot punches from that scale back to 100% |
+| `freeze`         | none                                          | picture, camera and particles hold on this frame, drain to grey, two glitch frames; plan no dialogue under it |
+| `particles`      | `confetti`, `coins` or `leaves`               | burst from the centre (confetti, coins) or leaves blowing across; a freeze stops them mid-air |
+| `speedLines`     | none                                          | white streaks racing past the frame edges |
+| `typewriter`     | text with `*red*` words, max 80               | centred text typed one character per frame; red words get an underline |
+| `numberPop`      | `"7 · 13 · 21"`                              | numbers pop in one by one with red rings, below the face |
+| `slam`           | short text or number                          | huge red text slams in (300% to 100%) with a white flash frame and its own shake |
+| `timeCard`       | text, max 80                                  | full black card, text slides in from a blur, a clock spins backwards ("12 Stunden vorher") |
+| `choice`         | `{ top, left, right, bottom, leftIcon?, rightIcon? }` | interactive ending: A/B halves slide in and pulse (icons: `cream`, `razor`); hold it at least 1s |
 | `endCard`        | text                                          | closing call to action over a darkened picture    |
 
 A camera at zoom `z` shows the set only while `540/z <= x <= 1080-540/z` and `960/z <= y <= 1920-960/z`; outside that it shows the black past the set.

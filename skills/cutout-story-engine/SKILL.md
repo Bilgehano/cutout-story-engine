@@ -47,11 +47,16 @@ The engine applies these to every plan before lint and render, so plans stay sho
 
 - **Series intro:** `series.json` `intro.scenes` open every episode; the plan sets `"intro": false` to skip it.
 - **Transitions:** a scene planned as `cut` that changes set gets `whip` plus a whoosh; one with a time `label` gets `flash`. `hardCut` keeps a deliberate hard cut. Same-set cuts stay cuts.
-- **Camera:** a scene with two or more characters and no planned `camera` event glides to each new speaker (face shot, 0.35s). Plan any camera event to direct the scene yourself.
+- **Camera:** a scene with two or more characters and no planned `camera` event glides to each new speaker (face shot, 0.35s); any other scene without camera moves gets a slow 4% push-in, so no shot is static. Plan any camera event to direct the scene yourself.
+- **Intro position:** `introAfter: "<scene id>"` puts the series intro after that scene (usually the hook), so the episode can open on a bright close-up.
 - **Event sounds:** an event's `sfx` (`{ prompt, volume?, durationSec? }`) starts with the event and moves with it when timing is fitted. Use it for every sound that belongs to something visible (writing, a door, a slam).
 - **Delivery:** lines carry `intensity` 1 (everyday, default), 2 or 3; whisper, shout or crying tags need 3 or lint warns. `produce` warns when a take is more than 4 dB louder or quieter than the speaker's usual level.
 
 Revisions edit the plan in place: `npm run session -- set <path> <json>`, `insert <path> <json>` and `remove <path>`, where scene, character and environment ids name array items (`scenes.pred2.lines.1.intensity`, `scenes.+` appends). Then lock again. Approved, unchanged assets keep their QA across plan versions, so `/video` only rechecks new or unlocked artwork.
+
+## Effects pack
+
+Picture effects: `shake`, `punchZoom`, `freeze` (with desaturation and glitch), `particles` (confetti, coins, leaves), `speedLines`. Text effects: `typewriter`, `numberPop`, `slam`, `timeCard`, `choice` (A/B ending). Transitions into a scene: `cut`, `hardCut`, `whip`, `flash`, `blink`, `bloom` (light dissolve), `glitch`, `fadeFromBlack`, `eyesOpen`; exits: `flash`, `eyesClose`, `crtOff` (TV power-off). A tilt or snap zoom is a `camera` event. Values and behaviour: `references/sound.md`. Give each effect its sound with `events[].sfx`. Effects are seasoning: a hook can stack three or four, a quiet scene needs none.
 
 ## Shared contracts (`src/types.ts`)
 

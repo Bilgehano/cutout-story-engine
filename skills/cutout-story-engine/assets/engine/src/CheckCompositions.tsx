@@ -32,6 +32,9 @@ export type EnvironmentCheckProps = {
   doorState?: number;
   phoneVibrate?: boolean;
   lightFlicker?: number;
+  /** Set cues to show (each as if it started 30 frames ago) and the character's conditions. */
+  cues?: string[];
+  conditions?: string[];
 };
 
 const still = {
@@ -75,6 +78,8 @@ export const EnvironmentCheck: React.FC<EnvironmentCheckProps> = ({
   doorState = 0,
   phoneVibrate = false,
   lightFlicker = 1,
+  cues = [],
+  conditions = [],
 }) => {
   const Background = backgroundRegistry[environmentId];
   if (!Background) {
@@ -92,6 +97,8 @@ export const EnvironmentCheck: React.FC<EnvironmentCheckProps> = ({
       doorState={doorState}
       phoneVibrate={phoneVibrate}
       lightFlicker={lightFlicker}
+      cues={cues}
+      cueFrames={Object.fromEntries(cues.map((c) => [c, 30]))}
     >
       {characterId ? (
         <CharacterActor
@@ -101,6 +108,7 @@ export const EnvironmentCheck: React.FC<EnvironmentCheckProps> = ({
           mouthShape="X"
           isTalking={false}
           mood="neutral"
+          conditions={conditions}
           {...still}
         />
       ) : null}

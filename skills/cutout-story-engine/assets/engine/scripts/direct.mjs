@@ -2,14 +2,16 @@
  * Automatic direction applied to every locked plan before it is linted or produced, so the
  * basics of a watchable episode never depend on the planner remembering them:
  *
- * - Series intro: `series.json` `intro.scenes` open every episode unless the plan sets `intro: false`.
+ * - Series intro: `series.json` `intro.scenes` follow the hook (the first scene) in every episode unless
+ *   the plan sets `intro: false`; `introAfter` names another scene, or "start" to open on the intro.
  * - Event sounds: an event's `sfx` becomes a scene sound effect starting with the event, so a sound
  *   can never run ahead of what it shows (the writing sound starts when the writing starts).
  * - Transitions: a scene that changes set or carries a time label gets a visible, audible
  *   transition when it is planned as a plain `cut` (flash for a time jump, whip + whoosh otherwise).
  *   `hardCut` keeps a deliberate hard cut.
  * - Camera: a scene with two or more characters and no planned camera move glides to whoever
- *   speaks or thinks; planning any camera event switches this off for that scene.
+ *   speaks or thinks; any other scene without camera moves gets a slow 4% push-in, so no shot
+ *   is ever static. Planning any camera event switches this off for that scene.
  */
 const W = 1080;
 const H = 1920;
@@ -37,7 +39,11 @@ export function withIntro(plan, series) {
   if (!Array.isArray(intro) || !intro.length || plan.intro === false) return plan;
   if (plan.scenes?.some((s) => intro.some((i) => i.id === s.id))) return plan;
   const out = structuredClone(plan);
-  out.scenes = [...structuredClone(intro), ...out.scenes];
+  // The hook comes first: by default the intro follows the first scene; "start" puts it at the very beginning.
+  const target = plan.introAfter ?? out.scenes[0]?.id;
+  const after = target === "start" ? 0 : out.scenes.findIndex((s) => s.id === target) + 1;
+  if (target !== "start" && after === 0) throw new Error(`introAfter: no scene ${plan.introAfter}.`);
+  out.scenes.splice(after, 0, ...structuredClone(intro));
   for (const [collection, key] of [["characters", "characterId"], ["environments", null]]) {
     const ids = key ? intro.flatMap((s) => s.characters.map((c) => c[key])) : intro.map((s) => s.environmentId);
     for (const id of new Set(ids)) if (!out[collection].some((a) => a.id === id)) out[collection].push({ id, source: "reuse" });
@@ -78,6 +84,9 @@ export function direct(plan) {
         s.events.push({ type: "camera", atSec: at, durationSec: r2(Math.min(GLIDE, s.durationSec - at)), value: faceShot(who) });
         current = who.characterId;
       }
+    }
+    if (!s.events.some((e) => e.type === "camera" || e.type === "timeCard" || e.type === "choice")) {
+      s.events.push({ type: "camera", atSec: 0, durationSec: s.durationSec, value: { x: 540, y: 960, zoom: 1.04 } });
     }
   });
   return out;

@@ -210,11 +210,13 @@ test("speech slots follow the recorded takes and later cues keep their spacing",
   // The second slot had 45 frames of silence; it keeps only the breath, and the camera follows.
   assert.equal(f(fitted.lines[1].durationSec), 19);
   assert.equal(f(fitted.events[0].atSec), 113);
-  assert.equal(f(fitted.durationSec), 158);
-  assert.equal(changes.length, 2);
+  // The scene then ends a breath (0.35s) after the camera move instead of holding 0.5s of silence.
+  assert.equal(f(fitted.durationSec), 154);
+  assert.equal(changes.length, 3, "two slots and the tail");
   assert.equal(scene.lines[0].durationSec, 1, "the plan itself is not changed");
-  const exact = fitScene(scene, [0.95, 1.8]);
-  assert.deepEqual(exact, scene, "takes that fit their slots leave the timing alone");
+  const held = { ...scene, holdEnd: true };
+  const exact = fitScene(held, [0.95, 1.8]);
+  assert.deepEqual(exact, held, "takes that fit their slots leave the timing alone");
 });
 
 test("the retention lint flags a slow, unlabelled opening", async () => {
@@ -228,4 +230,30 @@ test("the retention lint flags a slow, unlabelled opening", async () => {
   for (const expected of ["runtime 20s", "no title card", "first sound at 2s", "opening shot runs 10s", "no endCard", "time jump without a transition", "memory without a time label", "10s without a camera move"]) {
     assert.ok(warnings.some((w) => w.includes(expected)), `missing warning: ${expected}`);
   }
+});
+
+test("silent gaps between lines close to a breath unless a sound fills them or the line holds", async () => {
+  const { fitScene, MAX_GAP, MAX_LEAD } = await import("../scripts/performance.mjs");
+  const scene = {
+    id: "g", durationSec: 9, holdEnd: true,
+    lines: [
+      { text: "eins", atSec: 1.2, durationSec: 1 },
+      { text: "zwei", atSec: 3.5, durationSec: 1 },
+      { text: "drei", atSec: 6, durationSec: 1, hold: true },
+    ],
+    sfx: [], events: [{ type: "mood", atSec: 3.5, durationSec: 0.5 }],
+  };
+  const fitted = fitScene(scene, [1, 1, 1]);
+  assert.equal(fitted.lines[0].atSec, MAX_LEAD, "the wait before the first line shrinks");
+  assert.ok(Math.abs(fitted.lines[1].atSec - (MAX_LEAD + 1 + MAX_GAP)) < 0.04, "a silent gap closes");
+  assert.equal(fitted.events[0].atSec, fitted.lines[1].atSec, "cues move with their line");
+  assert.ok(Math.abs(fitted.lines[2].atSec - fitted.lines[1].atSec - 2.5) < 0.04, "a held pause stays");
+});
+
+test("captions come in chunks of at most three words that keep each word's timing", async () => {
+  const { captionChunks } = await import("../scripts/performance.mjs");
+  const chunks = captionChunks([{ text: "Ich hab im Lotto", start: 0, end: 1.6 }, { text: "gewonnen.", start: 1.7, end: 2.3 }, { text: "Aber", start: 2.5, end: 2.8 }]);
+  assert.deepEqual(chunks.map((c) => c.text), ["Ich hab im", "Lotto gewonnen.", "Aber"]);
+  assert.equal(chunks[1].words[1].start, 1.7);
+  assert.ok(chunks[0].words.every((w, i, a) => i === 0 || w.start >= a[i - 1].end - 1e-9));
 });

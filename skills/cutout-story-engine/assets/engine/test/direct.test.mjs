@@ -46,13 +46,33 @@ test("an event planned to the scene end keeps running to the fitted end", () => 
   assert.ok(Math.abs(e.atSec + e.durationSec - fitted.durationSec) < 1e-6);
 });
 
-test("the series intro opens the episode once, adds its assets and can be skipped", () => {
+test("the series intro follows the hook once, adds its assets and can be skipped", () => {
   const series = { intro: { scenes: [scene("intro1", { environmentId: "Dark", characters: [{ characterId: "Hero", pose: "standing", x: 0.5, flip: false }] })] } };
   const out = withIntro(plan([scene("a")]), series);
-  assert.deepEqual(out.scenes.map((s) => s.id), ["intro1", "a"]);
+  assert.deepEqual(out.scenes.map((s) => s.id), ["a", "intro1"]);
+  assert.deepEqual(withIntro({ ...plan([scene("a")]), introAfter: "start" }, series).scenes.map((s) => s.id), ["intro1", "a"]);
   assert.deepEqual(out.environments, [{ id: "Dark", source: "reuse" }]);
   assert.deepEqual(out.characters, [{ id: "Hero", source: "reuse" }]);
   assert.equal(out.durationSec, 8);
   assert.equal(withIntro(out, series).scenes.length, 2);
   assert.equal(withIntro({ ...plan([scene("a")]), intro: false }, series).scenes.length, 1);
+});
+
+test("the intro can follow the hook, and a shot without camera moves still drifts", () => {
+  const series = { intro: { scenes: [scene("intro1")] } };
+  const out = withIntro({ ...plan([scene("hook"), scene("a")]), introAfter: "hook" }, series);
+  assert.deepEqual(out.scenes.map((s) => s.id), ["hook", "intro1", "a"]);
+  assert.throws(() => withIntro({ ...plan([scene("a")]), introAfter: "nope" }, series));
+  const drift = direct(plan([scene("a")])).scenes[0].events.find((e) => e.type === "camera");
+  assert.equal(drift.durationSec, 4);
+  assert.ok(drift.value.zoom > 1);
+  const card = direct(plan([scene("a", { events: [{ type: "timeCard", atSec: 0, durationSec: 1, value: "Später" }] })])).scenes[0];
+  assert.ok(!card.events.some((e) => e.type === "camera"));
+});
+
+test("a tightened scene ends with its last line even when a prop is held to the end", () => {
+  const s = scene("a", { durationSec: 5, lines: [line("A", 0.5, 3)], events: [{ type: "prop", atSec: 0, durationSec: 5, value: "news" }] });
+  const fitted = fitScene(s, [1.5]);
+  assert.ok(fitted.durationSec < 4);
+  assert.equal(fitted.events[0].durationSec, fitted.durationSec);
 });

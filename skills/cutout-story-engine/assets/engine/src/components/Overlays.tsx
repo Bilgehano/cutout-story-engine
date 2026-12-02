@@ -1,6 +1,6 @@
 import React from "react";
 import { AbsoluteFill, Easing, interpolate, spring, useCurrentFrame, useVideoConfig } from "remotion";
-import type { EpisodeEvent, EpisodeScene } from "../types";
+import type { EpisodeEvent, EpisodeScene, HudItem } from "../types";
 import { onScreenWords } from "./locale";
 
 const clamp = { extrapolateLeft: "clamp" as const, extrapolateRight: "clamp" as const };
@@ -116,7 +116,7 @@ export const TitleCard: React.FC<{ scene: EpisodeScene }> = ({ scene }) => {
       {lines.map((words, row) => (
         <div key={row} style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: "0 22px" }}>
           {words.map((word) => {
-            const pop = spring({ frame: age - index++ * 2, fps, config: { damping: 12, stiffness: 210 } });
+            const pop = spring({ frame: age - index++ * 4, fps, config: { damping: 12, stiffness: 210 } });
             return (
               <span key={index} style={{ display: "inline-block", whiteSpace: "nowrap", font: `900 ${size}px/1.12 ${font}`, color: word.red ? "#FF3B4C" : "#fff", textShadow: outline, transform: `translateY(${(1 - pop) * 40}px) scale(${0.85 + 0.15 * pop})`, opacity: Math.min(1, Math.max(0, pop)) }}>{word.text}{word.tail ? <span style={{ color: "#fff" }}>{word.tail}</span> : null}</span>
             );
@@ -179,5 +179,55 @@ export const EndCard: React.FC<{ scene: EpisodeScene }> = ({ scene }) => {
         <div style={{ position: "absolute", top: 0, bottom: 0, left: shine, width: 120, background: "linear-gradient(100deg, transparent, rgba(255,255,255,0.35), transparent)" }} />
       </div>
     </AbsoluteFill>
+  );
+};
+
+/**
+ * Progress panel at the top of every scene ("NOCH 360 TAGE", "GLOW-UP 3%", "KASSE 0 €"): a reason to
+ * keep watching and to follow. A `hud` event {key, value, bar?} changes one item; the change pops and
+ * its bar slides to the new value. Rendered once for the whole episode, so values carry across scenes.
+ */
+export const Hud: React.FC<{ items?: HudItem[]; scenes: EpisodeScene[] }> = ({ items, scenes }) => {
+  const frame = useCurrentFrame();
+  const { fps } = useVideoConfig();
+  if (!items?.length) return null;
+  const changes = scenes.flatMap((s) => s.events.filter((e) => e.type === "hud").map((e) => ({ at: s.startFrame + e.frame, ...(e.value as unknown as { key: string; value: string; bar?: number }) })))
+    .sort((a, b) => a.at - b.at);
+  return (
+    <div style={{ position: "absolute", top: 150, left: 30, right: 30, display: "flex", justifyContent: "center", gap: 14 }}>
+      {items.map((item) => {
+        let value = item.value;
+        let bar = item.bar;
+        let prevBar = item.bar;
+        let since = -Infinity;
+        for (const c of changes) {
+          if (c.key !== item.key || c.at > frame) continue;
+          prevBar = bar;
+          value = c.value;
+          bar = c.bar ?? bar;
+          since = c.at;
+        }
+        const pop = since === -Infinity ? 1 : spring({ frame: frame - since, fps, config: { damping: 9, stiffness: 200 } });
+        const shownBar = bar === undefined ? undefined : interpolate(pop, [0, 1], [prevBar ?? bar, bar], clamp);
+        const accent = item.color ?? "#FFD84D";
+        return (
+          <div key={item.key} style={{
+            minWidth: 230, padding: "8px 18px 10px", borderRadius: 18, background: "rgba(16,14,24,0.88)",
+            border: `3px solid ${accent}`, boxShadow: since === -Infinity ? undefined : `0 0 ${Math.round(30 * (1 - Math.min(1, (frame - since) / 20)))}px ${accent}`,
+            transform: `scale(${(1 + 0.18 * Math.max(0, 1 - (frame - since) / 8)).toFixed(3)})`, display: "flex", flexDirection: "column", gap: 4,
+          }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 14, whiteSpace: "nowrap" }}>
+              <span style={{ font: `800 24px/1 ${font}`, color: "rgba(255,255,255,0.78)", letterSpacing: 1, textTransform: "uppercase" }}>{item.label}</span>
+              <span style={{ font: `900 34px/1 ${font}`, color: accent }}>{value}</span>
+            </div>
+            {shownBar === undefined ? null : (
+              <div style={{ height: 12, borderRadius: 6, background: "rgba(255,255,255,0.18)", overflow: "hidden" }}>
+                <div style={{ width: `${(100 * shownBar).toFixed(1)}%`, height: "100%", borderRadius: 6, background: `linear-gradient(90deg, #4CD964, ${accent})` }} />
+              </div>
+            )}
+          </div>
+        );
+      })}
+    </div>
   );
 };

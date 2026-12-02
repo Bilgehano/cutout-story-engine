@@ -22,7 +22,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import dotenv from "dotenv";
 import { session } from "./session.mjs";
-import { speechRequest, captionCues, fitScene } from "./performance.mjs";
+import { speechRequest, captionCues, captionChunks, fitScene } from "./performance.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 process.chdir(ROOT);
@@ -153,6 +153,16 @@ function probeDuration(file) {
   return seconds;
 }
 
+/** Length of a take without its trailing silence (TTS takes end with 0.3-0.5s of air), plus a short tail. */
+function spokenDuration(file) {
+  const total = probeDuration(file);
+  const log = spawnSync("ffmpeg", ["-hide_banner", "-i", file, "-af", "silencedetect=n=-40dB:d=0.12", "-f", "null", "-"], { encoding: "utf8" }).stderr ?? "";
+  const marks = [...log.matchAll(/silence_(start|end): ([0-9.]+)/g)].map((m) => ({ kind: m[1], at: Number(m[2]) }));
+  const last = marks.at(-1);
+  const start = last?.kind === "start" ? last.at : last?.kind === "end" && last.at >= total - 0.05 ? marks.at(-2)?.at : undefined;
+  return start !== undefined && start > 0.2 ? Math.min(total, start + 0.06) : total;
+}
+
 function resolveRhubarb() {
   const candidates = IS_WINDOWS ? ["bin/rhubarb.exe", "bin/rhubarb"] : ["bin/rhubarb", "bin/rhubarb.exe"];
   const found = candidates.find((candidate) => fs.existsSync(candidate));
@@ -203,7 +213,7 @@ async function produceScene(planned, sceneIndex, draft, ctx) {
   for (const [index, line] of (planned.lines ?? []).entries()) {
     const { voiceId } = resolveVoice(line.speakerId, draft, ctx.bible);
     const tts = await synthesizeSpeech(planned.lines, index, voiceId, ctx.modelId, draft.languageCode);
-    takes.push({ tts, audioDurationSec: probeDuration(tts.file) });
+    takes.push({ tts, audioDurationSec: spokenDuration(tts.file) });
   }
   const scene = ctx.keepTiming ? planned : fitScene(planned, takes.map((t) => t.audioDurationSec), ctx.changes);
 
@@ -224,7 +234,7 @@ async function produceScene(planned, sceneIndex, draft, ctx) {
       speakerId: line.speakerId,
       text: line.text,
       // Most viewers watch muted, so every spoken line is captioned unless the plan opts out.
-      captions: line.caption === false ? [] : tts.captions,
+      captions: line.caption === false ? [] : captionChunks(tts.captions),
       ...(line.highlight ? { highlight: true } : {}),
       audioFile: tts.publicPath,
       startFrame: Math.round(line.atSec * FPS),
@@ -347,6 +357,7 @@ async function main() {
   const episode = {
     episodeNumber: draft.episodeNumber,
     languageCode: draft.languageCode,
+    ...(draft.hud?.length ? { hud: draft.hud } : {}),
     fps: FPS,
     width: WIDTH,
     height: HEIGHT,

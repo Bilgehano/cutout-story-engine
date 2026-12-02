@@ -42,8 +42,18 @@ export const SceneTransitions: React.FC<{ scene: EpisodeScene }> = ({ scene }) =
   const closing = scene.exit === "eyesClose"
     ? interpolate(frame, [end - EYES_FRAMES, end - 15, end - 11, end - 2], [1, 0.4, 0.58, 0], clamp)
     : 1;
+  // Bloom: the shot starts overexposed in warm light and settles (a light dissolve).
+  const bloom = scene.transition === "bloom" ? interpolate(frame, [0, 10], [1, 0], { ...clamp, easing: Easing.out(Easing.quad) }) : 0;
+  // CRT power-off ends on a thin white line that shrinks to a dot.
+  const crt = scene.exit === "crtOff" ? interpolate(frame, [end - 8, end - 4, end], [0, 1, 0.6], clamp) : 0;
   return (
     <AbsoluteFill>
+      {bloom > 0 ? <AbsoluteFill style={{ background: "radial-gradient(circle at 50% 45%, #FFFFFF 0%, #FFF1CF 55%, #FFD98A 100%)", opacity: bloom }} /> : null}
+      {crt > 0 ? (
+        <AbsoluteFill style={{ justifyContent: "center", alignItems: "center" }}>
+          <div style={{ width: `${frame >= end - 4 ? interpolate(frame, [end - 4, end], [100, 2], clamp) : 100}%`, height: 8, background: "#fff", boxShadow: "0 0 40px 12px rgba(200,230,255,0.9)", opacity: crt }} />
+        </AbsoluteFill>
+      ) : null}
       {scene.perspective === "memory" ? (
         <AbsoluteFill style={{ background: "radial-gradient(circle at 50% 50%, transparent 36%, rgba(0,0,0,0.82) 100%)" }} />
       ) : null}

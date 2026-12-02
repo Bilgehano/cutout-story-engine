@@ -93,7 +93,18 @@ export type EventType =
   | "counter"
   | "stamp"
   | "prop"
-  | "mouthAlong";
+  | "mouthAlong"
+  | "shake"
+  | "punchZoom"
+  | "freeze"
+  | "particles"
+  | "speedLines"
+  | "typewriter"
+  | "numberPop"
+  | "slam"
+  | "timeCard"
+  | "choice"
+  | "hud";
 
 export type EpisodeEvent = {
   type: EventType;
@@ -101,11 +112,11 @@ export type EpisodeEvent = {
   frame: number;
   durationInFrames: number;
   characterId?: string;
-  value?: string | number | boolean | { x: number; y: number; zoom?: number };
+  value?: string | number | boolean | { x: number; y: number; zoom?: number } | Record<string, string>;
 };
 
 export type EpisodeSegment = {
-  captions?: {text: string; start: number; end: number}[];
+  captions?: {text: string; start: number; end: number; words?: {text: string; start: number; end: number}[]}[];
   highlight?: boolean;
   index: number;
   lineType: LineType;
@@ -139,8 +150,8 @@ export type SceneCharacter = {
 
 export type EpisodeScene = {
   /** "whip": fast sideways swish into the scene (same moment, new angle or place). */
-  transition?: "cut" | "hardCut" | "blink" | "flash" | "fadeFromBlack" | "eyesOpen" | "whip";
-  exit?: "flash" | "eyesClose";
+  transition?: "cut" | "hardCut" | "blink" | "flash" | "fadeFromBlack" | "eyesOpen" | "whip" | "glitch" | "bloom";
+  exit?: "flash" | "eyesClose" | "crtOff";
   effect?: "heartAttack" | "dying";
   /** Small time stamp shown at the top of the scene. */
   label?: string;
@@ -157,9 +168,13 @@ export type EpisodeScene = {
   events: EpisodeEvent[];
 };
 
+/** One entry of the progress panel (days left, glow-up, money); `bar` 0..1 draws a progress bar. */
+export type HudItem = { key: string; label: string; value: string; bar?: number; color?: string };
+
 export type EpisodeData = {
   episodeNumber: number;
   languageCode: string;
+  hud?: HudItem[];
   fps: number;
   width: number;
   height: number;

@@ -44,10 +44,54 @@ export function captionCues(alignment, spokenText) {
   return cues;
 }
 
+/** On-screen caption chunks: at most this many words and characters, so the eye reads them in one glance. */
+export const CHUNK_WORDS = 3;
+export const CHUNK_CHARS = 22;
+
+/**
+ * Regroups caption cues (cached takes may hold older, longer groups) into short chunks that keep
+ * each word's own timing, so the caption can light up the word being spoken.
+ */
+export function captionChunks(cues = []) {
+  const words = [];
+  for (const cue of cues) {
+    const parts = cue.text.split(/\s+/).filter(Boolean);
+    const total = parts.reduce((n, w) => n + w.length, 0) || 1;
+    let at = cue.start;
+    for (const text of parts) {
+      const end = parts.length === 1 ? cue.end : at + ((cue.end - cue.start) * text.length) / total;
+      words.push({ text, start: at, end });
+      at = end;
+    }
+  }
+  const chunks = [];
+  for (const word of words) {
+    const prev = chunks.at(-1);
+    const text = prev ? `${prev.text} ${word.text}` : word.text;
+    if (prev && prev.words.length < CHUNK_WORDS && text.length <= CHUNK_CHARS &&
+        word.start - prev.end < 0.3 && !/[.!?;:]$/.test(prev.text)) {
+      prev.text = text;
+      prev.end = word.end;
+      prev.words.push(word);
+    } else chunks.push({ text: word.text, start: word.start, end: word.end, words: [word] });
+  }
+  // A chunk stays up until the next one starts (up to 0.4s), so captions never flicker off between words.
+  chunks.forEach((c, i) => { const next = chunks[i + 1]; c.end = next ? Math.max(c.end, Math.min(next.start, c.end + 0.4)) : c.end + 0.15; });
+  return chunks;
+}
+
 const FPS = 30;
 /** Silence kept after a take that overflowed its slot, and the slack above which a slot is tightened. */
 export const FIT_PAD = 0.12;
 export const FIT_SLACK = 0.35;
+/**
+ * Pacing limits applied after fitting: the longest silent gap between two lines, the longest wait
+ * before a scene's first line, and the longest hold after its last cue. A gap filled by a planned
+ * sound or event, or a line marked `hold`, keeps its planned pause.
+ */
+export const MAX_GAP = 0.25;
+export const MAX_LEAD = 0.3;
+export const MAX_TAIL = 0.35;
 const round = (seconds) => Math.round(seconds * FPS) / FPS;
 /** An event ending this close to the planned scene end counts as "until the end". */
 const END_TOLERANCE = 0.25;
@@ -74,13 +118,52 @@ export function fitScene(scene, spoken, changes = []) {
     fitted.durationSec = round(Math.max(1, fitted.durationSec + delta));
     changes.push({ scene: scene.id, line: index + 1, text: line.text, seconds: delta });
   });
+  tightenScene(scene, fitted, cues, changes);
   const plannedEnd = scene.durationSec;
+  // Events planned to last until the scene end (a held prop, a title, running in place) follow the new end,
+  // so they neither cut off early nor hold a tightened scene at its old length.
+  const toEnd = (fitted.events ?? []).filter((e, i) => {
+    const planned = scene.events[i];
+    return planned && planned.atSec + planned.durationSec >= plannedEnd - END_TOLERANCE;
+  });
+  const others = cues().filter((cue) => !toEnd.includes(cue));
   // A cue that ran past the old end (for example a camera move) still has to fit inside the scene.
-  for (const cue of cues()) fitted.durationSec = Math.max(fitted.durationSec, round(cue.atSec + (cue.durationSec ?? 0)));
-  // An event planned to last until the scene end (a held prop, a title) still lasts until the new end.
-  for (const e of fitted.events ?? []) {
-    const planned = scene.events.find((p) => p.type === e.type && p.value === e.value && p.characterId === e.characterId && p.durationSec === e.durationSec);
-    if (planned && planned.atSec + planned.durationSec >= plannedEnd - END_TOLERANCE) e.durationSec = round(fitted.durationSec - e.atSec);
+  for (const cue of others) fitted.durationSec = Math.max(fitted.durationSec, round(cue.atSec + (cue.durationSec ?? 0)));
+  // With speech, the scene ends a breath after its last line or cue instead of holding silence.
+  if (fitted.lines.length && !scene.holdEnd) {
+    const last = Math.max(...others.map((cue) => round(cue.atSec + (cue.durationSec ?? 0))));
+    if (fitted.durationSec - last > MAX_TAIL + 1e-6) {
+      changes.push({ scene: scene.id, tail: true, seconds: round(last + MAX_TAIL - fitted.durationSec) });
+      fitted.durationSec = round(last + MAX_TAIL);
+    }
+  }
+  for (const e of toEnd) {
+    e.atSec = Math.min(e.atSec, round(fitted.durationSec - 1 / FPS));
+    e.durationSec = round(fitted.durationSec - e.atSec);
   }
   return fitted;
+}
+
+/** Closes silent gaps between lines and before the first line (see MAX_GAP, MAX_LEAD). */
+function tightenScene(scene, fitted, cues, changes) {
+  const lines = [...fitted.lines].sort((a, b) => a.atSec - b.atSec);
+  const fills = (from, to) => [...(fitted.sfx ?? []), ...(fitted.events ?? [])]
+    .some((c) => c.type !== "camera" && c.atSec >= from - 0.05 && c.atSec < to - 1e-6);
+  const shift = (from, delta) => {
+    for (const cue of cues()) if (cue.atSec >= from - 1e-6) cue.atSec = round(Math.max(0, cue.atSec + delta));
+    fitted.durationSec = round(Math.max(1, fitted.durationSec + delta));
+  };
+  if (lines[0] && !lines[0].hold && lines[0].atSec > MAX_LEAD && !fills(0, lines[0].atSec)) {
+    const delta = round(MAX_LEAD - lines[0].atSec);
+    changes.push({ scene: scene.id, line: fitted.lines.indexOf(lines[0]) + 1, text: lines[0].text, gap: true, seconds: delta });
+    shift(lines[0].atSec, delta);
+  }
+  for (let k = 1; k < lines.length; k++) {
+    const end = lines[k - 1].atSec + lines[k - 1].durationSec;
+    const gap = lines[k].atSec - end;
+    if (lines[k].hold || gap <= MAX_GAP + 1e-6 || fills(end, lines[k].atSec)) continue;
+    const delta = round(MAX_GAP - gap);
+    changes.push({ scene: scene.id, line: fitted.lines.indexOf(lines[k]) + 1, text: lines[k].text, gap: true, seconds: delta });
+    shift(lines[k].atSec, delta);
+  }
 }
