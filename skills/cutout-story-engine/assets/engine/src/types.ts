@@ -104,7 +104,9 @@ export type EventType =
   | "slam"
   | "timeCard"
   | "choice"
-  | "hud";
+  | "hud"
+  /** Before/after split: value { conditions: {id: [...]}, outfits?, left?, right? } draws the left half "before". */
+  | "compare";
 
 export type EpisodeEvent = {
   type: EventType;
@@ -159,6 +161,8 @@ export type EpisodeScene = {
   id: string;
   environmentId: string;
   timeOfDay: TimeOfDay;
+  /** The music bed is silent in this scene. */
+  musicMute?: boolean;
   ambienceFile: string | null;
   characters: SceneCharacter[];
   startFrame: number;
@@ -171,9 +175,13 @@ export type EpisodeScene = {
 /** One entry of the progress panel (days left, glow-up, money); `bar` 0..1 draws a progress bar. */
 export type HudItem = { key: string; label: string; value: string; bar?: number; color?: string };
 
+/** Background music under the whole episode: `volume` between lines, `volume * duck` under speech. */
+export type EpisodeMusic = { file: string; volume: number; duck: number };
+
 export type EpisodeData = {
   episodeNumber: number;
   languageCode: string;
+  music?: EpisodeMusic;
   hud?: HudItem[];
   fps: number;
   width: number;

@@ -226,12 +226,36 @@ const Icon: React.FC<{ name?: string }> = ({ name }) => {
       <path d="M52 64 H148" stroke="#1E1B18" strokeWidth={4} />
     </svg>
   );
+  if (name === "apple") return (
+    <svg width={190} height={190} viewBox="0 0 200 200">
+      <path d="M100 58 C150 40 176 90 166 128 C156 168 124 184 100 172 C76 184 44 168 34 128 C24 90 50 40 100 58 Z" fill="#8CC63F" stroke="#1E1B18" strokeWidth={6} />
+      <path d="M100 58 Q102 32 118 20" fill="none" stroke="#5B3A1E" strokeWidth={8} strokeLinecap="round" />
+      <path d="M118 34 Q142 18 156 32 Q136 46 118 34 Z" fill="#4E9A2E" stroke="#1E1B18" strokeWidth={5} />
+      <ellipse cx={70} cy={92} rx={12} ry={20} fill="#fff" opacity={0.5} />
+    </svg>
+  );
+  if (name === "scissors") return (
+    <svg width={190} height={190} viewBox="0 0 200 200">
+      <path d="M96 112 L170 22" stroke="#1E1B18" strokeWidth={24} strokeLinecap="round" />
+      <path d="M96 112 L170 22" stroke="#D9DEE6" strokeWidth={14} strokeLinecap="round" />
+      <path d="M104 112 L30 22" stroke="#1E1B18" strokeWidth={24} strokeLinecap="round" />
+      <path d="M104 112 L30 22" stroke="#C3CAD4" strokeWidth={14} strokeLinecap="round" />
+      <path d="M86 132 L100 108 L114 132" stroke="#E2A33B" strokeWidth={14} fill="none" strokeLinejoin="round" />
+      <circle cx={70} cy={152} r={26} fill="none" stroke="#1E1B18" strokeWidth={20} />
+      <circle cx={70} cy={152} r={26} fill="none" stroke="#E2A33B" strokeWidth={12} />
+      <circle cx={130} cy={152} r={26} fill="none" stroke="#1E1B18" strokeWidth={20} />
+      <circle cx={130} cy={152} r={26} fill="none" stroke="#E2A33B" strokeWidth={12} />
+      <circle cx={100} cy={108} r={7} fill="#1E1B18" />
+    </svg>
+  );
   return null;
 };
 
 /**
  * Interactive ending: two halves slide in from the sides and pulse. value:
- * { top, left, right, bottom, leftIcon?, rightIcon? } where icons are "cream" or "razor"; texts use *red*.
+ * { top, left, right, bottom, leftIcon?, rightIcon?, winner? } where icons are "cream", "razor", "apple" or
+ * "scissors"; texts use *red*. winner ("left" | "right") makes it a result card: the losing half dims and a
+ * check pops onto the winner.
  */
 export const ChoiceCard: React.FC<{ scene: EpisodeScene }> = ({ scene }) => {
   const frame = useCurrentFrame();
@@ -246,13 +270,23 @@ export const ChoiceCard: React.FC<{ scene: EpisodeScene }> = ({ scene }) => {
       {words(text).map((p, i) => <span key={i} style={{ color: p.red ? RED : "#fff" }}>{p.text}</span>)}
     </span>
   );
+  const pop = interpolate(age, [10, 18], [0, 1], { ...clamp, easing: Easing.out(Easing.back(2)) });
+  const result = (side: "left" | "right") => (!v.winner ? 0 : v.winner === side ? 1 : -1);
+  const scale = (side: "left" | "right") => (result(side) > 0 ? 1 + 0.08 * pop : result(side) < 0 ? 1 - 0.06 * pop : pulse);
   const half = (side: "left" | "right") => (
-    <div style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 26, padding: 24,
+    <div style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 26, padding: 24, position: "relative",
       background: side === "left" ? "rgba(46,120,200,0.88)" : "rgba(214,60,60,0.88)", borderRadius: 32, border: "6px solid #1E1B18",
-      transform: `translateX(${(side === "left" ? -1 : 1) * 620 * slide}px) scale(${pulse})` }}>
+      filter: result(side) < 0 ? `grayscale(${pop}) brightness(${1 - 0.45 * pop})` : undefined,
+      transform: `translateX(${(side === "left" ? -1 : 1) * 620 * slide}px) scale(${scale(side)})` }}>
       <Icon name={v[`${side}Icon`]} />
       <div style={{ width: 96, height: 96, borderRadius: 48, background: "#fff", border: "6px solid #1E1B18", display: "flex", alignItems: "center", justifyContent: "center", font: `900 60px/1 ${font}`, color: "#1E1B18" }}>{side === "left" ? "A" : "B"}</div>
       <div style={{ textAlign: "center" }}>{rich(v[side], 58)}</div>
+      {result(side) > 0 ? (
+        <div style={{ position: "absolute", top: -46, right: -20, width: 124, height: 124, borderRadius: 62, background: "#3DBE5A", border: "6px solid #1E1B18",
+          display: "flex", alignItems: "center", justifyContent: "center", transform: `scale(${pop}) rotate(${(1 - pop) * -40}deg)` }}>
+          <svg width={74} height={74} viewBox="0 0 74 74"><path d="M12 38 L30 56 L62 18" fill="none" stroke="#fff" strokeWidth={13} strokeLinecap="round" strokeLinejoin="round" /></svg>
+        </div>
+      ) : null}
     </div>
   );
   return (
@@ -262,6 +296,43 @@ export const ChoiceCard: React.FC<{ scene: EpisodeScene }> = ({ scene }) => {
       <div style={{ textAlign: "center", opacity: 1 - slide }}>
         <span style={{ display: "inline-block", padding: "12px 30px", borderRadius: 24, background: "rgba(0,0,0,0.7)" }}>{rich(v.bottom, 64)}</span>
       </div>
+    </AbsoluteFill>
+  );
+};
+
+/**
+ * Before/after split ("compare" event): the "before" picture wipes in from the left to the middle over
+ * 10 frames, so a centred face shows its old half next to its new half. Returns the divider position
+ * (0..0.5 of the width) and the event while it runs.
+ */
+export const compareAt = (events: EpisodeEvent[], frame: number) => {
+  const e = events.find((x) => x.type === "compare" && frame >= x.frame && frame < x.frame + x.durationInFrames);
+  if (!e) return null;
+  const split = 0.5 * interpolate(frame - e.frame, [0, 10], [0, 1], { ...clamp, easing: Easing.out(Easing.cubic) });
+  return { split, value: e.value as unknown as { conditions: Record<string, string[]>; outfits?: Record<string, string>; left?: string; right?: string }, age: frame - e.frame };
+};
+
+/** Divider and the two labels of a running compare event. */
+export const CompareOverlay: React.FC<{ scene: EpisodeScene; languageCode?: string }> = ({ scene, languageCode }) => {
+  const frame = useCurrentFrame();
+  const { fps } = useVideoConfig();
+  const cmp = compareAt(scene.events, frame);
+  if (!cmp) return null;
+  const german = (languageCode ?? "de").startsWith("de");
+  const pop = spring({ frame: cmp.age - 8, fps, config: { damping: 10, stiffness: 220 } });
+  const label = (text: string, side: "left" | "right", color: string) => (
+    <div style={{ position: "absolute", top: 300, [side]: 60, transform: `scale(${pop}) rotate(${side === "left" ? -4 : 4}deg)`,
+      padding: "10px 28px", borderRadius: 20, background: color, border: "5px solid #1E1B18",
+      font: `900 58px/1.1 ${font}`, color: "#fff", textShadow: "0 4px 0 #1E1B18", textTransform: "uppercase" }}>{text}</div>
+  );
+  const x = 1080 * cmp.split;
+  return (
+    <AbsoluteFill style={{ pointerEvents: "none" }}>
+      <div style={{ position: "absolute", top: 0, bottom: 0, left: x - 9, width: 18, background: "#fff", borderLeft: "5px solid #1E1B18", borderRight: "5px solid #1E1B18" }} />
+      <div style={{ position: "absolute", top: 1560, left: x - 60, width: 120, height: 120, borderRadius: 60, background: "#FFD84D", border: "6px solid #1E1B18",
+        display: "flex", alignItems: "center", justifyContent: "center", transform: `scale(${pop})`, font: `900 64px/1 ${font}`, color: "#1E1B18" }}>→</div>
+      {label(cmp.value.left ?? (german ? "Vorher" : "Before"), "left", "#7A7F8C")}
+      {label(cmp.value.right ?? (german ? "Nachher" : "After"), "right", "#1FA45A")}
     </AbsoluteFill>
   );
 };

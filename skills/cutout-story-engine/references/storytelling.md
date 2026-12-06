@@ -20,14 +20,20 @@ A short premise is not an episode. Before the first episode, turn it into `serie
     { "episode": 1, "beat": "Dies at 03:12, wakes up a year earlier, swears revenge" },
     { "episode": 2, "beat": "First day back: uses one memory to dodge a humiliation" }
   ],
+  "premise": "Ich bin Basti. Mit 19 gestorben, ein Jahr zurück. Und ihr entscheidet meine Rache.",
   "hud": [
-    { "key": "days", "label": "Noch", "value": "360 Tage" },
-    { "key": "glow", "label": "Glow-up", "value": "0%", "bar": 0 }
+    { "key": "goal", "label": "Bis Rügen", "value": "30 Tage" },
+    { "key": "glow", "label": "Glow-up", "value": "0%", "bar": 0 },
+    { "key": "rival", "label": "Jonas' Macht", "value": "100%", "bar": 1, "color": "#E3262B" }
   ],
+  "music": { "prompt": "upbeat playful lo-fi hip hop with light synth plucks and claps, 100 bpm, positive, no vocals", "volume": 0.2, "duck": 0.4 },
   "endCard": "Folge {n+1} morgen"
 }
 ```
 
+- **A near goal, not a distant one.** The season counts down to one concrete event a few weeks away (the class trip where the first life broke, a wedding in 29 days, a date in 30 days), shown in the `hud`. A one-year countdown that moves one day per episode feels like nothing happens; each episode covers days or a week.
+- **`premise`** is the one sentence the narrator says in every episode right after the hook: who, what happened, what the viewer decides. 96% of the views come from strangers.
+- **`music`** is the bed under every episode (section 6).
 - `arc` has 8-12 beats; each beat is one episode with its own turn. Escalate: every beat costs more or wins bigger than the last. Revenge, glow-up and second-chance stories pay off a small victory every episode and save the big one for the season end.
 - A novel summary is compressed, not adapted line by line: keep the protagonist's want, the central wound, the antagonists and the 8-12 biggest reversals; cut subplots.
 - Later episodes read `series.json` through `npm run session -- summary` and take the next unplayed beat unless the creator says otherwise. Update `arc` when an episode changes the plan.
@@ -42,6 +48,7 @@ A short premise is not an episode. Before the first episode, turn it into `serie
 | Payoff | last 8s | The emotional release, then a new open question |
 | Call to action | last 2-3s | `endCard`, or the A/B `choice` card |
 
+- **Premise in every episode.** Right after the hook the narrator says `series.json` `premise` (or a fresh variant of it) within the first 5 seconds. Never assume the viewer saw an earlier episode; never leave the premise to the intro alone.
 - **Start at the end.** If the episode has a win, a slap, a reveal or a transformation, open on it and then show how we got there. Never open on someone waking up, walking in, a recap of an earlier episode, or a wide dark room with a small figure. The first frame decides whether a stranger stays: 96% of the views come from people who have never seen the series.
 - **Every episode stands alone.** Assume nobody saw the earlier episodes. The hook works without them, the intro explains the premise in one breath, and the post caption leads with the hook, not with "Folge 3".
 - **Close-up first.** The first frame is a face or a hand filling the screen, with movement in the first 0.3s (a punch zoom, a slam, a shake).
@@ -71,6 +78,7 @@ Measured against short animated series that work (2026): they have about 3-4s of
 
 ## 5. Speech: the protagonist narrates
 
+- **Density.** 2.5-3 spoken words per second and speech over 80-90% of the runtime (measured on series that hold viewers: 2.4-3.0 words per second, 71-88%; an episode at 1.5 and 52% lost most viewers in the first second). `session -- lock` warns below 2.3 words per second and 75% speech, on more than four dialogue lines and on any shot over 0.8s without a word.
 - **Narrator mode by default.** The protagonist tells the story in his own voice as `thought` lines (mouth closed), in the first person and the past or present tense, fast and continuous, like telling a friend: "Samstag, 5:30. Mein erster Lauf. Nach 300 Metern lag ich auf dem Boden." The picture shows what he says, cut by cut. This is what keeps the sound running without dead air.
 - **Dialogue only for the punches.** 2-4 dialogue lines per episode: the insult, the reveal, the comeback, the threat. Each is short (max 8 words) and lands without a reaction pause; the reaction is the next shot.
 - **Dying, fainting, crying:** weak, broken, quiet delivery (`tags` like `weak`, `breathless`, `crying`), never shouting. Vows and decisions: firm and confident, never whispered.
@@ -79,13 +87,14 @@ Measured against short animated series that work (2026): they have about 3-4s of
 - **Humour in every episode.** At least two light beats (an absurd comparison, a dry comment from the narrator, a side character's over-reaction, a sound word on screen like `*BRRRR*` or `*LACH*` as a `stamp`). Drama alone gets swiped away.
 - **Captions.** Every spoken line is captioned automatically in the centre of the frame, two or three words at a time, with the spoken word lit up in yellow. Mark the hook, the reveal and the vow with `highlight` (the spoken word turns red). Set `caption: false` only for background chatter and for a line whose words a `title` card already shows.
 
-## 6. Sound design: less, but exact
+## 6. Sound design: a bed, a sound on every cut, then the exact ones
 
-- **Hooks are heartbeat-and-breath only.** Nothing that sounds like an app or a device (no phone vibration, no beeps, no flatline tones) unless the phone is the story.
-- **No generated crowd laughter or cheering.** It sounds fake. Show mockery with faces, chat messages and reaction counters instead.
-- One `ambience` per location, only in present-day scenes, and not the same bed in two cuts in a row.
-- Every `sfx` is an action we see (knock, thud, notification, footsteps). Never fill silence with a whoosh just because it is quiet.
-- A sound and its picture start together; a voice through a door is a `dialogue` line from an off-screen speaker after a `knock`.
+- **Music bed under everything.** `series.json` `music` (or the plan's) is generated once with ElevenLabs Music (instrumental, cached) or taken from `public/`, and ducked under speech automatically. Pick the genre from the tone: playful lo-fi or bouncy pizzicato for comedy and glow-up, low pulsing synths for threat. Mute it only for a silence that is the beat (`music: false` on that scene).
+- **Every cut and every pop has a sound.** `direct` adds them automatically: whoosh on a whip or glitch, shimmer on a flash, a soft swoosh on a cut, pop on titles, stamps and counters, impact on `slam` and `punchZoom`, a ding on a `hud` change, a reveal on `choice` and `compare`, a rewind on `timeCard`. A planned sound at the same moment replaces it; `sfx: false` on an event or `autoSfx: false` on the plan switches it off.
+- **Hooks open on sound.** The first frame has the narrator, a hit or the bed; never silence.
+- **Exact sounds for actions we see** (knock, thud, notification, footsteps, a bite into an apple), starting with their picture. A voice through a door is a `dialogue` line from an off-screen speaker after a `knock`.
+- **Sound words on screen.** Write the funny sounds as `stamp` or `slam` text (`*KNACK*`, `*GLUCK GLUCK*`, `*HAHAHA*`) so they land with the sound off.
+- One `ambience` per present-day location, under the bed. The finished episode is normalised to -14 LUFS.
 
 ## 7. Picture
 
@@ -97,7 +106,7 @@ Measured against short animated series that work (2026): they have about 3-4s of
 
 ## 8. Before locking: the checklist
 
-`npm run session -- lock` prints `warnings` for the rules it can measure (opening title and first sound, intro before the hook, runtime, dead air, long scenes and slow average cutting, static shots, missing transitions or labels, camera past the set, missing hud, end card). Fix each one or keep it on purpose with one sentence in `brief.md`. Then check the rest yourself:
+`npm run session -- lock` prints `warnings` for the rules it can measure (opening title and first sound, intro before the hook, runtime, dead air, long scenes and slow average cutting, static shots, missing transitions or labels, camera past the set, missing hud, end card, speech share, words per second, dialogue count, wordless shots, missing music). Fix each one or keep it on purpose with one sentence in `brief.md`. Then check the rest yourself:
 
 1. The first frame is a close-up of the episode's strongest moment and the hook reads muted; the series intro comes after it.
 2. A stranger who never saw an earlier episode understands the hook.
@@ -107,6 +116,7 @@ Measured against short animated series that work (2026): they have about 3-4s of
 6. No sound from the "never" list above.
 7. The `hud` is on screen and at least one number moves.
 8. The ending pays off something and opens a new question; the end card or A/B choice is there.
+9. All three layers of section 10 are there, and every sentence has its own picture.
 
 ## 9. Retention engine: progress, choice, payoff
 
@@ -114,3 +124,20 @@ Measured against short animated series that work (2026): they have about 3-4s of
 - **Show the transformation early.** Glow-up and revenge stories open on the payoff when they have one (Tag 1 → Tag 29 in two seconds, the old face next to the new one), then tell how.
 - **The audience decides.** End on an A/B `choice` card with "Schreib A oder B in die Kommentare". The next episode opens its second beat with the result ("Ihr habt entschieden: 80 % A"), so viewers see their vote count and come back to vote again.
 - **Bright by default.** Day scenes, saturated colours and big expressions; dark or black-and-white shots are short accents (a memory, a threat), never the first frame or more than a few seconds in a row.
+
+## 10. Depth: three layers in every episode
+
+A glow-up or revenge episode that only carries out the last vote ("he ignored him", "he ate an apple") is too thin. Every episode has all three layers and a twist:
+
+| Layer | Question | On screen |
+| --- | --- | --- |
+| **Body** (progress) | What changed this week? | a test, the scale, the mirror, clothes, a `compare` before/after split; a `hud` number moves |
+| **Heart** | Why was he like this, and what does it cost? | one short real moment: family, loneliness, comfort eating, fear, a setback |
+| **Conflict** | A move against the antagonist | a small win, a clever move or a new threat; the rival's `hud` bar drops or rises |
+
+- **Use the protagonist's edge.** A hero who lived it before knows every bad day in advance: open on "Im ersten Leben war heute der Tag, an dem …" and change that day. The edge gives every episode a stranger-proof hook and its own topic.
+- **The vote happens on screen within 10 seconds.** "Ihr habt gewählt: Ignorieren." and at once the consequence, as an event, not a result card alone. The vote is a strategy, never the whole episode.
+- **Every sentence is a picture.** Illustrate the words literally: "mein Rücken ist 80" gets a sign "RÜCKEN-ALTER: 80 JAHRE", "700 von euch" a long table of follower names, a memory a polaroid with "MIT 12". Talking heads repeating the line are the last resort.
+- **Visible change.** The hero looks different every two or three episodes (conditions per stage: fewer pimples, new hoodie, haircut, new glasses) and a `compare` split shows it. Allow setbacks: a relapse episode where a number drops is honest and drives comments.
+- **Real people.** The antagonist has a reason (pressure at home, jealousy), the family has its own problem, a new character carries a mystery. One line of each per episode, never a subplot that needs earlier episodes.
+- **A twist before the choice.** The last five seconds turn something we thought we knew, then the A/B card asks about it. Options are concrete, funny and equally tempting.

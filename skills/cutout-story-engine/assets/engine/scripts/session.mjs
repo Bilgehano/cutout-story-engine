@@ -141,6 +141,16 @@ export function validatePlan(raw, bible, number) {
       if (e.type === "choice") require(e.value && typeof e.value === "object" && ["left","right"].every((k) => typeof e.value[k] === "string" && e.value[k].trim()), "choice needs {left, right} texts (top, bottom, leftIcon, rightIcon optional)");
       if (e.type === "hud") require(e.value && typeof e.value === "object" && (p.hud ?? []).some((h) => h.key === e.value.key) && typeof e.value.value === "string" && e.value.value.trim() &&
         (e.value.bar === undefined || (typeof e.value.bar === "number" && e.value.bar >= 0 && e.value.bar <= 1)), "hud needs {key, value, bar?} with a key from the plan's hud");
+      if (e.type === "compare") {
+        const v = e.value;
+        require(v && typeof v === "object" && v.conditions && typeof v.conditions === "object", "compare needs {conditions: {characterId: [conditions before]}, outfits?, left?, right?}");
+        for (const [id, list] of Object.entries(v.conditions)) {
+          require(s.characters.some((c) => c.characterId === id) && Array.isArray(list), `compare: ${id} is not on screen or has no condition list`);
+          list.forEach((x) => require(cast.get(id)?.conditions?.includes(x), `undeclared condition ${id}/${x}`));
+        }
+        for (const [id, outfit] of Object.entries(v.outfits ?? {})) require(cast.get(id)?.outfits?.includes(outfit), `undeclared outfit ${id}/${outfit}`);
+        for (const k of ["left", "right"]) require(v[k] === undefined || (typeof v[k] === "string" && v[k].length <= 20), `compare ${k} label is max 20 characters`);
+      }
       if (e.type === "endCard") require(typeof e.value === "string" && e.value.trim(), "endCard needs its text");
       if (e.type === "title") require(typeof e.value === "string" && e.value.trim() && e.value.length <= 60, "title needs its text (max 60 characters)");
       const choices = { mood: ["neutral","happy","sad","angry","surprised","worried"], characterEnter: ["left","right"], doorState: ["closed","ajar","open"], eyes: ["open","closed"], eyeLook: ["center","left","right","up","down","phone"] };
@@ -196,7 +206,7 @@ export function lint(p) {
   if (first.durationSec > 4) warn(first, `opening shot runs ${first.durationSec}s; cut or move the camera by 3s`);
   if (!last.events.some((e) => e.type === "endCard")) warn(last, "no endCard; end on the series call to action");
   const intro = new Set((series()?.intro?.scenes ?? []).map((s) => s.id));
-  if (p.scenes.filter((s) => !intro.has(s.id) && s.lines.some((l) => l.lineType === "narration")).length > 2) warn(null, "narration in more than two scenes; show it instead");
+  if (p.scenes.filter((s) => !intro.has(s.id) && s.lines.some((l) => l.lineType === "narration")).length > 2) warn(null, "the storyteller voice (narration) in more than two scenes; let the protagonist narrate with thought lines");
   // Retention: the first frame is the hook, never the recap; short shots; the progress panel stays on screen.
   if (intro.has(first.id)) warn(first, "the series intro opens the episode; returning viewers swipe a recap away in the first second, so open on the hook");
   const story = p.scenes.filter((s) => !intro.has(s.id));
@@ -204,6 +214,17 @@ export function lint(p) {
   if (average > 4) warn(null, `scenes average ${average.toFixed(1)}s; cut every 2-3s (a new shot, angle, zoom or graphic)`);
   for (const s of story) if (s.durationSec > 7) warn(s, `${s.durationSec}s in one scene; split it into shots of 2-3s`);
   if (series()?.hud?.length && !p.hud?.length) warn(null, "series.json has a hud but the plan has none; carry the progress panel into every episode");
+  // Wall-to-wall narration and sound, measured on short series that hold viewers (2026-12):
+  // 2.4-3 words per second, speech over 70-88% of the runtime, a music bed under everything.
+  const storySec = story.reduce((n, s) => n + s.durationSec, 0) || 1;
+  const spoken = story.reduce((n, s) => n + s.lines.reduce((m, l) => m + l.durationSec, 0), 0);
+  if (spoken / storySec < 0.75) warn(null, `speech covers ${Math.round((spoken / storySec) * 100)}% of the episode; narrate continuously (80-90%)`);
+  const words = story.reduce((n, s) => n + s.lines.reduce((m, l) => m + l.text.split(/\s+/).filter(Boolean).length, 0), 0);
+  if (words / storySec < 2.3) warn(null, `${(words / storySec).toFixed(1)} words per second; write more, shorter narrated sentences (2.5-3 per second)`);
+  const dialogue = story.flatMap((s) => s.lines).filter((l) => l.lineType === "dialogue").length;
+  if (dialogue > 4) warn(null, `${dialogue} dialogue lines; the protagonist narrates and quotes the others, keep 2-4 dialogue punches`);
+  for (const s of story) if (!s.lines.length && s.durationSec > 0.8 && s.music !== false) warn(s, `${s.durationSec}s without a word; narrate over this shot or cut it under 0.8s`);
+  if (!p.music && !series()?.music) warn(null, "no music bed; set music in series.json (or the plan) so the sound never drops out");
   const extreme = /whisper|shout|scream|yell|cry|crying|sob|tearful|loud|hush/i;
   for (const s of p.scenes) for (const l of s.lines) {
     if ((l.intensity ?? 1) < 3 && (l.tags ?? []).some((t) => extreme.test(t))) warn(s, `"${l.text.slice(0, 30)}" has tags [${l.tags}] but intensity ${l.intensity ?? 1}; use everyday tags or set intensity 3 on purpose`);

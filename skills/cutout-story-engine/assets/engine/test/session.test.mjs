@@ -232,6 +232,20 @@ test("the retention lint flags a slow, unlabelled opening", async () => {
   }
 });
 
+test("the narration lint flags thin, dialogue-heavy, silent and music-less episodes", async () => {
+  const { lint } = await import("../scripts/session.mjs");
+  const say = (speaker, atSec, type = "dialogue") => ({ lineType: type, speakerId: speaker, text: "Ja.", atSec, durationSec: 0.5 });
+  const scene = (id, lines) => ({ id, durationSec: 2, perspective: "present", lines, sfx: [], events: [] });
+  const warnings = lint({ durationSec: 8, scenes: [
+    scene("a", [say("A", 0), say("B", 1)]), scene("b", [say("A", 0), say("B", 1)]), scene("c", [say("A", 0)]), scene("quiet", []),
+  ] });
+  for (const expected of ["speech covers", "words per second", "5 dialogue lines", "quiet: 2s without a word", "no music bed"]) {
+    assert.ok(warnings.some((w) => w.includes(expected)), `missing warning: ${expected}`);
+  }
+  const muted = lint({ durationSec: 2, music: { prompt: "lofi" }, scenes: [{ ...scene("beat", []), music: false }] });
+  assert.ok(!muted.some((w) => w.includes("without a word") || w.includes("no music bed")));
+});
+
 test("silent gaps between lines close to a breath unless a sound fills them or the line holds", async () => {
   const { fitScene, MAX_GAP, MAX_LEAD } = await import("../scripts/performance.mjs");
   const scene = {

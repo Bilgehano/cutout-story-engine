@@ -9,6 +9,9 @@
  * - Transitions: a scene that changes set or carries a time label gets a visible, audible
  *   transition when it is planned as a plain `cut` (flash for a time jump, whip + whoosh otherwise).
  *   `hardCut` keeps a deliberate hard cut.
+ * - Sound design: every scene change gets a cut sound (whoosh, shimmer or swoosh, by transition) and every
+ *   text or number pop gets its own sound (pop, impact, ding, reveal, rewind), unless the plan sets
+ *   `autoSfx: false`, the event sets `sfx: false`, or a planned sound already starts there.
  * - Camera: a scene with two or more characters and no planned camera move glides to whoever
  *   speaks or thinks; any other scene without camera moves gets a slow 4% push-in, so no shot
  *   is ever static. Planning any camera event switches this off for that scene.
@@ -16,6 +19,19 @@
 const W = 1080;
 const H = 1920;
 export const WHOOSH = "one quick airy whoosh swish, short camera whip pan";
+/** Fixed prompts, so each sound is generated once per project and then comes from the cache. */
+export const AUTO_SFX = {
+  whip: { prompt: WHOOSH, volume: 0.5 },
+  flash: { prompt: "short bright camera flash shimmer whoosh, sparkle, no music", volume: 0.45 },
+  cut: { prompt: "very short soft swoosh, quick paper swipe transition, no music", volume: 0.35 },
+  pop: { prompt: "short cartoon pop, bubbly bright UI pop sound, no music", volume: 0.5 },
+  impact: { prompt: "deep punchy cartoon impact hit with a short boom, no music", volume: 0.55 },
+  ding: { prompt: "bright positive level up ding chime, game reward sound, no music", volume: 0.45 },
+  reveal: { prompt: "game show reveal whoosh rising into a bright ding, no music", volume: 0.5 },
+  rewind: { prompt: "quick tape rewind whirr with a clock tick, no music", volume: 0.45 },
+};
+const CUT_SOUND = { whip: "whip", glitch: "whip", flash: "flash", bloom: "flash", blink: "cut", cut: "cut", eyesOpen: null, fadeFromBlack: null };
+const EVENT_SOUND = { title: "pop", stamp: "pop", counter: "pop", numberPop: "pop", compare: "reveal", slam: "impact", punchZoom: "impact", hud: "ding", choice: "reveal", timeCard: "rewind" };
 const HEAD_Y = { standing: 700, sitting_desk: 820, lying_floor: 1300 };
 const SPEAKER_ZOOM = 2.2;
 const GLIDE = 0.35;
@@ -73,7 +89,23 @@ export function direct(plan) {
         if (!s.sfx.some((x) => x.atSec < 0.2 && /whoosh|swish/i.test(x.prompt))) s.sfx.push({ prompt: WHOOSH, atSec: 0, durationSec: 0.5, volume: 0.5 });
       }
     }
-    if (s.transition === "hardCut") s.transition = "cut";
+    const hard = s.transition === "hardCut";
+    if (hard) s.transition = "cut";
+    // Sound on every cut and every pop: the references never cut or pop in silence.
+    if (plan.autoSfx !== false) {
+      const add = (kind, atSec) => {
+        const free = !s.sfx.some((x) => Math.abs(x.atSec - atSec) < 0.15);
+        const length = Math.min(0.5, s.durationSec - atSec);
+        if (free && length >= 0.5) s.sfx.push({ prompt: AUTO_SFX[kind].prompt, atSec, durationSec: 0.5, volume: AUTO_SFX[kind].volume });
+      };
+      const cut = CUT_SOUND[s.transition];
+      if (before && !hard && cut) add(cut, 0);
+      for (const e of s.events) {
+        if (e.sfx === false) { delete e.sfx; continue; }
+        if (EVENT_SOUND[e.type]) add(EVENT_SOUND[e.type], e.atSec);
+      }
+    }
+    for (const e of s.events) if (e.sfx === false) delete e.sfx;
     // The camera follows the voice.
     if (s.characters.length >= 2 && !s.events.some((e) => e.type === "camera")) {
       let current = null;

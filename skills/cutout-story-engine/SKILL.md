@@ -56,7 +56,7 @@ Revisions edit the plan in place: `npm run session -- set <path> <json>`, `inser
 
 ## Effects pack
 
-Picture effects: `shake`, `punchZoom`, `freeze` (with desaturation and glitch), `particles` (confetti, coins, leaves), `speedLines`. Text effects: `typewriter`, `numberPop`, `slam`, `timeCard`, `choice` (A/B ending). Transitions into a scene: `cut`, `hardCut`, `whip`, `flash`, `blink`, `bloom` (light dissolve), `glitch`, `fadeFromBlack`, `eyesOpen`; exits: `flash`, `eyesClose`, `crtOff` (TV power-off). A tilt or snap zoom is a `camera` event. Values and behaviour: `references/sound.md`. Give each effect its sound with `events[].sfx`. Effects are seasoning: a hook can stack three or four, a quiet scene needs none.
+Picture effects: `shake`, `punchZoom`, `freeze` (with desaturation and glitch), `particles` (confetti, coins, leaves), `speedLines`. Text effects: `typewriter`, `numberPop`, `slam`, `timeCard`, `choice` (A/B ending, or a result card with `winner`), `compare` (before/after split of the same shot). Transitions into a scene: `cut`, `hardCut`, `whip`, `flash`, `blink`, `bloom` (light dissolve), `glitch`, `fadeFromBlack`, `eyesOpen`; exits: `flash`, `eyesClose`, `crtOff` (TV power-off). A tilt or snap zoom is a `camera` event. Values and behaviour: `references/sound.md`. Cuts and text pops get a sound automatically and a music bed (`series.json` `music`) runs under every episode, ducked under speech; `events[].sfx` replaces an automatic sound with a specific one. Effects are seasoning: a hook can stack three or four, a quiet scene needs none.
 
 ## Shared contracts (`src/types.ts`)
 

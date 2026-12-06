@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.6.0
+
+Measured against three short animated series that hold viewers (local transcription and cut detection): they speak 2.4-3.0 words per second, fill 71-88% of the runtime with speech and never drop the music; Episode 5 spoke 1.5 words per second over 52% of its runtime, had no music and lost most viewers at 0:01.
+
+- Music bed: plan or `series.json` `music` (`prompt` generates an instrumental with ElevenLabs Music, cached; or a `file` in `public/`), ducked under speech, muted per scene with `music: false`, faded out at the end.
+- Automatic sounds: `direct` adds a cut sound to every scene change and a pop, impact, ding, reveal or rewind to text pops, slams, hud changes, choices, compares and time cards. `sfx: false` on an event or `autoSfx: false` on the plan opts out.
+- `compare` event: before/after split of the same shot with "before" conditions and outfits, a divider and two labels.
+- Loudness: the finished episode is normalised to -14 LUFS before the peak limiter.
+- Lint: speech under 75% of the runtime, under 2.3 words per second, more than four dialogue lines, shots over 0.8s without a word, no music bed.
+- Choice card: `winner` turns it into a result card; `apple` and `scissors` icons.
+- Playbook: a near season goal instead of a year-long countdown, the `premise` line in every episode, three layers per episode (body, heart, conflict) with the protagonist's edge as the hook, every sentence its own picture, visible change with setbacks, a twist before the choice; sound design rewritten around the bed and automatic sounds.
+
 ## 1.5.1
 
 - Captions move below an open choice card instead of covering its bottom line.

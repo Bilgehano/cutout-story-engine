@@ -2,7 +2,7 @@
 /**
  * produce.mjs - Episode production pipeline.
  *
- *   locked session plan -> ElevenLabs TTS / ambience / SFX (cached by SHA-256)
+ *   locked session plan -> ElevenLabs TTS / ambience / SFX / music bed (cached by SHA-256)
  *                     -> ffmpeg + Rhubarb Lip Sync (ONLY for "dialogue" lines)
  *                     -> ffprobe durations -> src/data/episode.json
  *                     -> npx remotion render Episode out/episode-<n>/episode_<n>.mp4
@@ -34,7 +34,9 @@ const HEIGHT = 1920;
 const API = "https://api.elevenlabs.io/v1";
 const IS_WINDOWS = process.platform === "win32";
 
-const stats = { ttsNew: 0, ttsCached: 0, sfxNew: 0, sfxCached: 0, ambNew: 0, ambCached: 0, chars: 0 };
+const stats = { ttsNew: 0, ttsCached: 0, sfxNew: 0, sfxCached: 0, ambNew: 0, ambCached: 0, musicNew: 0, musicCached: 0, chars: 0 };
+/** Integrated loudness of the finished episode; TikTok, Reels and Shorts play back around -14 LUFS. */
+const LOUDNESS = -14;
 const warnings = [];
 
 const log = (message) => console.log(`[produce] ${message}`);
@@ -138,6 +140,27 @@ async function generateSfx(prompt, durationSec) {
   );
   result.cached ? stats.sfxCached++ : stats.sfxNew++;
   return result;
+}
+
+/**
+ * The music bed: a track in public/ (`file`) or an instrumental generated from `prompt` with ElevenLabs
+ * Music. Generated lengths round up to 10s steps, so a re-fitted episode usually reuses the cached track.
+ */
+async function musicBed(spec, seconds) {
+  const volume = spec.volume ?? 0.2;
+  const duck = spec.duck ?? 0.4;
+  if (spec.file) {
+    if (!fs.existsSync(path.join("public", spec.file))) fail(`Music file public/${spec.file} not found.`);
+    return { file: spec.file, volume, duck };
+  }
+  if (!spec.prompt) fail("music needs a prompt or a file.");
+  const lengthSec = Math.min(300, Math.max(10, Math.ceil((seconds + 2) / 10) * 10));
+  const hash = sha256({ kind: "music", prompt: spec.prompt, lengthSec });
+  const result = await cachedAudio("music", hash, () =>
+    elevenPost("/music", { prompt: spec.prompt, music_length_ms: lengthSec * 1000, force_instrumental: true }, "Music generation"),
+  );
+  result.cached ? stats.musicCached++ : stats.musicNew++;
+  return { file: result.publicPath, volume, duck };
 }
 
 function probeDuration(file) {
@@ -280,6 +303,7 @@ async function produceScene(planned, sceneIndex, draft, ctx) {
     effect: scene.effect,
     label: scene.label,
     timeOfDay: scene.timeOfDay ?? "day",
+    ...(scene.music === false ? { musicMute: true } : {}),
     ambienceFile,
     characters: scene.characters.map((c) => ({
       characterId: c.characterId,
@@ -302,7 +326,7 @@ async function main() {
 
   const { dir, plan: draft, bible } = session("video");
 
-  for (const dir of ["audio", "sfx", "ambience", "lipsync"]) {
+  for (const dir of ["audio", "sfx", "ambience", "lipsync", "music"]) {
     fs.mkdirSync(path.join("public", dir), { recursive: true });
   }
   fs.mkdirSync("out", { recursive: true });
@@ -354,9 +378,23 @@ async function main() {
     }
   }
 
+  // The music bed runs under the whole episode; the plan's music overrides the series default.
+  const musicSpec = draft.music ?? (fs.existsSync("series.json") ? JSON.parse(fs.readFileSync("series.json", "utf8")).music : undefined);
+  let music = null;
+  if (musicSpec) {
+    try {
+      music = await musicBed(musicSpec, startFrame / FPS);
+    } catch (error) {
+      warn(`No music bed: ${error.message}`);
+    }
+  } else {
+    warn("No music bed: set music in series.json or the plan.");
+  }
+
   const episode = {
     episodeNumber: draft.episodeNumber,
     languageCode: draft.languageCode,
+    ...(music ? { music } : {}),
     ...(draft.hud?.length ? { hud: draft.hud } : {}),
     fps: FPS,
     width: WIDTH,
@@ -377,7 +415,7 @@ async function main() {
   log(
     `episode.json written: ${startFrame} frames (${(startFrame / FPS).toFixed(1)}s). ` +
       `TTS new/cached ${stats.ttsNew}/${stats.ttsCached}, SFX ${stats.sfxNew}/${stats.sfxCached}, ` +
-      `ambience ${stats.ambNew}/${stats.ambCached}. New TTS characters billed: ${stats.chars}.`,
+      `ambience ${stats.ambNew}/${stats.ambCached}, music ${stats.musicNew}/${stats.musicCached}. New TTS characters billed: ${stats.chars}.`,
   );
 
   if (skipRender) {
@@ -404,9 +442,9 @@ async function main() {
   if (render.status !== 0) {
     fail(`Remotion render failed with exit code ${render.status}.`);
   }
-  // Stacked speech, heartbeats and effects can clip; a limiter keeps peaks under -1.5 dBFS for the platforms.
+  // Platform loudness: normalise to LOUDNESS LUFS, then a limiter keeps peaks under -1.5 dBFS.
   execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-i", raw, "-c:v", "copy",
-    "-af", "volume=-1.5dB,alimiter=limit=0.84:level=false", "-c:a", "aac", "-b:a", "256k", "-ar", "48000", output]);
+    "-af", `loudnorm=I=${LOUDNESS}:TP=-1.5:LRA=11,alimiter=limit=0.84:level=false`, "-c:a", "aac", "-b:a", "256k", "-ar", "48000", output]);
   fs.rmSync(raw);
   log(`Done: ${output}${warnings.length ? ` (${warnings.length} warning(s) above)` : ""}. Run /review next.`);
 }

@@ -56,8 +56,9 @@ Never voice physical actions or ambient events. Convey them with three channels:
 | `numberPop`      | `"7 · 13 · 21"`                              | numbers pop in one by one with red rings, below the face |
 | `slam`           | short text or number                          | huge red text slams in (300% to 100%) with a white flash frame and its own shake |
 | `timeCard`       | text, max 80                                  | full black card, text slides in from a blur, a clock spins backwards ("12 Stunden vorher") |
-| `choice`         | `{ top, left, right, bottom, leftIcon?, rightIcon? }` | interactive ending: A/B halves slide in and pulse (icons: `cream`, `razor`); hold it at least 1s |
+| `choice`         | `{ top, left, right, bottom, leftIcon?, rightIcon?, winner? }` | A/B halves slide in and pulse (icons: `cream`, `razor`, `apple`, `scissors`); `winner` (`"left"` or `"right"`) turns it into a result card (loser dims, check on winner); hold it at least 1s |
 | `endCard`        | text                                          | closing call to action over a darkened picture    |
+| `compare`        | `{ conditions: {id: [...]}, outfits?: {id: outfit}, left?, right? }` | before/after split: the same shot wipes in from the left with the "before" conditions and outfits, a divider and two labels ("Vorher"/"Nachher" by default); centre the face for a half-and-half face |
 
 A camera at zoom `z` shows the set only while `540/z <= x <= 1080-540/z` and `960/z <= y <= 1920-960/z`; outside that it shows the black past the set.
 
@@ -70,8 +71,14 @@ A camera at zoom `z` shows the set only while `540/z <= x <= 1080-540/z` and `96
 | `exit`       | `flash \| eyesClose`                          | how the scene ends |
 | `effect`     | `heartAttack \| dying`                        | heartbeat-synced blur, red pulses, tunnel vision and an ECG line; the close-up heart-attack opening for `heartAttack` |
 | `label`      | text                                         | small phone-style time stamp at the top ("Vor 3 Tagen") |
+| `music`      | `false`                                      | mutes the music bed in this scene |
 
 ## 4. Timeline
 
 The plan fixes every cue's scene-relative start and duration; round times to 30 FPS and leave explicit silence between speech slots. `npm run produce` fits the speech slots to the recorded audio: a longer take pushes every later cue in the scene back by the same amount, and more than 0.35s of trailing silence in a slot is trimmed. The plan file stays as written; `sessions/episode-N/timing.json` lists each change. `--keep-timing` renders the plan exactly and fails on an overflow.
 
+## 5. Music bed, automatic sounds and loudness
+
+- **Music.** Plan `music` (default: `series.json` `music`): `{ prompt }` generates an instrumental bed with ElevenLabs Music (`POST /v1/music`, `force_instrumental`), cached in `public/music/` by prompt and length (rounded up to 10s); `{ file }` uses a track in `public/` instead. `volume` (default 0.2) is the level between lines, `duck` (default 0.4) the share kept under speech; ducking starts 3 frames before a line and releases over about half a second. A failed generation is a produce warning, not an error.
+- **Automatic sounds.** `direct` adds a cut sound to every scene after the first (by transition) and a pop, impact, ding, reveal or rewind to titles, stamps, counters, numberPop, slam, punchZoom, hud, choice, compare and timeCard. Each uses one fixed prompt, so it is generated once per project. A planned sound within 0.15s wins; `sfx: false` on an event or `autoSfx: false` on the plan turns it off; `hardCut` has no cut sound.
+- **Loudness.** The finished MP4 is normalised to -14 LUFS (loudnorm) and limited to -1.5 dBFS peaks.

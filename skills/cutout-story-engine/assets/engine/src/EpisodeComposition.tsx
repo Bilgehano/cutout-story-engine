@@ -17,10 +17,11 @@ import { Subtitle } from "./components/Subtitle";
 import { SceneTransitions } from "./components/Transitions";
 import { HeartOverlay, useHeartStyle } from "./components/HeartEffect";
 import { HeartAttack } from "./components/HeartAttack";
-import { ChoiceCard, NumberPop, Particles, Slam, SpeedLines, TimeCard, Typewriter, freezeAt, shotTransform } from "./components/Effects";
+import { ChoiceCard, CompareOverlay, NumberPop, Particles, Slam, SpeedLines, TimeCard, Typewriter, compareAt, freezeAt, shotTransform } from "./components/Effects";
 import { Counter, EndCard, Hud, RoomEffects, Stamp, TimeLabel, TitleCard, cameraStyle } from "./components/Overlays";
 import type {
   EpisodeData,
+  EpisodeMusic,
   EpisodeEvent,
   EpisodeScene,
   Mood,
@@ -175,7 +176,7 @@ const SceneView: React.FC<{ scene: EpisodeScene; languageCode?: string }> = ({ s
     (s) => frame >= s.startFrame && frame < s.startFrame + s.durationInFrames,
   );
 
-  const actors = scene.characters.map((sceneCharacter) => {
+  const castOf = (list: EpisodeScene["characters"]) => list.map((sceneCharacter) => {
     const id = sceneCharacter.characterId;
     const eye = heldState(
       sortedEvents(scene.events, "eyeLook", id),
@@ -273,6 +274,14 @@ const SceneView: React.FC<{ scene: EpisodeScene; languageCode?: string }> = ({ s
       />
     );
   });
+  const actors = castOf(scene.characters);
+  // Before/after split: the left half shows the same shot with the "before" conditions and outfits.
+  const cmp = compareAt(scene.events, frame);
+  const beforeActors = cmp ? castOf(scene.characters.map((c) => ({
+    ...c,
+    conditions: cmp.value.conditions[c.characterId] ?? c.conditions,
+    outfit: cmp.value.outfits?.[c.characterId] ?? c.outfit,
+  }))) : null;
 
   const attack = scene.effect === "heartAttack" ? scene.characters[0] : null;
   const progress = Math.min(1, frame / 14);
@@ -293,6 +302,43 @@ const SceneView: React.FC<{ scene: EpisodeScene; languageCode?: string }> = ({ s
   ].filter(Boolean).join(" ");
   const time = activeSegment ? (frame - activeSegment.startFrame) / fps : -1;
   const caption = activeSegment?.captions?.find(cue => time >= cue.start && time < cue.end);
+  const picture = (cast: React.ReactNode[]) => (
+    <>
+      <Freeze frame={frozen?.frame ?? 0} active={Boolean(frozen)}>
+      <AbsoluteFill style={{ transform: shotTransform(scene.events, frame) }}>
+      <AbsoluteFill style={cameraStyle(scene.events, frozen ? frozen.frame : frame)}>
+      {Background ? (
+        <Background
+          timeOfDay={scene.timeOfDay}
+          doorState={doorState}
+          phoneVibrate={phoneVibrate}
+          lightFlicker={lightFlicker}
+          cues={sortedEvents(scene.events, "prop").filter((e) => frame >= e.frame && frame < e.frame + e.durationInFrames).map((e) => String(e.value))}
+          cueFrames={Object.fromEntries(sortedEvents(scene.events, "prop").filter((e) => frame >= e.frame && frame < e.frame + e.durationInFrames).map((e) => [String(e.value), frame - e.frame]))}
+        >
+          {cast}
+        </Background>
+      ) : (
+        <AbsoluteFill
+          style={{
+            backgroundColor: "#222",
+            color: "#fff",
+            fontSize: 48,
+            alignItems: "center",
+            justifyContent: "center",
+          }}
+        >
+          Environment "{scene.environmentId}" is not registered
+        </AbsoluteFill>
+      )}
+      <RoomEffects events={scene.events} languageCode={languageCode} />
+      </AbsoluteFill>
+      <Particles events={scene.events} />
+      <SpeedLines events={scene.events} />
+      </AbsoluteFill>
+      </Freeze>
+    </>
+  );
   return (
     <AbsoluteFill>
       {attack && Background ? (
@@ -317,39 +363,10 @@ const SceneView: React.FC<{ scene: EpisodeScene; languageCode?: string }> = ({ s
         transform: transforms || undefined,
         backgroundColor: "#000",
       }}>
-      <Freeze frame={frozen?.frame ?? 0} active={Boolean(frozen)}>
-      <AbsoluteFill style={{ transform: shotTransform(scene.events, frame) }}>
-      <AbsoluteFill style={cameraStyle(scene.events, frozen ? frozen.frame : frame)}>
-      {Background ? (
-        <Background
-          timeOfDay={scene.timeOfDay}
-          doorState={doorState}
-          phoneVibrate={phoneVibrate}
-          lightFlicker={lightFlicker}
-          cues={sortedEvents(scene.events, "prop").filter((e) => frame >= e.frame && frame < e.frame + e.durationInFrames).map((e) => String(e.value))}
-          cueFrames={Object.fromEntries(sortedEvents(scene.events, "prop").filter((e) => frame >= e.frame && frame < e.frame + e.durationInFrames).map((e) => [String(e.value), frame - e.frame]))}
-        >
-          {actors}
-        </Background>
-      ) : (
-        <AbsoluteFill
-          style={{
-            backgroundColor: "#222",
-            color: "#fff",
-            fontSize: 48,
-            alignItems: "center",
-            justifyContent: "center",
-          }}
-        >
-          Environment "{scene.environmentId}" is not registered
-        </AbsoluteFill>
-      )}
-      <RoomEffects events={scene.events} languageCode={languageCode} />
-      </AbsoluteFill>
-      <Particles events={scene.events} />
-      <SpeedLines events={scene.events} />
-      </AbsoluteFill>
-      </Freeze>
+      {picture(actors)}
+      {beforeActors && cmp ? (
+        <AbsoluteFill style={{ clipPath: `inset(0 ${((1 - cmp.split) * 100).toFixed(2)}% 0 0)` }}>{picture(beforeActors)}</AbsoluteFill>
+      ) : null}
       </AbsoluteFill>
       </AbsoluteFill>
       <HeartOverlay scene={scene} />
@@ -364,6 +381,7 @@ const SceneView: React.FC<{ scene: EpisodeScene; languageCode?: string }> = ({ s
       <Typewriter scene={scene} />
       <TimeCard scene={scene} />
       <ChoiceCard scene={scene} />
+      <CompareOverlay scene={scene} languageCode={languageCode} />
       <EndCard scene={scene} />
 
       {scene.segments.map((segment) => (
@@ -398,7 +416,40 @@ const SceneView: React.FC<{ scene: EpisodeScene; languageCode?: string }> = ({ s
   );
 };
 
-export const EpisodeComposition: React.FC<EpisodeData> = ({ scenes, languageCode, hud }) => (
+/**
+ * The music bed runs under the whole episode: full `volume` between lines, `volume * duck` while anyone
+ * speaks (ducking starts 3 frames early and releases slowly), silent in musicMute scenes, faded out at the end.
+ */
+const MusicBed: React.FC<{ music?: EpisodeMusic; scenes: EpisodeScene[] }> = ({ music, scenes }) => {
+  const { durationInFrames, fps } = useVideoConfig();
+  const levels = React.useMemo(() => {
+    if (!music) return [];
+    const speech = new Uint8Array(durationInFrames);
+    const muted = new Uint8Array(durationInFrames);
+    for (const s of scenes) {
+      for (const seg of s.segments) {
+        const from = s.startFrame + seg.startFrame - 3;
+        const to = s.startFrame + seg.startFrame + Math.ceil(seg.audioDurationSec * fps);
+        for (let f = Math.max(0, from); f < Math.min(durationInFrames, to); f++) speech[f] = 1;
+      }
+      if (s.musicMute) for (let f = s.startFrame; f < Math.min(durationInFrames, s.startFrame + s.durationInFrames); f++) muted[f] = 1;
+    }
+    const out: number[] = [];
+    let level = muted[0] ? 0 : speech[0] ? music.volume * music.duck : music.volume;
+    for (let f = 0; f < durationInFrames; f++) {
+      const target = muted[f] ? 0 : speech[f] ? music.volume * music.duck : music.volume;
+      level += (target - level) * (target < level ? 0.35 : 0.12);
+      out.push(level);
+    }
+    const fade = Math.min(20, durationInFrames);
+    for (let f = durationInFrames - fade; f < durationInFrames; f++) out[f] *= (durationInFrames - f) / fade;
+    return out;
+  }, [music, scenes, durationInFrames, fps]);
+  if (!music) return null;
+  return <Audio src={staticFile(music.file)} loop volume={(f) => levels[Math.min(levels.length - 1, Math.max(0, f))] ?? 0} />;
+};
+
+export const EpisodeComposition: React.FC<EpisodeData> = ({ scenes, languageCode, hud, music }) => (
   <AbsoluteFill style={{ backgroundColor: "#000" }}>
     {scenes.map((scene) => (
       <Sequence
@@ -410,5 +461,6 @@ export const EpisodeComposition: React.FC<EpisodeData> = ({ scenes, languageCode
       </Sequence>
     ))}
     <Hud items={hud} scenes={scenes} />
+    <MusicBed music={music} scenes={scenes} />
   </AbsoluteFill>
 );

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { WHOOSH, direct, faceShot, withIntro } from "../scripts/direct.mjs";
+import { AUTO_SFX, WHOOSH, direct, faceShot, withIntro } from "../scripts/direct.mjs";
 import { fitScene } from "../scripts/performance.mjs";
 
 const scene = (id, o = {}) => ({ id, durationSec: 4, environmentId: "Room", timeOfDay: "day", perspective: "present", transition: "cut",
@@ -75,4 +75,24 @@ test("a tightened scene ends with its last line even when a prop is held to the 
   const fitted = fitScene(s, [1.5]);
   assert.ok(fitted.durationSec < 4);
   assert.equal(fitted.events[0].durationSec, fitted.durationSec);
+});
+
+test("every cut and every pop gets its sound unless a sound is planned there or it is switched off", () => {
+  const s = scene("b", { transition: "flash", events: [
+    { type: "title", atSec: 0.5, durationSec: 1, value: "Hi" },
+    { type: "hud", atSec: 2, durationSec: 1, value: {} },
+    { type: "slam", atSec: 3, durationSec: 0.5, value: "X", sfx: false },
+    { type: "stamp", atSec: 1, durationSec: 1, value: "Y", sfx: { prompt: "own" } },
+  ] });
+  const out = direct(plan([scene("a"), s])).scenes[1];
+  const prompts = out.sfx.map((x) => `${x.atSec}:${x.prompt}`);
+  assert.ok(prompts.includes(`0:${AUTO_SFX.flash.prompt}`));
+  assert.ok(prompts.includes(`0.5:${AUTO_SFX.pop.prompt}`));
+  assert.ok(prompts.includes(`2:${AUTO_SFX.ding.prompt}`));
+  assert.ok(prompts.includes("1:own") && !prompts.includes(`1:${AUTO_SFX.pop.prompt}`));
+  assert.ok(!prompts.some((x) => x.startsWith("3:")));
+  assert.ok(out.events.every((e) => e.sfx === undefined));
+  const off = direct({ ...plan([scene("a"), scene("b", { transition: "flash" })]), autoSfx: false });
+  assert.equal(off.scenes[1].sfx.length, 0);
+  assert.equal(direct(plan([scene("a")])).scenes[0].sfx.length, 0, "the first scene has no cut sound");
 });
