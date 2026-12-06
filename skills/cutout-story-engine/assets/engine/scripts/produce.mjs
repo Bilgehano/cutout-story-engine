@@ -94,6 +94,25 @@ async function cachedAudio(dir, hash, generate) {
   return { file, publicPath: `${dir}/${hash}.mp3`, cached: false };
 }
 
+/**
+ * Generated sounds arrive at wildly different levels (a phone buzz near -3 LUFS, a kitchen bed near -41),
+ * so a cue's `volume` only means something once the file is levelled. Writes `<hash>.lv<target>.mp3`
+ * next to the cached original (which stays untouched) and returns its public path.
+ */
+const LEVEL = { speech: -17, sfx: -16, ambience: -18 };
+function leveled(publicPath, target) {
+  const out = publicPath.replace(/\.mp3$/, `.lv${Math.abs(target)}.mp3`);
+  const file = path.join("public", out);
+  if (fs.existsSync(file) && fs.statSync(file).size > 0) return out;
+  const run = spawnSync("ffmpeg", ["-hide_banner", "-loglevel", "error", "-y", "-i", path.join("public", publicPath),
+    "-af", `loudnorm=I=${target}:TP=-1.5:LRA=11`, "-ar", "44100", "-b:a", "192k", file], { encoding: "utf8" });
+  if (run.status !== 0 || !fs.existsSync(file)) {
+    log(`WARNING: could not level ${publicPath}; using it as recorded.`);
+    return publicPath;
+  }
+  return out;
+}
+
 async function synthesizeSpeech(lines, index, voiceId, modelId, languageCode) {
   const line = lines[index];
   const request = speechRequest(lines, index, voiceId, modelId, languageCode);
@@ -259,7 +278,7 @@ async function produceScene(planned, sceneIndex, draft, ctx) {
       // Most viewers watch muted, so every spoken line is captioned unless the plan opts out.
       captions: line.caption === false ? [] : captionChunks(tts.captions),
       ...(line.highlight ? { highlight: true } : {}),
-      audioFile: tts.publicPath,
+      audioFile: leveled(tts.publicPath, LEVEL.speech),
       startFrame: Math.round(line.atSec * FPS),
       durationInFrames,
       audioDurationSec,
@@ -269,7 +288,7 @@ async function produceScene(planned, sceneIndex, draft, ctx) {
 
   let ambienceFile = null;
   if (scene.ambience) {
-    ambienceFile = (await generateAmbience(scene.ambience)).publicPath;
+    ambienceFile = leveled((await generateAmbience(scene.ambience)).publicPath, LEVEL.ambience);
   }
 
   const end = Math.round(scene.durationSec * FPS);
@@ -279,7 +298,7 @@ async function produceScene(planned, sceneIndex, draft, ctx) {
     const generated = await generateSfx(cue.prompt, cue.durationSec);
     const startFrame = Math.round(cue.atSec * FPS);
     const durationInFrames = Math.round(cue.durationSec * FPS);
-    sfx.push({ file: generated.publicPath, startFrame, durationInFrames, volume:cue.volume });
+    sfx.push({ file: leveled(generated.publicPath, LEVEL.sfx), startFrame, durationInFrames, volume:cue.volume });
   }
 
   const events = (scene.events ?? []).map((event) => {
@@ -360,7 +379,7 @@ async function main() {
   };
   const bySpeaker = new Map();
   for (const s of scenes) for (const seg of s.segments) {
-    const db = level(path.join("public", seg.audioFile));
+    const db = level(path.join("public", seg.audioFile.replace(/\.lv\d+\.mp3$/, ".mp3")));
     if (db === null) continue;
     if (!bySpeaker.has(seg.speakerId)) bySpeaker.set(seg.speakerId, []);
     bySpeaker.get(seg.speakerId).push({ db, scene: s.id, text: seg.text });

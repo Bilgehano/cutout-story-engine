@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.6.1
+
+- Every voice line, sound effect and ambience bed is levelled to one loudness (speech -17, effects -16, ambience -18 LUFS) before mixing, so a cue's `volume` means the same for every file. Generated sounds arrived between -3 and -41 LUFS: a phone buzz blasted while a kitchen bed was inaudible. The levelled copy sits next to the cached original, which stays untouched; re-renders cost no credits.
+
 ## 1.6.0
 
 Measured against three short animated series that hold viewers (local transcription and cut detection): they speak 2.4-3.0 words per second, fill 71-88% of the runtime with speech and never drop the music; Episode 5 spoke 1.5 words per second over 52% of its runtime, had no music and lost most viewers at 0:01.
