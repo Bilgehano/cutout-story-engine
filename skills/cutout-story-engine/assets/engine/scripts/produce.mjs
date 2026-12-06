@@ -132,7 +132,34 @@ async function synthesizeSpeech(lines, index, voiceId, modelId, languageCode) {
     stats.chars += request.body.text.length;
   }
   if (!fs.existsSync(cueFile)) fail(`Missing speech alignment ${cueFile}; restore the cache pair before rendering.`);
-  return { ...result, hash, captions: JSON.parse(fs.readFileSync(cueFile, "utf8")) };
+  const captions = JSON.parse(fs.readFileSync(cueFile, "utf8"));
+  return tempoed({ ...result, hash, captions }, speechTempo(lines[index]));
+}
+
+/** The plan's speechTempo (default 1), unless a line sets its own. */
+let planTempo = 1;
+const speechTempo = (line) => line.tempo ?? planTempo;
+
+/**
+ * eleven_v3/v4 ignore voice_settings.speed, so a faster delivery is made afterwards: ffmpeg atempo keeps the
+ * pitch, writes `<hash>.t<tempo*100>.mp3` next to the untouched original (no new credits on a tempo change)
+ * and scales the caption times. Lip sync and levelling then run on the faster take.
+ */
+function tempoed(take, tempo) {
+  if (!tempo || Math.abs(tempo - 1) < 0.005) return take;
+  const tag = `t${Math.round(tempo * 100)}`;
+  const publicPath = take.publicPath.replace(/\.mp3$/, `.${tag}.mp3`);
+  const file = path.join("public", publicPath);
+  if (!(fs.existsSync(file) && fs.statSync(file).size > 0)) {
+    const run = spawnSync("ffmpeg", ["-hide_banner", "-loglevel", "error", "-y", "-i", take.file,
+      "-af", `atempo=${tempo}`, "-ar", "44100", "-b:a", "192k", file], { encoding: "utf8" });
+    if (run.status !== 0 || !fs.existsSync(file)) {
+      log(`WARNING: could not change the tempo of ${take.publicPath}; using it as recorded.`);
+      return take;
+    }
+  }
+  const captions = take.captions.map((c) => ({ ...c, start: c.start / tempo, end: c.end / tempo }));
+  return { ...take, file, publicPath, hash: `${take.hash}.${tag}`, captions };
 }
 
 async function generateAmbience(prompt) {
@@ -257,7 +284,7 @@ async function produceScene(planned, sceneIndex, draft, ctx) {
     const tts = await synthesizeSpeech(planned.lines, index, voiceId, ctx.modelId, draft.languageCode);
     takes.push({ tts, audioDurationSec: spokenDuration(tts.file) });
   }
-  const scene = ctx.keepTiming ? planned : fitScene(planned, takes.map((t) => t.audioDurationSec), ctx.changes);
+  const scene = ctx.keepTiming ? planned : fitScene(planned, takes.map((t) => t.audioDurationSec), ctx.changes, { tail: draft.cutTail });
 
   for (const [index, line] of (scene.lines ?? []).entries()) {
     const { tts, audioDurationSec } = takes[index];
@@ -351,7 +378,8 @@ async function main() {
   fs.mkdirSync("out", { recursive: true });
 
   const modelId = draft.modelId;
-  log(`Plan tier: ${bible.planTier} | TTS model: ${modelId} | language: ${draft.languageCode}`);
+  planTempo = draft.speechTempo ?? 1;
+  log(`Plan tier: ${bible.planTier} | TTS model: ${modelId} | language: ${draft.languageCode}${planTempo !== 1 ? ` | speech tempo: ${planTempo}` : ""}`);
 
   let rhubarbPath = null;
   const ctx = {

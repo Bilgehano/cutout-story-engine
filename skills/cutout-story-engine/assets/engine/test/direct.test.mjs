@@ -96,3 +96,9 @@ test("every cut and every pop gets its sound unless a sound is planned there or 
   assert.equal(off.scenes[1].sfx.length, 0);
   assert.equal(direct(plan([scene("a")])).scenes[0].sfx.length, 0, "the first scene has no cut sound");
 });
+
+test("a plan can shorten the hold after the last line for a fast montage", () => {
+  const s = { id: "m", durationSec: 3, lines: [{ lineType: "thought", speakerId: "A", text: "Ja.", atSec: 0.1, durationSec: 1 }], sfx: [], events: [] };
+  assert.equal(fitScene(s, [1]).durationSec, Math.round((1.1 + 0.35) * 30) / 30);
+  assert.equal(fitScene(s, [1], [], { tail: 0.1 }).durationSec, Math.round((1.1 + 0.1) * 30) / 30);
+});

@@ -92,6 +92,8 @@ export const FIT_SLACK = 0.35;
 export const MAX_GAP = 0.25;
 export const MAX_LEAD = 0.3;
 export const MAX_TAIL = 0.35;
+/** Shortest hold a plan may ask for with cutTail (fast montages with a cut on every sentence). */
+export const MIN_TAIL = 0.05;
 const round = (seconds) => Math.round(seconds * FPS) / FPS;
 /** An event ending this close to the planned scene end counts as "until the end". */
 const END_TOLERANCE = 0.25;
@@ -100,7 +102,7 @@ const END_TOLERANCE = 0.25;
  * Fits a scene to its recorded speech. Every cue that starts at or after the end of a resized slot
  * moves by the same amount, so reactions, sound effects and camera moves keep their spacing.
  */
-export function fitScene(scene, spoken, changes = []) {
+export function fitScene(scene, spoken, changes = [], { tail = MAX_TAIL } = {}) {
   const fitted = structuredClone(scene);
   const cues = () => [...fitted.lines, ...(fitted.sfx ?? []), ...(fitted.events ?? [])];
   fitted.lines.forEach((line, index) => {
@@ -132,9 +134,9 @@ export function fitScene(scene, spoken, changes = []) {
   // With speech, the scene ends a breath after its last line or cue instead of holding silence.
   if (fitted.lines.length && !scene.holdEnd) {
     const last = Math.max(...others.map((cue) => round(cue.atSec + (cue.durationSec ?? 0))));
-    if (fitted.durationSec - last > MAX_TAIL + 1e-6) {
-      changes.push({ scene: scene.id, tail: true, seconds: round(last + MAX_TAIL - fitted.durationSec) });
-      fitted.durationSec = round(last + MAX_TAIL);
+    if (fitted.durationSec - last > tail + 1e-6) {
+      changes.push({ scene: scene.id, tail: true, seconds: round(last + tail - fitted.durationSec) });
+      fitted.durationSec = round(last + tail);
     }
   }
   for (const e of toEnd) {

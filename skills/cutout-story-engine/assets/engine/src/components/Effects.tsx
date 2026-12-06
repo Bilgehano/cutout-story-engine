@@ -282,7 +282,7 @@ export const ChoiceCard: React.FC<{ scene: EpisodeScene }> = ({ scene }) => {
       <div style={{ width: 96, height: 96, borderRadius: 48, background: "#fff", border: "6px solid #1E1B18", display: "flex", alignItems: "center", justifyContent: "center", font: `900 60px/1 ${font}`, color: "#1E1B18" }}>{side === "left" ? "A" : "B"}</div>
       <div style={{ textAlign: "center" }}>{rich(v[side], 58)}</div>
       {result(side) > 0 ? (
-        <div style={{ position: "absolute", top: -46, right: -20, width: 124, height: 124, borderRadius: 62, background: "#3DBE5A", border: "6px solid #1E1B18",
+        <div style={{ position: "absolute", top: 14, right: 14, width: 124, height: 124, borderRadius: 62, background: "#3DBE5A", border: "6px solid #1E1B18",
           display: "flex", alignItems: "center", justifyContent: "center", transform: `scale(${pop}) rotate(${(1 - pop) * -40}deg)` }}>
           <svg width={74} height={74} viewBox="0 0 74 74"><path d="M12 38 L30 56 L62 18" fill="none" stroke="#fff" strokeWidth={13} strokeLinecap="round" strokeLinejoin="round" /></svg>
         </div>

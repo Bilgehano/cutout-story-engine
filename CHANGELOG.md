@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.6.2
+
+- `speechTempo` (plan, 0.8-1.25) and `tempo` (line) speed spoken takes up or down after recording with ffmpeg atempo: the pitch stays, captions and lip sync follow the faster take, and the cached original stays untouched, so a tempo change costs no credits. eleven_v4 ignores `voice_settings.speed` (1.12 shortened a test line by 3%).
+- `cutTail` (plan, 0.05-0.6, default 0.35) sets the longest hold after a scene's last cue, for fast montages with a cut on every sentence.
+- The winner check on a result `choice` card sits inside the winning half, so it no longer covers the top line.
+
 ## 1.6.1
 
 - Every voice line, sound effect and ambience bed is levelled to one loudness (speech -17, effects -16, ambience -18 LUFS) before mixing, so a cue's `volume` means the same for every file. Generated sounds arrived between -3 and -41 LUFS: a phone buzz blasted while a kitchen bed was inaudible. The levelled copy sits next to the cached original, which stays untouched; re-renders cost no credits.
