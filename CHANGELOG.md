@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.7.0
+
+Lessons from the first finished series (9 episodes, "Bastis Rache").
+
+- `init.mjs` also creates `public/music/.gitkeep`, so the cached music bed has its folder in every fresh project.
+- `series.template.json` starts with the series-agnostic rules that replaced the most corrections (no intro by default, premise in 5 s, result card of the last vote, every sentence its own picture, head-to-toe last picture) plus a `seasonGoal` key. `/create` keeps, edits or drops them.
+- Storytelling playbook: no series intro by default, the previous vote as a result card, a closing picture of the protagonist head to toe, vote questions that move the story (not the same antagonist question twice), a finale shape (jump forward, payoff, announce what comes next), and a rule for how long the creator's brief may steer the scenario versus the skill setting timings.
+- `/create`: the scenario is written without second timings when the creator says the skill decides them; `session -- lock` fixes the timing.
+
 ## 1.6.2
 
 - `speechTempo` (plan, 0.8-1.25) and `tempo` (line) speed spoken takes up or down after recording with ffmpeg atempo: the pitch stays, captions and lip sync follow the faster take, and the cached original stays untouched, so a tempo change costs no credits. eleven_v4 ignores `voice_settings.speed` (1.12 shortened a test line by 3%).

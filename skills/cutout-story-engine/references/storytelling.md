@@ -43,7 +43,7 @@ A short premise is not an episode. Before the first episode, turn it into `serie
 | Part | Time | Job |
 | --- | --- | --- |
 | Hook | 0-2s | The most extreme moment or the payoff of the episode, in close-up, with a title card and a spoken promise |
-| Series intro | 2-6s | `series.json` `intro`, placed after the hook automatically; never the first frame |
+| Premise + last vote | 2-8s | The narrator says the `premise` within 5s, then a result card shows the previous episode's winning choice (from episode 2). A `series.json` `intro` is optional and off by default; if the series has one it comes after the hook, never as the first frame |
 | Turns | 6-40s | 4-8 beats, each a new piece of information, a new blow or a small win, one every 4-6 seconds |
 | Payoff | last 8s | The emotional release, then a new open question |
 | Call to action | last 2-3s | `endCard`, or the A/B `choice` card |
@@ -141,3 +141,14 @@ A glow-up or revenge episode that only carries out the last vote ("he ignored hi
 - **Visible change.** The hero looks different every two or three episodes (conditions per stage: fewer pimples, new hoodie, haircut, new glasses) and a `compare` split shows it. Allow setbacks: a relapse episode where a number drops is honest and drives comments.
 - **Real people.** The antagonist has a reason (pressure at home, jealousy), the family has its own problem, a new character carries a mystery. One line of each per episode, never a subplot that needs earlier episodes.
 - **A twist before the choice.** The last five seconds turn something we thought we knew, then the A/B card asks about it. Options are concrete, funny and equally tempting.
+
+## 11. Lessons from a finished series (apply by default)
+
+- **No series intro by default.** An intro costs 4-6 seconds of the first minute with nothing new. Open on the hook, say the premise in 5s, and add an intro only when the creator asks.
+- **The vote is paid back at once.** From episode 2, a result card (winner checked, one line naming the choice) follows the premise, and the episode acts on that choice within 10 seconds.
+- **Vote questions move the story.** Do not ask the same antagonist question every episode; alternate between body, heart and conflict, and make the options concrete and funny.
+- **The last picture is the protagonist head to toe**, current look, with the title above (never covering him). It is the thumbnail of the episode and the proof of progress.
+- **The creator writes scenarios, the skill sets timings.** When the creator hands over a scenario, keep their events and order, and let `plan.json` and `session -- lock` decide seconds; never promise second counts in the pitch beyond the target runtime.
+- **Only what the picture shows is said.** Never invent an event the video does not contain (a class photo, a person) in captions or comments; check against the locked plan.
+- **Finale shape.** Jump forward in time, show the payoff (the transformation next to the starting point), close the promise made in episode 1 and announce the next series in one line.
+- **Reality check on growth.** Retention beats polish: check the first 3 seconds and the share of viewers who stay past 5s (platform insights) before changing anything else.
