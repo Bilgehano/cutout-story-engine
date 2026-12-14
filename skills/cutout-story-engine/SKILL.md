@@ -29,6 +29,7 @@ Paths starting with `workflows/`, `references/`, `scripts/init.mjs` or `assets/`
 | --- | --- |
 | `out/episode-N/episode_N.mp4` | the current render of episode N (written by `npm run produce`) |
 | `out/episode-N/sheet.png` | its contact sheet (written by `npm run sheet`) |
+| `out/episode-N/cover.png` | its cover still with the episode title card (written by `npm run cover`) |
 | `out/episode-N/qa/` | QA stills of that episode (`start.png`, `mid.png`, `end.png`, any extra checks) |
 | `out/episode-N/revisions/` | earlier renders and sheets; `produce` moves the previous ones here with a timestamp |
 | `out/characters/<Id>.png` | character sheets and checks (`<Id>_check.png`) |

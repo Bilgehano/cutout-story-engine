@@ -8,26 +8,26 @@ A short premise is not an episode. Before the first episode, turn it into `serie
 
 ```json
 {
-  "title": "Bastis Rache",
-  "logline": "A bullied student dies at 19 and wakes up one year earlier, determined to change everything.",
-  "genre": "revenge / second chance / glow-up",
-  "audience": "German TikTok, 16-25",
-  "language": "de",
-  "tone": "raw, fast, emotional; small wins feel huge",
-  "protagonist": { "id": "Bastian", "want": "make them regret it", "wound": "humiliated in front of everyone", "look": "glasses taped in the middle, acne, greasy hair, stained hoodie" },
-  "rules": ["He remembers everything from the first life", "Only he knows the future"],
+  "title": "Night Shift",
+  "logline": "A shy trainee baker gets the bakery's night shift alone and has twelve weeks to win the city's bread contest before the owner sells.",
+  "genre": "underdog / workplace comedy / found family",
+  "audience": "English TikTok, 16-25",
+  "language": "en",
+  "tone": "warm, quick, a little chaotic; every small win is loud",
+  "protagonist": { "id": "Noor", "want": "keep the bakery open", "wound": "froze at her first contest on stage", "look": "flour on her cheek, oversized apron, frizzy bun, mismatched oven mitts" },
+  "rules": ["Only Noor knows the owner plans to sell", "Every episode one bake succeeds or fails on screen"],
   "arc": [
-    { "episode": 1, "beat": "Dies at 03:12, wakes up a year earlier, swears revenge" },
-    { "episode": 2, "beat": "First day back: uses one memory to dodge a humiliation" }
+    { "episode": 1, "beat": "Alone on her first night shift, she burns the whole order and hears the owner on the phone: sold in twelve weeks" },
+    { "episode": 2, "beat": "Rescues the morning rush with one trick her grandmother taught her" }
   ],
-  "premise": "Ich bin Basti. Mit 19 gestorben, ein Jahr zurück. Und ihr entscheidet meine Rache.",
+  "premise": "I'm Noor. Twelve weeks to save this bakery. And you decide what I bake.",
   "hud": [
-    { "key": "goal", "label": "Bis Rügen", "value": "30 Tage" },
-    { "key": "glow", "label": "Glow-up", "value": "0%", "bar": 0 },
-    { "key": "rival", "label": "Jonas' Macht", "value": "100%", "bar": 1, "color": "#E3262B" }
+    { "key": "goal", "label": "Until the contest", "value": "12 weeks" },
+    { "key": "skill", "label": "Skill", "value": "10%", "bar": 0.1 },
+    { "key": "sale", "label": "Sale", "value": "90%", "bar": 0.9, "color": "#E3262B" }
   ],
   "music": { "prompt": "upbeat playful lo-fi hip hop with light synth plucks and claps, 100 bpm, positive, no vocals", "volume": 0.2, "duck": 0.4 },
-  "endCard": "Folge {n+1} morgen"
+  "endCard": "Episode {n+1} tomorrow"
 }
 ```
 
@@ -72,7 +72,7 @@ Measured against short animated series that work (2026): they have about 3-4s of
 ## 4. Time and memory
 
 - Every change of time gets a visible transition: `flash` in and out of memories, `eyesClose`/`eyesOpen` for dying, fainting or waking, `blink` for a short jump.
-- Every memory scene has a `label` with how long ago it was, in the episode language and as on a phone ("Vor 3 Monaten", "Vor 1 Woche"); the first return to the present gets one too ("Heute, 03:12 Uhr"). Labels count down towards the present.
+- Every memory scene has a `label` with how long ago it was, in the episode language and as on a phone ("Vor 3 Monaten", "Vor 1 Woche"); the first return to the present gets one too ("Heute, 23:40 Uhr"). Labels count down towards the present.
 - Memories render darker and in black and white automatically (`perspective: "memory"`). They have **no ambience** and no crowd sounds; only the story sounds that matter.
 - After the memories, return to the exact present moment the episode opened on, so the viewer feels the loop close.
 

@@ -102,3 +102,12 @@ test("a plan can shorten the hold after the last line for a fast montage", () =>
   assert.equal(fitScene(s, [1]).durationSec, Math.round((1.1 + 0.35) * 30) / 30);
   assert.equal(fitScene(s, [1], [], { tail: 0.1 }).durationSec, Math.round((1.1 + 0.1) * 30) / 30);
 });
+
+test("an end card keeps its planned length when the scene tightens", () => {
+  const s = { id: "end", durationSec: 3.6, lines: [{ lineType: "thought", speakerId: "A", text: "Danke.", atSec: 0.2, durationSec: 1.4 }], sfx: [],
+    events: [{ type: "title", atSec: 0.2, durationSec: 3.4, value: "x" }, { type: "endCard", atSec: 1.8, durationSec: 1.8, value: "ENDE." }] };
+  const fitted = fitScene(s, [1], [], { tail: 0.1 });
+  const card = fitted.events.find((e) => e.type === "endCard");
+  assert.ok(card.durationSec >= 1.8 - 1e-6, `end card shown ${card.durationSec}s`);
+  assert.ok(fitted.durationSec >= card.atSec + card.durationSec - 1e-6);
+});

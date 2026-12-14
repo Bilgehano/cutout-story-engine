@@ -1,8 +1,17 @@
 # Changelog
 
+## 1.8.0
+
+Lessons from the season finale.
+
+- The fitter keeps an `endCard` or `choice` card at its planned length: tightened to the scene end with the other end-running events, a finale end card was on screen for 4 frames.
+- `npm run cover` writes `out/episode-<n>/cover.png`: one scene without captions, cards, HUD or music, a held framing (the last scene's closing shot by default, or `--scene`/`--camera`) and an "<Episode> <n>" over the title card in the episode language. `/video` makes and checks it.
+- Hook lint: voiced thought lines count as the spoken promise (narrator mode), and the shot right after the hook may stay in the same set (a close-up of what the hook shows); only a later return still warns. Both warnings had to be justified in every episode.
+- References: rig `look` overrides go at the end of the object; check the condition combinations a plan uses with `CharacterCheck`; frame a `lying_floor` character on the head; sets keep a changed state with an `after` cue; full-screen UI sets keep their headers below the HUD band and readable text above the captions.
+
 ## 1.7.0
 
-Lessons from the first finished series (9 episodes, "Bastis Rache").
+Lessons from the first finished series (9 episodes).
 
 - `init.mjs` also creates `public/music/.gitkeep`, so the cached music bed has its folder in every fresh project.
 - `series.template.json` starts with the series-agnostic rules that replaced the most corrections (no intro by default, premise in 5 s, result card of the last vote, every sentence its own picture, head-to-toe last picture) plus a `seasonGoal` key. `/create` keeps, edits or drops them.

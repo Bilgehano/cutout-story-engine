@@ -10,6 +10,7 @@
     "produce": "node scripts/produce.mjs",
     "session": "node scripts/session.mjs",
     "sheet": "node scripts/sheet.mjs",
+    "cover": "node scripts/cover.mjs",
     "test": "node --test"
   },
   "dependencies": {

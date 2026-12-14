@@ -271,3 +271,14 @@ test("captions come in chunks of at most three words that keep each word's timin
   assert.equal(chunks[1].words[1].start, 1.7);
   assert.ok(chunks[0].words.every((w, i, a) => i === 0 || w.start >= a[i - 1].end - 1e-9));
 });
+
+test("a hook told in voiced thoughts, continued by a close-up of the same set, raises no hook warnings", async () => {
+  const { lint } = await import("../scripts/session.mjs");
+  const thought = { lineType: "thought", speakerId: "A", text: "Heute bin ich gestorben.", atSec: 0.1, durationSec: 1.5 };
+  const scene = (id, extra) => ({ id, durationSec: 2, environmentId: "Room", timeOfDay: "night", perspective: "present", lines: [thought], sfx: [], events: [], ...extra });
+  const hook = scene("hook", { events: [{ type: "title", atSec: 0, durationSec: 2, value: "*03:11*" }] });
+  const warnings = lint({ durationSec: 6, scenes: [hook, scene("clock"), scene("street", { environmentId: "Street" })] });
+  assert.ok(!warnings.some((w) => w.includes("spoken promise") || w.includes("reuse a later shot")), warnings.join("\n"));
+  const silent = lint({ durationSec: 6, scenes: [{ ...hook, lines: [] }, scene("street", { environmentId: "Street" }), scene("back")] });
+  assert.ok(silent.some((w) => w.includes("spoken promise")) && silent.some((w) => w.includes("reuse a later shot")));
+});

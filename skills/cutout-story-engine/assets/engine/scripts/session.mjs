@@ -237,11 +237,13 @@ export function lint(p) {
   const shot = (s) => `${s.environmentId}/${s.timeOfDay}/${s.events.filter((e) => e.type === "prop").map((e) => e.value).sort()}`;
   p.scenes.forEach((s, i) => {
     if (!s.events.some((e) => e.type === "title")) return;
-    const later = p.scenes.slice(i + 1).find((x) => !x.events.some((e) => e.type === "title") && shot(x) === shot(s));
+    // The shot right after the hook continues the same moment (a close-up of the clock it shows); only a later return spoils it.
+    const later = p.scenes.slice(i + 2).find((x) => !x.events.some((e) => e.type === "title") && shot(x) === shot(s));
     if (later) warn(s, `opens on the same shot as ${later.id}; the hook must not reuse a later shot`);
   });
   const hook = p.scenes.find((s) => !intro.has(s.id) && s.events.some((e) => e.type === "title"));
-  if (hook && !hook.lines.some((l) => l.lineType !== "thought")) warn(hook, "the hook has no spoken promise; say what this episode will prove or reveal");
+  // Thought lines are voiced (narrator mode), so any line counts; a hook told only in pictures has no promise.
+  if (hook && !hook.lines.length) warn(hook, "the hook has no spoken promise; say what this episode will prove or reveal");
   p.scenes.forEach((s, i) => {
     const before = p.scenes[i - 1];
     if (before && before.perspective !== s.perspective && (s.transition ?? "cut") === "cut" && !before.exit) warn(s, "time jump without a transition (flash, blink, eyesClose/eyesOpen)");
