@@ -4,7 +4,7 @@ These rules are non-negotiable. This project was installed by the **cutout-story
 
 ## 1. Hard `/setup` Gatekeeper
 
-Before executing `/create`, `/video` or `/review`, verify that ALL of these exist:
+Before executing `/create`, `/video`, `/review` or `/results`, verify that ALL of these exist:
 
 - `.setup-complete` with the MCP verification receipt; `/create` must also pass its live, read-only MCP check
 - `.env` containing a non-empty `ELEVENLABS_API_KEY`

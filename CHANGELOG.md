@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.11.0
+
+From published numbers back into the next script.
+
+- New `/results` workflow and command: reads TikTok Studio and Instagram insights (screenshots or figures) into `sessions/episode-N/results.json` snapshots by age, compares episodes per platform against our own median, the previous episode and genre peers (`research/peers.json`), diagnoses from the retention curve first, and writes up to three `series.json` `fixes` that `/create` must apply (open, kept, dropped).
+- `npm run results` (`init <N>`, `--at <hours>`, `--out`): per-platform table with average watch %, full watch, skip rate, 2-3 s hold, per-view likes, comments, shares or sends, saves, follows per 1k views and reach outside followers, plus flags for falls, rises, peer gaps and mismatched ages.
+- New `references/platforms.md`: an evidence ladder (own analytics > own measurements > genre peers > benchmark studies > model opinions), what our analyses proved, TikTok and Instagram ranking and metrics kept apart, Creator Rewards rules for Germany, provisional ranges with sources and caveats, the genre-baseline method and a symptom-cause-fix table tied to playbook rules. Researched December 2026.
+- `/review` ends with a share kit (`out/episode-N/share.md`): platform captions, search words, hashtags, pinned A/B question, cover and upload rules; the creator publishes.
+- `/create` applies open `fixes` and names the scene that answers each.
+
 ## 1.10.0
 
 The reference benchmark that rebuilt a flopped pilot, as a repeatable method.

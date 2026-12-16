@@ -34,5 +34,6 @@
   "hud": [],
   "music": null,
   "endCard": "",
-  "seasonGoal": ""
+  "seasonGoal": "",
+  "fixes": []
 }
