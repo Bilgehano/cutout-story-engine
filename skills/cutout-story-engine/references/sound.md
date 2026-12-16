@@ -14,6 +14,8 @@ What to put on screen and when is in `storytelling.md`; this file is the vocabul
 
 Thought beats should be paired with `mood`/`eyeLook` events so the viewer sees the thinking. Characters never use speech gestures; acting is eyes, brows, mood, posture and camera.
 
+**Through a wall or door:** a line with `space: "wall"` sounds muffled through plaster, `"door"` thin and boxy through a wooden door; `"monster"` (or `"doorMonster"`) pitches the take down into a deep distorted monster voice. series.json `captionThoughts: false` leaves thought lines uncaptioned (filtered after the tempo change, no new credits).
+
 **Captions:** every spoken line is captioned from the provider timestamps, in short phrases. `highlight: true` shows the caption in yellow (hook, reveal, vow); `caption: false` hides it (background chatter). A speaker who is off screen (a voice through a door) is a `dialogue` line whose speaker is not in `characters`; no mouth moves.
 
 ## 2. Show, Don't Tell standards

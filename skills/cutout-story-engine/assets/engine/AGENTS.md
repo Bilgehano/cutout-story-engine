@@ -4,7 +4,7 @@ These rules are non-negotiable. This project was installed by the **cutout-story
 
 ## 1. Hard `/setup` Gatekeeper
 
-Before executing `/create`, `/video` or `/review`, verify that ALL of these exist:
+Before executing `/create`, `/video`, `/review` or `/results`, verify that ALL of these exist:
 
 - `.setup-complete` with the MCP verification receipt; `/create` must also pass its live, read-only MCP check
 - `.env` containing a non-empty `ELEVENLABS_API_KEY`
@@ -17,7 +17,7 @@ After setup, `/create` owns every creative decision. The newest numbered `sessio
 
 ## 2. 100% Code-Driven SVG Architecture
 
-External generative image/video APIs (`fal.ai`, Midjourney, Kling, Runway, etc.) are strictly forbidden. All characters and environments are modular, layered React + SVG components rendered in Remotion at `1080x1920` (9:16 vertical), `30 FPS`. The only external generative service allowed is ElevenLabs, and only for speech, sound effects and ambience.
+External generative image/video APIs (`fal.ai`, Midjourney, Kling, Runway, etc.) are strictly forbidden. All characters and environments are modular, layered React + SVG components rendered in Remotion at `1080x1920` (9:16 vertical), `30 FPS`. The only external generative service allowed is ElevenLabs, and only for speech, sound effects, ambience and the music bed. An optional `GEMINI_API_KEY` lets `/review` have Gemini watch and listen to a finished render (`npm run watch`, `npm run listen`); it reviews and never generates assets.
 
 ## 3. Style-Only Reference Policy (`refs/`)
 

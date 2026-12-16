@@ -57,7 +57,7 @@ flowchart LR
 /plugin install cutout-story-engine@cutout-story-engine
 ```
 
-This adds the skill and four commands: `/cutout-story-engine:setup`, `:create`, `:video`, `:review`.
+This adds the skill and five commands: `/cutout-story-engine:setup`, `:create`, `:video`, `:review`, `:results`.
 
 ### Any agent that supports Agent Skills
 
@@ -94,9 +94,10 @@ From then on `git pull` in the clone updates the skill, and the engine in each s
 Open your agent in an **empty folder** for your series, then:
 
 1. **setup**: installs the engine into the folder, downloads Rhubarb, checks your ElevenLabs key and MCP connection, detects your plan, picks a storyteller voice and creates `story-bible.json`. Run it again any time to upgrade the engine.
-2. **create**: give it a premise ("a bullied student wakes up one year in the past") or say "continue after episode 1". It writes one scene-by-scene proposal with hooks, cast, dialogue, voice direction and effects. Accept it or ask for changes. No media is generated yet.
+2. **create**: give it a premise ("a bullied student wakes up one year in the past"), say "continue after episode 1" or ask "how should the next episode go?". A writer's room pass settles the story first (genre beats, suspense, subtext, twist protection, setups and payoffs), then it writes one scene-by-scene proposal with hooks, cast, dialogue, voice direction and effects. Accept it or ask for changes. No media is generated yet.
 3. **video**: draws and visually checks any new puppets and sets, records the voices and renders the locked script to `out/episode_<n>.mp4`.
-4. **review**: audits the render (format, lip sync, captions, safe zones) and records the episode in the story bible so the next one keeps continuity.
+4. **review**: audits the render (format, lip sync, captions, safe zones; with an optional `GEMINI_API_KEY`, Gemini also watches and listens to it) records the episode in the story bible so the next one keeps continuity, and writes a share kit (TikTok and Instagram captions, hashtags, pinned A/B question, cover).
+5. **results**: after posting, send the TikTok Studio and Instagram insights (screenshots are fine). It compares episodes per platform against your own median and comparable genre videos you pick, reads the retention curve, and writes up to three fixes that the next **create** applies automatically.
 
 ## Updating
 

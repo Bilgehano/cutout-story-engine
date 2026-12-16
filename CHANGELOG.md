@@ -1,5 +1,56 @@
 # Changelog
 
+## 1.11.0
+
+From published numbers back into the next script.
+
+- New `/results` workflow and command: reads TikTok Studio and Instagram insights (screenshots or figures) into `sessions/episode-N/results.json` snapshots by age, compares episodes per platform against our own median, the previous episode and genre peers (`research/peers.json`), diagnoses from the retention curve first, and writes up to three `series.json` `fixes` that `/create` must apply (open, kept, dropped).
+- `npm run results` (`init <N>`, `--at <hours>`, `--out`): per-platform table with average watch %, full watch, skip rate, 2-3 s hold, per-view likes, comments, shares or sends, saves, follows per 1k views and reach outside followers, plus flags for falls, rises, peer gaps and mismatched ages.
+- New `references/platforms.md`: an evidence ladder (own analytics > own measurements > genre peers > benchmark studies > model opinions), what our analyses proved, TikTok and Instagram ranking and metrics kept apart, Creator Rewards rules for Germany, provisional ranges with sources and caveats, the genre-baseline method and a symptom-cause-fix table tied to playbook rules. Researched December 2026.
+- `/review` ends with a share kit (`out/episode-N/share.md`): platform captions, search words, hashtags, pinned A/B question, cover and upload rules; the creator publishes.
+- `/create` applies open `fixes` and names the scene that answers each.
+
+## 1.10.0
+
+The reference benchmark that rebuilt a flopped pilot, as a repeatable method.
+
+- `npm run benchmark -- refs... --ours <render> [--out f] [--gemini]`: one table measuring length, cuts per 10 s, brightness, saturation, loudness, loudness range and real silence on every video, plus exact speech share, words per second, speech gaps, caption coverage and shot length for ours from episode.json. `--gemini` adds the same ten-question breakdown for every video (`scripts/prompts/breakdown.txt`).
+- New `references/benchmark.md`: measure, check every claim against the numbers, propose the format, re-measure after the rewrite, turn findings into series, creator and playbook rules; with the 2026 baseline of viral German story shorts. Routed from SKILL.md and `/review`.
+- Playbook section 12: an everyday threat first, new evidence every 4-5 s, exaggerated faces, a bed that never stops.
+
+## 1.9.0
+
+A writer's room for `/create`, plus lessons from a horror pilot in the second-person storyteller format.
+
+- New `references/screenwriting.md`: series engine test, genre beats (horror, mystery, comedy, underdog, revenge, romance), episode spine, the suspicion ladder and half-hidden reveals, twist protection, the narrator's attitude, dialogue as action with subtext, setups and payoffs, and a ten-question table read. `/create` runs it as step 3 and writes a `## Writer's room` block into `brief.md`; asked only how the next episode should go, it presents that block and stops. The `screenwriting` plugin is used for deeper craft when installed, never required.
+- Storyteller mode: `series.json` `narration: "storyteller"` lets a second-person narrator carry every scene; the lint then allows narration in every scene and up to ten dialogue punches.
+- Hud countdowns: a `hud` value can carry `countdown` (seconds) and `zeroAt` (a later scene), runs down on screen and turns red for the last 10 seconds; `hidden` items appear with their first change.
+- Captions up to 80 px; text cards, number pops and the A/B choice keep inside the phone-safe area (x 130-850).
+- Voice spaces: a line with `space: "wall"`, `"door"`, `"monster"` or `"doorMonster"` is filtered from the cached take (muffled, boxy, deep and distorted) at no credit cost.
+- `series.json` `captionThoughts: false` leaves inner monologue uncaptioned; renders use yuv420p / bt709 so phones show the same colours.
+- New lint: a `numberPop` over a spoken line covers the captions (use a `stamp`).
+- `/review` can let Gemini listen to and watch the render (`npm run listen`, `npm run watch`, optional `GEMINI_API_KEY`); the cast comes from `story-bible.json`.
+- Playbook section 12: no rule cards, a narrator who reacts like a person and never spoils the twist, half-hidden transformations, pulse and countdown huds, bright horror, the cover keeps the face, monster voice on the final words, merge repeated pleas; 60-95 s is fine for horror when speech and cutting stay dense.
+- The narration lint test runs in an empty folder, so a project's `series.json` cannot change its result.
+
+## 1.8.0
+
+Lessons from the season finale.
+
+- The fitter keeps an `endCard` or `choice` card at its planned length: tightened to the scene end with the other end-running events, a finale end card was on screen for 4 frames.
+- `npm run cover` writes `out/episode-<n>/cover.png`: one scene without captions, cards, HUD or music, a held framing (the last scene's closing shot by default, or `--scene`/`--camera`) and an "<Episode> <n>" over the title card in the episode language. `/video` makes and checks it.
+- Hook lint: voiced thought lines count as the spoken promise (narrator mode), and the shot right after the hook may stay in the same set (a close-up of what the hook shows); only a later return still warns. Both warnings had to be justified in every episode.
+- References: rig `look` overrides go at the end of the object; check the condition combinations a plan uses with `CharacterCheck`; frame a `lying_floor` character on the head; sets keep a changed state with an `after` cue; full-screen UI sets keep their headers below the HUD band and readable text above the captions.
+
+## 1.7.0
+
+Lessons from the first finished series (9 episodes).
+
+- `init.mjs` also creates `public/music/.gitkeep`, so the cached music bed has its folder in every fresh project.
+- `series.template.json` starts with the series-agnostic rules that replaced the most corrections (no intro by default, premise in 5 s, result card of the last vote, every sentence its own picture, head-to-toe last picture) plus a `seasonGoal` key. `/create` keeps, edits or drops them.
+- Storytelling playbook: no series intro by default, the previous vote as a result card, a closing picture of the protagonist head to toe, vote questions that move the story (not the same antagonist question twice), a finale shape (jump forward, payoff, announce what comes next), and a rule for how long the creator's brief may steer the scenario versus the skill setting timings.
+- `/create`: the scenario is written without second timings when the creator says the skill decides them; `session -- lock` fixes the timing.
+
 ## 1.6.2
 
 - `speechTempo` (plan, 0.8-1.25) and `tempo` (line) speed spoken takes up or down after recording with ffmpeg atempo: the pitch stays, captions and lip sync follow the faster take, and the cached original stays untouched, so a tempo change costs no credits. eleven_v4 ignores `voice_settings.speed` (1.12 shortened a test line by 3%).

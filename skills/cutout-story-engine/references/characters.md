@@ -68,6 +68,12 @@ Adapt coordinates/proportions to each character's face; keep the shape semantics
 
 One component per character. Switch only the affected layers from `outfit` (clothes) and `conditions` (for example `acne`, `tired`, `stubble`); face, proportions and hair stay identical. Draw every state listed in the plan.
 
+## Rig looks
+
+Characters built on the shared `Puppet` rig pass one `look` object; later keys win. Spread a condition's or outfit's overrides (`...(fit ? { face, shoulderDx, ... } : {})`) at the end of the object, after every default key, or the defaults silently replace them. When a condition changes the silhouette (a fitter body, a new haircut), check the combination the plan actually uses with `CharacterCheck` (`{"characterId","mood","outfit","conditions"}`): the sheet shows each condition on its own.
+
+A `lying_floor` body lies with the head at the left end of its slot: frame the camera on the head (a smaller x than the character's `x`), not on the slot centre, or the face leaves the picture.
+
 ## QA
 
 Use `animation.md` rules only if needed. Render one sheet, with props `{"characterId":"Mara","poses":["standing"],"outfits":[],"conditions":[]}`:

@@ -137,7 +137,7 @@ export const Typewriter: React.FC<{ scene: EpisodeScene }> = ({ scene }) => {
   });
   const cursor = shown <= used && Math.floor(frame / 8) % 2 === 0;
   return (
-    <AbsoluteFill style={{ justifyContent: "center", alignItems: "center", padding: "0 60px" }}>
+    <AbsoluteFill style={{ justifyContent: "center", alignItems: "center", padding: "0 230px 0 130px" }}>
       <div style={{ padding: "22px 34px", borderRadius: 28, background: "rgba(0,0,0,0.62)", font: `900 74px/1.2 ${font}`, color: "#fff", textAlign: "center", textShadow: "0 4px 0 #1E1B18" }}>
         {parts.map((p, i) => (
           <span key={i} style={{ color: p.red ? RED : "#fff", position: "relative", whiteSpace: "pre-wrap" }}>
@@ -160,7 +160,7 @@ export const NumberPop: React.FC<{ scene: EpisodeScene }> = ({ scene }) => {
   const items = String(e.value).split("·").map((s) => s.trim()).filter(Boolean);
   const step = Math.max(3, Math.min(5, Math.floor(e.durationInFrames / items.length)));
   return (
-    <AbsoluteFill style={{ justifyContent: "center", alignItems: "flex-end", flexDirection: "row", gap: 22, flexWrap: "wrap", padding: "0 50px 560px" }}>
+    <AbsoluteFill style={{ justifyContent: "center", alignItems: "flex-end", flexDirection: "row", gap: 22, flexWrap: "wrap", padding: "0 230px 560px 130px" }}>
       {items.map((n, i) => {
         const pop = spring({ frame: frame - e.frame - i * step, fps, config: { damping: 9, stiffness: 260 } });
         return (
@@ -204,7 +204,7 @@ export const TimeCard: React.FC<{ scene: EpisodeScene }> = ({ scene }) => {
         <line x1={0} y1={0} x2={0} y2={-34} stroke="#fff" strokeWidth={7} strokeLinecap="round" transform={`rotate(${-age * 24})`} />
         <line x1={0} y1={0} x2={22} y2={0} stroke="#fff" strokeWidth={7} strokeLinecap="round" transform={`rotate(${-age * 2})`} />
       </svg>
-      <div style={{ font: `900 78px/1.2 ${font}`, color: "#fff", textAlign: "center", padding: "0 60px", filter: `blur(${blur}px)`, transform: `translateX(${shift}px)`, opacity: fade }}>
+      <div style={{ font: `900 78px/1.2 ${font}`, color: "#fff", textAlign: "center", padding: "0 230px 0 130px", filter: `blur(${blur}px)`, transform: `translateX(${shift}px)`, opacity: fade }}>
         {words(String(e.value)).map((p, i) => <span key={i} style={{ color: p.red ? RED : "#fff" }}>{p.text}</span>)}
       </div>
     </AbsoluteFill>
@@ -274,13 +274,13 @@ export const ChoiceCard: React.FC<{ scene: EpisodeScene }> = ({ scene }) => {
   const result = (side: "left" | "right") => (!v.winner ? 0 : v.winner === side ? 1 : -1);
   const scale = (side: "left" | "right") => (result(side) > 0 ? 1 + 0.08 * pop : result(side) < 0 ? 1 - 0.06 * pop : pulse);
   const half = (side: "left" | "right") => (
-    <div style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 26, padding: 24, position: "relative",
+    <div style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 20, padding: 14, position: "relative",
       background: side === "left" ? "rgba(46,120,200,0.88)" : "rgba(214,60,60,0.88)", borderRadius: 32, border: "6px solid #1E1B18",
       filter: result(side) < 0 ? `grayscale(${pop}) brightness(${1 - 0.45 * pop})` : undefined,
       transform: `translateX(${(side === "left" ? -1 : 1) * 620 * slide}px) scale(${scale(side)})` }}>
       <Icon name={v[`${side}Icon`]} />
-      <div style={{ width: 96, height: 96, borderRadius: 48, background: "#fff", border: "6px solid #1E1B18", display: "flex", alignItems: "center", justifyContent: "center", font: `900 60px/1 ${font}`, color: "#1E1B18" }}>{side === "left" ? "A" : "B"}</div>
-      <div style={{ textAlign: "center" }}>{rich(v[side], 58)}</div>
+      <div style={{ width: 80, height: 80, borderRadius: 40, background: "#fff", border: "6px solid #1E1B18", display: "flex", alignItems: "center", justifyContent: "center", font: `900 50px/1 ${font}`, color: "#1E1B18" }}>{side === "left" ? "A" : "B"}</div>
+      <div style={{ textAlign: "center" }}>{rich(v[side], 48)}</div>
       {result(side) > 0 ? (
         <div style={{ position: "absolute", top: 14, right: 14, width: 124, height: 124, borderRadius: 62, background: "#3DBE5A", border: "6px solid #1E1B18",
           display: "flex", alignItems: "center", justifyContent: "center", transform: `scale(${pop}) rotate(${(1 - pop) * -40}deg)` }}>
@@ -290,11 +290,11 @@ export const ChoiceCard: React.FC<{ scene: EpisodeScene }> = ({ scene }) => {
     </div>
   );
   return (
-    <AbsoluteFill style={{ background: "rgba(0,0,0,0.55)", padding: "250px 40px 480px", gap: 30 }}>
-      <div style={{ textAlign: "center", opacity: 1 - slide }}>{rich(v.top, 74)}</div>
+    <AbsoluteFill style={{ background: "rgba(0,0,0,0.55)", padding: "330px 230px 460px 130px", gap: 30 }}>
+      <div style={{ textAlign: "center", opacity: 1 - slide }}>{rich(v.top, 58)}</div>
       <div style={{ flex: 1, display: "flex", gap: 24 }}>{half("left")}{half("right")}</div>
       <div style={{ textAlign: "center", opacity: 1 - slide }}>
-        <span style={{ display: "inline-block", padding: "12px 30px", borderRadius: 24, background: "rgba(0,0,0,0.7)" }}>{rich(v.bottom, 64)}</span>
+        <span style={{ display: "inline-block", padding: "12px 30px", borderRadius: 24, background: "rgba(0,0,0,0.7)" }}>{rich(v.bottom, 50)}</span>
       </div>
     </AbsoluteFill>
   );

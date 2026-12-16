@@ -5,13 +5,25 @@
   "audience": "",
   "language": "",
   "tone": "",
+  "narration": "protagonist",
   "protagonist": {
     "id": "",
     "want": "",
     "wound": "",
     "look": ""
   },
-  "rules": [],
+  "rules": [
+    "Every episode stands alone for a stranger: the hook is the episode's strongest moment, the narrator says the premise within the first 5 seconds",
+    "No series intro unless the creator asks for one; open on the hook",
+    "The protagonist narrates in fast, continuous thought lines; dialogue only for 2-4 punches; at least two light, funny beats",
+    "Every sentence gets its own picture; never two talking heads in a row",
+    "Never two characters talking at once; only the speaker's mouth moves",
+    "Every scene change is visible and audible (whip for a place or angle, flash for a time jump)",
+    "Sound effects start exactly with what they show",
+    "Right after the premise, show the previous episode's vote result as a result card with one line naming the choice (from episode 2)",
+    "The last picture shows the protagonist's current look head to toe with the title above, never covering him; the closing vote asks a new question",
+    "Keep established looks stable; change them only through planned outfits/conditions and show the change with a compare split"
+  ],
   "arc": [
     {
       "episode": 1,
@@ -21,5 +33,7 @@
   "premise": "",
   "hud": [],
   "music": null,
-  "endCard": ""
+  "endCard": "",
+  "seasonGoal": "",
+  "fixes": []
 }

@@ -97,6 +97,8 @@ export const MIN_TAIL = 0.05;
 const round = (seconds) => Math.round(seconds * FPS) / FPS;
 /** An event ending this close to the planned scene end counts as "until the end". */
 const END_TOLERANCE = 0.25;
+/** Cards the viewer has to read: the fitter never shortens them to the tightened scene end. */
+const READ_CARDS = new Set(["endCard", "choice"]);
 
 /**
  * Fits a scene to its recorded speech. Every cue that starts at or after the end of a resized slot
@@ -123,9 +125,11 @@ export function fitScene(scene, spoken, changes = [], { tail = MAX_TAIL } = {}) 
   tightenScene(scene, fitted, cues, changes);
   const plannedEnd = scene.durationSec;
   // Events planned to last until the scene end (a held prop, a title, running in place) follow the new end,
-  // so they neither cut off early nor hold a tightened scene at its old length.
+  // so they neither cut off early nor hold a tightened scene at its old length. Cards the viewer has to read
+  // (end card, choice) keep their planned length instead: tightened to the end, an end card got 4 frames.
   const toEnd = (fitted.events ?? []).filter((e, i) => {
     const planned = scene.events[i];
+    if (READ_CARDS.has(e.type)) return false;
     return planned && planned.atSec + planned.durationSec >= plannedEnd - END_TOLERANCE;
   });
   const others = cues().filter((cue) => !toEnd.includes(cue));
