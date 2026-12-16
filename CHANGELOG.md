@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.11.1
+
+First real insights read with `/results`.
+
+- `npm run results`: Instagram rates are divided by reach (viewers), as Instagram insights show them, so the table matches the app; TikTok stays per view. Shares and sends add up only when known. The early hold column reads the 3, 2 or 1 s point of the retention curve (TikTok Studio reports the drop at 0:01).
+
 ## 1.11.0
 
 From published numbers back into the next script.
