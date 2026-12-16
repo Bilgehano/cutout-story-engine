@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.10.0
+
+The reference benchmark that rebuilt a flopped pilot, as a repeatable method.
+
+- `npm run benchmark -- refs... --ours <render> [--out f] [--gemini]`: one table measuring length, cuts per 10 s, brightness, saturation, loudness, loudness range and real silence on every video, plus exact speech share, words per second, speech gaps, caption coverage and shot length for ours from episode.json. `--gemini` adds the same ten-question breakdown for every video (`scripts/prompts/breakdown.txt`).
+- New `references/benchmark.md`: measure, check every claim against the numbers, propose the format, re-measure after the rewrite, turn findings into series, creator and playbook rules; with the 2026 baseline of viral German story shorts. Routed from SKILL.md and `/review`.
+- Playbook section 12: an everyday threat first, new evidence every 4-5 s, exaggerated faces, a bed that never stops.
+
 ## 1.9.0
 
 A writer's room for `/create`, plus lessons from a horror pilot in the second-person storyteller format.

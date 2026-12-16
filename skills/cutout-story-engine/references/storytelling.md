@@ -165,4 +165,8 @@ A glow-up or revenge episode that only carries out the last vote ("he ignored hi
 - **Text never sits on the captions.** A number or word shown while someone speaks is a `stamp` away from the caption band, not a `numberPop` (the lint warns).
 - **The cover keeps the face.** Pick a cover camera where the title card sits above the face, never over it.
 - **Monster voice on the final words.** A transforming character speaks normally and breaks only on the last words; never whispered, and the very last word may be small and human again.
+- **An everyday threat first.** Open on something every viewer knows (the neighbour who complains about noise, a partner's phone), not on a supernatural rule; the supernatural arrives once they care.
+- **New evidence every 4-5 seconds** in the middle: each beat a new proof that something is wrong, not a side errand.
+- **Exaggerated faces.** Sweat drops, huge eyes, shaking: a face must read on a phone at arm's length.
+- **The bed never stops.** A full drop-out of music and ambience sounds like a broken phone; at most 0.5s of near-silence, right before a scare.
 - **Merge repeated pleas.** Three dialogue lines with the same tactic slow the middle; keep one per tactic (`screenwriting.md` section 3).

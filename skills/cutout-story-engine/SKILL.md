@@ -18,6 +18,7 @@ Turns a premise (a few sentences are enough) into finished 1080x1920, 30 FPS epi
 | A new series or episode, "how should the next episode go", story ideas, or changes to the current script | `workflows/create.md` |
 | "Make the video": build missing characters/sets and render the locked script | `workflows/video.md` |
 | A quality check of the rendered episode | `workflows/review.md` |
+| Compare with reference or viral videos, or find out why an episode underperformed | `references/benchmark.md` (measure, compare, then `/create` the rewrite) |
 
 Paths starting with `workflows/`, `references/`, `scripts/init.mjs` or `assets/` are inside this skill. Every other path (`src/`, `scripts/session.mjs`, `sessions/`, `series.json`, `story-bible.json`, `out/`) is inside the user's project, and commands run from the project folder.
 
@@ -77,6 +78,7 @@ Canvas: **1080x1920 (9:16), 30 FPS**, 100% React + SVG in Remotion. Outline: `3p
 | `/create` | `references/storytelling.md`, `references/screenwriting.md`, `references/sound.md` |
 | `/video` | `references/characters.md` or `references/environments.md`, only when that kind of asset is missing |
 | `/review` | `references/animation.md`, `references/storytelling.md` (section 8) |
+| Benchmark | `references/benchmark.md` |
 
 ## Token discipline
 

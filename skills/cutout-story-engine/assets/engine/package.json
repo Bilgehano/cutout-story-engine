@@ -13,7 +13,8 @@
     "cover": "node scripts/cover.mjs",
     "test": "node --test",
     "listen": "node scripts/listen.mjs",
-    "watch": "node scripts/watch.mjs"
+    "watch": "node scripts/watch.mjs",
+    "benchmark": "node scripts/benchmark.mjs"
   },
   "dependencies": {
     "ajv": "^8.20.0",
