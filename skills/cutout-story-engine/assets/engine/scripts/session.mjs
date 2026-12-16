@@ -140,7 +140,10 @@ export function validatePlan(raw, bible, number) {
       if (["shake","punchZoom"].includes(e.type)) require(e.value === undefined || (typeof e.value === "number" && e.value > 0 && e.value <= (e.type === "shake" ? 20 : 4)), `${e.type} value is a number (shake px up to 20, punchZoom start scale up to 4)`);
       if (e.type === "choice") require(e.value && typeof e.value === "object" && ["left","right"].every((k) => typeof e.value[k] === "string" && e.value[k].trim()), "choice needs {left, right} texts (top, bottom, leftIcon, rightIcon optional)");
       if (e.type === "hud") require(e.value && typeof e.value === "object" && (p.hud ?? []).some((h) => h.key === e.value.key) && typeof e.value.value === "string" && e.value.value.trim() &&
-        (e.value.bar === undefined || (typeof e.value.bar === "number" && e.value.bar >= 0 && e.value.bar <= 1)), "hud needs {key, value, bar?} with a key from the plan's hud");
+        (e.value.bar === undefined || (typeof e.value.bar === "number" && e.value.bar >= 0 && e.value.bar <= 1)) &&
+        (e.value.countdown === undefined || (Number.isInteger(e.value.countdown) && e.value.countdown > 0 && e.value.countdown <= 600)) &&
+        (e.value.zeroAt === undefined || (e.value.countdown !== undefined && p.scenes.findIndex((x) => x.id === e.value.zeroAt) > p.scenes.indexOf(s))),
+        "hud needs {key, value, bar?, countdown?, zeroAt?} with a key from the plan's hud; countdown is whole seconds (1-600) and zeroAt a later scene id");
       if (e.type === "compare") {
         const v = e.value;
         require(v && typeof v === "object" && v.conditions && typeof v.conditions === "object", "compare needs {conditions: {characterId: [conditions before]}, outfits?, left?, right?}");
@@ -206,7 +209,9 @@ export function lint(p) {
   if (first.durationSec > 4) warn(first, `opening shot runs ${first.durationSec}s; cut or move the camera by 3s`);
   if (!last.events.some((e) => e.type === "endCard")) warn(last, "no endCard; end on the series call to action");
   const intro = new Set((series()?.intro?.scenes ?? []).map((s) => s.id));
-  if (p.scenes.filter((s) => !intro.has(s.id) && s.lines.some((l) => l.lineType === "narration")).length > 2) warn(null, "the storyteller voice (narration) in more than two scenes; let the protagonist narrate with thought lines");
+  // Storyteller mode (series.json narration: "storyteller"): the narrator tells the episode in the second person.
+  const storyteller = series()?.narration === "storyteller";
+  if (!storyteller && p.scenes.filter((s) => !intro.has(s.id) && s.lines.some((l) => l.lineType === "narration")).length > 2) warn(null, "the storyteller voice (narration) in more than two scenes; let the protagonist narrate with thought lines, or set series.json narration: \"storyteller\"");
   // Retention: the first frame is the hook, never the recap; short shots; the progress panel stays on screen.
   if (intro.has(first.id)) warn(first, "the series intro opens the episode; returning viewers swipe a recap away in the first second, so open on the hook");
   const story = p.scenes.filter((s) => !intro.has(s.id));
@@ -222,7 +227,13 @@ export function lint(p) {
   const words = story.reduce((n, s) => n + s.lines.reduce((m, l) => m + l.text.split(/\s+/).filter(Boolean).length, 0), 0);
   if (words / storySec < 2.3) warn(null, `${(words / storySec).toFixed(1)} words per second; write more, shorter narrated sentences (2.5-3 per second)`);
   const dialogue = story.flatMap((s) => s.lines).filter((l) => l.lineType === "dialogue").length;
-  if (dialogue > 4) warn(null, `${dialogue} dialogue lines; the protagonist narrates and quotes the others, keep 2-4 dialogue punches`);
+  const maxDialogue = storyteller ? 10 : 4;
+  if (dialogue > maxDialogue) warn(null, `${dialogue} dialogue lines; ${storyteller ? "the storyteller carries the episode, keep at most ten short punches" : "the protagonist narrates and quotes the others, keep 2-4 dialogue punches"}`);
+  // A numberPop sits in the caption band: while someone speaks, show numbers as a stamp instead.
+  for (const s of p.scenes) for (const e of s.events.filter((x) => x.type === "numberPop")) {
+    const end = e.atSec + (e.durationSec ?? 0.6);
+    if (s.lines.some((l) => l.caption !== false && l.atSec < end && l.atSec + l.durationSec > e.atSec)) warn(s, "numberPop over a spoken line covers the captions; use a stamp for the number");
+  }
   for (const s of story) if (!s.lines.length && s.durationSec > 0.8 && s.music !== false) warn(s, `${s.durationSec}s without a word; narrate over this shot or cut it under 0.8s`);
   if (!p.music && !series()?.music) warn(null, "no music bed; set music in series.json (or the plan) so the sound never drops out");
   const extreme = /whisper|shout|scream|yell|cry|crying|sob|tearful|loud|hush/i;

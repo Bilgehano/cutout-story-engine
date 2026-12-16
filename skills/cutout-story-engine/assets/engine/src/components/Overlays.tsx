@@ -69,7 +69,7 @@ export const TimeLabel: React.FC<{ text?: string }> = ({ text }) => {
   const typed = text.slice(0, Math.max(0, Math.floor((frame - 8) * 1.1)));
   const hand = frame * -14;
   return (
-    <div style={{ position: "absolute", top: 68, left: 40, display: "flex", transform: `translateY(${(drop - 1) * 190}px)`, opacity: Math.min(1, drop) }}>
+    <div style={{ position: "absolute", top: 230, left: 130, display: "flex", transform: `translateY(${(drop - 1) * 190}px)`, opacity: Math.min(1, drop) }}>
       <div style={{ display: "flex", alignItems: "center", gap: 16, padding: "14px 30px 14px 20px", borderRadius: 50, background: "rgba(18,18,22,0.9)", border: "2px solid rgba(255,255,255,0.28)", boxShadow: "0 10px 30px rgba(0,0,0,0.45)" }}>
         <svg width={44} height={44} viewBox="-22 -22 44 44">
           <circle r={19} fill="none" stroke="#fff" strokeWidth={4} />
@@ -111,7 +111,7 @@ export const TitleCard: React.FC<{ scene: EpisodeScene }> = ({ scene }) => {
   const outline = "-4px -4px 0 #1E1B18, 4px -4px 0 #1E1B18, -4px 4px 0 #1E1B18, 4px 4px 0 #1E1B18, 0 6px 0 #1E1B18, 0 10px 30px rgba(0,0,0,0.85)";
   let index = 0;
   return (
-    <div style={{ position: "absolute", top: 270, left: 40, right: 40, display: "flex", justifyContent: "center", opacity: fade }}>
+    <div style={{ position: "absolute", top: 320, left: 130, right: 230, display: "flex", justifyContent: "center", opacity: fade }}>
       <div style={{ display: "flex", flexDirection: "column", alignItems: "center", padding: "16px 34px 22px", borderRadius: 30, border: "4px solid #FF2436", background: "rgba(16,10,12,0.82)", boxShadow: "0 0 40px rgba(255,36,54,0.35), 0 14px 40px rgba(0,0,0,0.55)", transform: `scale(${spring({ frame: age, fps, config: { damping: 14, stiffness: 180 } })})` }}>
       {lines.map((words, row) => (
         <div key={row} style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: "0 22px" }}>
@@ -136,7 +136,7 @@ export const Counter: React.FC<{ scene: EpisodeScene }> = ({ scene }) => {
   if (!card) return null;
   const pop = spring({ frame: frame - card.frame, fps, config: { damping: 11, stiffness: 220 } });
   return (
-    <div style={{ position: "absolute", top: 60, right: 40, transform: `scale(${0.6 + 0.4 * pop})`, transformOrigin: "100% 0", opacity: Math.min(1, pop) }}>
+    <div style={{ position: "absolute", top: 230, right: 230, transform: `scale(${0.6 + 0.4 * pop})`, transformOrigin: "100% 0", opacity: Math.min(1, pop) }}>
       <div style={{ padding: "14px 28px", borderRadius: 50, background: "rgba(18,18,22,0.92)", border: "4px solid #FFD84D", boxShadow: "0 0 26px rgba(255,216,77,0.45)", font: `900 44px/1.1 ${font}`, color: "#FFD84D", letterSpacing: 1 }}>{String(card.value)}</div>
     </div>
   );
@@ -169,7 +169,7 @@ export const EndCard: React.FC<{ scene: EpisodeScene }> = ({ scene }) => {
   const shine = interpolate(age, [18, 40], [-300, 1300], clamp);
   return (
     <AbsoluteFill style={{ background: `rgba(8,4,6,${interpolate(age, [0, 10], [0, 0.72], clamp)})`, justifyContent: "center", alignItems: "center" }}>
-      <div style={{ position: "relative", overflow: "hidden", maxWidth: 860, display: "flex", flexWrap: "wrap", justifyContent: "center", gap: "0 24px", padding: "46px 54px", borderRadius: 34, border: "5px solid #FF2436", background: "rgba(16,10,12,0.94)", boxShadow: "0 0 60px rgba(255,36,54,0.55)", transform: `scale(${spring({ frame: age, fps, config: { damping: 13, stiffness: 150 } })})` }}>
+      <div style={{ position: "relative", overflow: "hidden", maxWidth: 720, display: "flex", flexWrap: "wrap", justifyContent: "center", gap: "0 24px", padding: "46px 54px", borderRadius: 34, border: "5px solid #FF2436", background: "rgba(16,10,12,0.94)", boxShadow: "0 0 60px rgba(255,36,54,0.55)", transform: `scale(${spring({ frame: age, fps, config: { damping: 13, stiffness: 150 } })})` }}>
         {words.map((word, i) => {
           const pop = spring({ frame: age - 6 - i * 3, fps, config: { damping: 11, stiffness: 200 } });
           return (
@@ -186,35 +186,53 @@ export const EndCard: React.FC<{ scene: EpisodeScene }> = ({ scene }) => {
  * Progress panel at the top of every scene ("NOCH 360 TAGE", "GLOW-UP 3%", "KASSE 0 €"): a reason to
  * keep watching and to follow. A `hud` event {key, value, bar?} changes one item; the change pops and
  * its bar slides to the new value. Rendered once for the whole episode, so values carry across scenes.
+ * A change with `countdown` (seconds) starts a ticking clock (m:ss) that runs down in real time, or reaches
+ * 0:00 exactly when the scene named in `zeroAt` begins; the last 10 seconds turn red and pulse.
+ * An item with `hidden: true` stays off screen until its first change.
  */
 export const Hud: React.FC<{ items?: HudItem[]; scenes: EpisodeScene[] }> = ({ items, scenes }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   if (!items?.length) return null;
-  const changes = scenes.flatMap((s) => s.events.filter((e) => e.type === "hud").map((e) => ({ at: s.startFrame + e.frame, ...(e.value as unknown as { key: string; value: string; bar?: number }) })))
+  const startOf = (id?: string) => scenes.find((s) => s.id === id)?.startFrame;
+  const changes = scenes.flatMap((s) => s.events.filter((e) => e.type === "hud").map((e) => ({ at: s.startFrame + e.frame, ...(e.value as unknown as { key: string; value: string; bar?: number; countdown?: number; zeroAt?: string }) })))
     .sort((a, b) => a.at - b.at);
   return (
-    <div style={{ position: "absolute", top: 150, left: 30, right: 30, display: "flex", justifyContent: "center", gap: 14 }}>
+    <div style={{ position: "absolute", top: 230, left: 130, right: 230, display: "flex", justifyContent: "center", gap: 14 }}>
       {items.map((item) => {
         let value = item.value;
         let bar = item.bar;
         let prevBar = item.bar;
         let since = -Infinity;
+        let clock: { at: number; from: number; end: number } | undefined;
         for (const c of changes) {
           if (c.key !== item.key || c.at > frame) continue;
           prevBar = bar;
           value = c.value;
           bar = c.bar ?? bar;
           since = c.at;
+          const zero = startOf(c.zeroAt);
+          clock = c.countdown ? { at: c.at, from: c.countdown, end: zero !== undefined && zero > c.at ? zero : c.at + c.countdown * fps } : undefined;
+        }
+        if (item.hidden && since === -Infinity) return null;
+        let urgent = false;
+        let tick = 0;
+        if (clock) {
+          const left = Math.max(0, clock.from * (1 - (frame - clock.at) / (clock.end - clock.at)));
+          const whole = Math.ceil(left - 1e-6);
+          value = `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, "0")}`;
+          urgent = whole <= 10;
+          tick = left % 1;
         }
         const pop = since === -Infinity ? 1 : spring({ frame: frame - since, fps, config: { damping: 9, stiffness: 200 } });
         const shownBar = bar === undefined ? undefined : interpolate(pop, [0, 1], [prevBar ?? bar, bar], clamp);
-        const accent = item.color ?? "#FFD84D";
+        const accent = urgent ? "#FF3B3B" : item.color ?? "#FFD84D";
+        const beat = urgent ? 1 + 0.1 * Math.max(0, tick * 4 - 3) : 1;
         return (
           <div key={item.key} style={{
             minWidth: 230, padding: "8px 18px 10px", borderRadius: 18, background: "rgba(16,14,24,0.88)",
             border: `3px solid ${accent}`, boxShadow: since === -Infinity ? undefined : `0 0 ${Math.round(30 * (1 - Math.min(1, (frame - since) / 20)))}px ${accent}`,
-            transform: `scale(${(1 + 0.18 * Math.max(0, 1 - (frame - since) / 8)).toFixed(3)})`, display: "flex", flexDirection: "column", gap: 4,
+            transform: `scale(${(beat * (1 + 0.18 * Math.max(0, 1 - (frame - since) / 8))).toFixed(3)})`, display: "flex", flexDirection: "column", gap: 4,
           }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 14, whiteSpace: "nowrap" }}>
               <span style={{ font: `800 24px/1 ${font}`, color: "rgba(255,255,255,0.78)", letterSpacing: 1, textTransform: "uppercase" }}>{item.label}</span>

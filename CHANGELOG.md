@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.9.0
+
+A writer's room for `/create`, plus lessons from a horror pilot in the second-person storyteller format.
+
+- New `references/screenwriting.md`: series engine test, genre beats (horror, mystery, comedy, underdog, revenge, romance), episode spine, the suspicion ladder and half-hidden reveals, twist protection, the narrator's attitude, dialogue as action with subtext, setups and payoffs, and a ten-question table read. `/create` runs it as step 3 and writes a `## Writer's room` block into `brief.md`; asked only how the next episode should go, it presents that block and stops. The `screenwriting` plugin is used for deeper craft when installed, never required.
+- Storyteller mode: `series.json` `narration: "storyteller"` lets a second-person narrator carry every scene; the lint then allows narration in every scene and up to ten dialogue punches.
+- Hud countdowns: a `hud` value can carry `countdown` (seconds) and `zeroAt` (a later scene), runs down on screen and turns red for the last 10 seconds; `hidden` items appear with their first change.
+- Captions up to 80 px; text cards, number pops and the A/B choice keep inside the phone-safe area (x 130-850).
+- Voice spaces: a line with `space: "wall"`, `"door"`, `"monster"` or `"doorMonster"` is filtered from the cached take (muffled, boxy, deep and distorted) at no credit cost.
+- `series.json` `captionThoughts: false` leaves inner monologue uncaptioned; renders use yuv420p / bt709 so phones show the same colours.
+- New lint: a `numberPop` over a spoken line covers the captions (use a `stamp`).
+- `/review` can let Gemini listen to and watch the render (`npm run listen`, `npm run watch`, optional `GEMINI_API_KEY`); the cast comes from `story-bible.json`.
+- Playbook section 12: no rule cards, a narrator who reacts like a person and never spoils the twist, half-hidden transformations, pulse and countdown huds, bright horror, the cover keeps the face, monster voice on the final words, merge repeated pleas; 60-95 s is fine for horror when speech and cutting stay dense.
+- The narration lint test runs in an empty folder, so a project's `series.json` cannot change its result.
+
 ## 1.8.0
 
 Lessons from the season finale.

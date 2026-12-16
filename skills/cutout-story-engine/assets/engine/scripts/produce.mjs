@@ -133,7 +133,34 @@ async function synthesizeSpeech(lines, index, voiceId, modelId, languageCode) {
   }
   if (!fs.existsSync(cueFile)) fail(`Missing speech alignment ${cueFile}; restore the cache pair before rendering.`);
   const captions = JSON.parse(fs.readFileSync(cueFile, "utf8"));
-  return tempoed({ ...result, hash, captions }, speechTempo(lines[index]));
+  return spaced(tempoed({ ...result, hash, captions }, speechTempo(lines[index])), lines[index].space);
+}
+
+/**
+ * A voice heard through something: `space: "wall"` (muffled, bass-heavy, through plaster) or `"door"`
+ * (thin, boxy, through a wooden door). Filtered after the tempo change into `<file>.<space>.mp3`; no new credits.
+ */
+const SPACES = {
+  wall: "highpass=f=120,lowpass=f=1400,aecho=0.8:0.5:22:0.25,volume=1.1",
+  door: "highpass=f=260,lowpass=f=3000,aecho=0.8:0.45:30:0.18,volume=1.2",
+  // Deep, distorted monster voice: pitched down (length kept), some grit and a dark room tail.
+  monster: "asetrate=44100*0.72,aresample=44100,atempo=1.3889,highpass=f=60,lowpass=f=3800,acrusher=bits=12:mix=0.25,aecho=0.8:0.6:45|90:0.35|0.2,volume=1.5",
+  doorMonster: "asetrate=44100*0.72,aresample=44100,atempo=1.3889,highpass=f=120,lowpass=f=2600,acrusher=bits=12:mix=0.25,aecho=0.8:0.6:30|80:0.35|0.2,volume=1.5",
+};
+const SERIES = fs.existsSync("series.json") ? JSON.parse(fs.readFileSync("series.json", "utf8")) : {};
+function spaced(take, space) {
+  if (!space || !SPACES[space]) return take;
+  const publicPath = take.publicPath.replace(/\.mp3$/, `.${space}.mp3`);
+  const file = path.join("public", publicPath);
+  if (!(fs.existsSync(file) && fs.statSync(file).size > 0)) {
+    const run = spawnSync("ffmpeg", ["-hide_banner", "-loglevel", "error", "-y", "-i", take.file,
+      "-af", SPACES[space], "-ar", "44100", "-b:a", "192k", file], { encoding: "utf8" });
+    if (run.status !== 0 || !fs.existsSync(file)) {
+      log(`WARNING: could not apply the ${space} filter to ${take.publicPath}; using it dry.`);
+      return take;
+    }
+  }
+  return { ...take, file, publicPath, hash: `${take.hash}.${space}` };
 }
 
 /** The plan's speechTempo (default 1), unless a line sets its own. */
@@ -303,7 +330,9 @@ async function produceScene(planned, sceneIndex, draft, ctx) {
       speakerId: line.speakerId,
       text: line.text,
       // Most viewers watch muted, so every spoken line is captioned unless the plan opts out.
-      captions: line.caption === false ? [] : captionChunks(tts.captions),
+      // series.json `captionThoughts: false` leaves inner monologue uncaptioned (a line can force `caption: true`).
+      captions: line.caption === false || (line.caption !== true && line.lineType === "thought" && SERIES.captionThoughts === false)
+        ? [] : captionChunks(tts.captions),
       ...(line.highlight ? { highlight: true } : {}),
       audioFile: leveled(tts.publicPath, LEVEL.speech),
       startFrame: Math.round(line.atSec * FPS),
@@ -483,15 +512,16 @@ async function main() {
   log(`Rendering ${output} ...`);
   const render = spawnSync(
     "npx",
-    ["remotion", "render", "src/index.ts", "Episode", raw, `--props=${props}`, "--log=error"],
+    ["remotion", "render", "src/index.ts", "Episode", raw, `--props=${props}`, "--pixel-format=yuv420p", "--color-space=bt709", "--log=error"],
     { stdio: "inherit", shell: true },
   );
   if (render.status !== 0) {
     fail(`Remotion render failed with exit code ${render.status}.`);
   }
+  // Standard limited-range yuv420p / bt709 (phones and Instagram show full-range yuvj420p washed out).
   // Platform loudness: normalise to LOUDNESS LUFS, then a limiter keeps peaks under -1.5 dBFS.
   execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-i", raw, "-c:v", "copy",
-    "-af", `loudnorm=I=${LOUDNESS}:TP=-1.5:LRA=11,alimiter=limit=0.84:level=false`, "-c:a", "aac", "-b:a", "256k", "-ar", "48000", output]);
+    "-af", `loudnorm=I=${LOUDNESS}:TP=-1.5:LRA=11,alimiter=limit=0.84:level=false`, "-c:a", "aac", "-b:a", "256k", "-ar", "48000", "-movflags", "+faststart", output]);
   fs.rmSync(raw);
   log(`Done: ${output}${warnings.length ? ` (${warnings.length} warning(s) above)` : ""}. Run /review next.`);
 }

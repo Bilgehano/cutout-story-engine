@@ -173,7 +173,7 @@ export type EpisodeScene = {
 };
 
 /** One entry of the progress panel (days left, glow-up, money); `bar` 0..1 draws a progress bar. */
-export type HudItem = { key: string; label: string; value: string; bar?: number; color?: string };
+export type HudItem = { key: string; label: string; value: string; bar?: number; color?: string; hidden?: boolean };
 
 /** Background music under the whole episode: `volume` between lines, `volume * duck` under speech. */
 export type EpisodeMusic = { file: string; volume: number; duck: number };

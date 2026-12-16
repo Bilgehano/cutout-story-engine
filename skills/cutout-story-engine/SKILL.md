@@ -1,6 +1,6 @@
 ---
 name: cutout-story-engine
-description: Make vertical (9:16) animated story-series episodes as 2D SVG cut-out puppet animation, rendered with Remotion, voiced by ElevenLabs and lip-synced with Rhubarb. Use when someone wants to create, plan, script, render or review an animated short, episode or series for TikTok, Reels or Shorts with recurring characters, starting from a few sentences, a premise or a novel summary; to set up the cut-out animation engine in a folder; or when a project contains `.cutout-engine.json`. Four workflows - setup, create, video, review - from premise to finished MP4, with hooks, pacing, transitions and sound design built in.
+description: Make vertical (9:16) animated story-series episodes as 2D SVG cut-out puppet animation, rendered with Remotion, voiced by ElevenLabs and lip-synced with Rhubarb. Use when someone wants to create, plan, script, render or review an animated short, episode or series for TikTok, Reels or Shorts with recurring characters, starting from a few sentences, a premise or a novel summary; to set up the cut-out animation engine in a folder; or when a project contains `.cutout-engine.json`. Four workflows - setup, create, video, review - from premise to finished MP4, with a writer's room pass (genre beats, suspense, subtext, twist protection), hooks, pacing, transitions and sound design built in.
 license: MIT
 ---
 
@@ -15,8 +15,8 @@ Turns a premise (a few sentences are enough) into finished 1080x1920, 30 FPS epi
 | User wants | Workflow |
 | --- | --- |
 | Start in a new folder, connect ElevenLabs, update the engine | `workflows/setup.md` |
-| A new episode, the next episode, or changes to the current script | `workflows/create.md` |
-| To build missing characters/sets and render the locked script | `workflows/video.md` |
+| A new series or episode, "how should the next episode go", story ideas, or changes to the current script | `workflows/create.md` |
+| "Make the video": build missing characters/sets and render the locked script | `workflows/video.md` |
 | A quality check of the rendered episode | `workflows/review.md` |
 
 Paths starting with `workflows/`, `references/`, `scripts/init.mjs` or `assets/` are inside this skill. Every other path (`src/`, `scripts/session.mjs`, `sessions/`, `series.json`, `story-bible.json`, `out/`) is inside the user's project, and commands run from the project folder.
@@ -74,7 +74,7 @@ Canvas: **1080x1920 (9:16), 30 FPS**, 100% React + SVG in Remotion. Outline: `3p
 
 | Workflow | Read |
 | --- | --- |
-| `/create` | `references/storytelling.md`, `references/sound.md` |
+| `/create` | `references/storytelling.md`, `references/screenwriting.md`, `references/sound.md` |
 | `/video` | `references/characters.md` or `references/environments.md`, only when that kind of asset is missing |
 | `/review` | `references/animation.md`, `references/storytelling.md` (section 8) |
 

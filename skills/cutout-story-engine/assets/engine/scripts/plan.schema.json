@@ -25,7 +25,7 @@
   "definitions": {
     "text": {"type":"string","pattern":"\\S"},
     "hudItem": {"type":"object","additionalProperties":false,"required":["key","label","value"],
-      "properties":{"key":{"type":"string","pattern":"^[a-z][a-z0-9_]*$"},"label":{"type":"string","pattern":"\\S"},"value":{"type":"string","pattern":"\\S"},"bar":{"type":"number","minimum":0,"maximum":1},"color":{"type":"string"}}},
+      "properties":{"key":{"type":"string","pattern":"^[a-z][a-z0-9_]*$"},"label":{"type":"string","pattern":"\\S"},"value":{"type":"string","pattern":"\\S"},"bar":{"type":"number","minimum":0,"maximum":1},"color":{"type":"string"},"hidden":{"type":"boolean","description":"true keeps the item off screen until its first hud event"}}},
     "id": {"type":"string","pattern":"^[A-Za-z][A-Za-z0-9_-]*$"},
     "component": {"type":"string","pattern":"^[A-Z][A-Za-z0-9]*$"},
     "source": {"enum":["reuse","build"]},
@@ -79,7 +79,7 @@
         "lines":{"type":"array","items":{"type":"object","additionalProperties":false,"required":["lineType","speakerId","text","atSec","durationSec","intent","tags"],
           "properties":{"lineType":{"enum":["dialogue","thought","narration"]},"tempo":{"type":"number","minimum":0.8,"maximum":1.25},"speakerId":{"$ref":"#/definitions/id"},"text":{"$ref":"#/definitions/text"},
             "intent":{"$ref":"#/definitions/text"},"tags":{"type":"array","minItems":1,"maxItems":3,"items":{"type":"string","pattern":"^[a-zA-Z]+(?:[ -][a-zA-Z]+)*$"}},
-            "highlight":{"type":"boolean"},"caption":{"type":"boolean"},"hold":{"type":"boolean","description":"Keep the planned pause before this line (produce otherwise closes gaps over 0.25s)"},
+            "highlight":{"type":"boolean"},"space":{"enum":["wall","door","monster","doorMonster"],"description":"The voice is heard through a wall (muffled) or a door (thin, boxy); monster pitches it down and distorts it (doorMonster: also through a door)"},"caption":{"type":"boolean"},"hold":{"type":"boolean","description":"Keep the planned pause before this line (produce otherwise closes gaps over 0.25s)"},
             "intensity":{"enum":[1,2,3],"description":"1 everyday (default), 2 heightened, 3 extreme: whispering, shouting or crying need 3"},
             "atSec":{"$ref":"#/definitions/at"},"durationSec":{"$ref":"#/definitions/positive"},
             "voiceSettings":{"$ref":"#/definitions/voiceSettings"}}}},

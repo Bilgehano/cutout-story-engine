@@ -56,7 +56,7 @@ A short premise is not an episode. Before the first episode, turn it into `serie
 - **One turn per beat.** Every beat ends in a different state than it began. If two beats do the same job, cut one.
 - **Escalate.** Each beat costs more or wins bigger than the last.
 - **End open.** The last beat pays off this episode and asks a new question (a threat, a new person, a ticking clock, the audience's choice). Never resolve the cliffhanger in the final seconds.
-- **Length.** 40-55s by default. Go past 60s only when the creator asks for it (for example for platform monetisation), and then only with more beats, never with longer pauses.
+- **Length.** 40-55s by default. Go past 60s only when the creator asks for it (for example for platform monetisation) or a horror/mystery story needs the room, and then only with more beats, never with longer pauses: 60-95s holds when speech stays at 70% or more and the shot changes every 1.5-3s.
 
 ## 3. Pacing: never boring, never silent
 
@@ -79,6 +79,7 @@ Measured against short animated series that work (2026): they have about 3-4s of
 ## 5. Speech: the protagonist narrates
 
 - **Density.** 2.5-3 spoken words per second and speech over 80-90% of the runtime (measured on series that hold viewers: 2.4-3.0 words per second, 71-88%; an episode at 1.5 and 52% lost most viewers in the first second). `session -- lock` warns below 2.3 words per second and 75% speech, on more than four dialogue lines and on any shot over 0.8s without a word.
+- **Storyteller mode (second person).** Set `series.json` `narration: "storyteller"` and the storyteller (`narratorVoiceId`) tells the episode to the viewer as "du"/"you": the viewer is the protagonist on screen, who may never speak. This is the format of the most-watched story shorts (measured on three viral German horror shorts, 2026: a young, energetic, never whispering narrator, 2.3-3 words per second, speech over 85-95%, cuts every 1.5-3s, word-by-word captions, bright pictures). The storyteller narrates in every scene; the other characters may carry up to ten short dialogue lines between the narration, and the lint adjusts to both.
 - **Narrator mode by default.** The protagonist tells the story in his own voice as `thought` lines (mouth closed), in the first person and the past or present tense, fast and continuous, like telling a friend: "Samstag, 5:30. Mein erster Lauf. Nach 300 Metern lag ich auf dem Boden." The picture shows what he says, cut by cut. This is what keeps the sound running without dead air.
 - **Dialogue only for the punches.** 2-4 dialogue lines per episode: the insult, the reveal, the comeback, the threat. Each is short (max 8 words) and lands without a reaction pause; the reaction is the next shot.
 - **Dying, fainting, crying:** weak, broken, quiet delivery (`tags` like `weak`, `breathless`, `crying`), never shouting. Vows and decisions: firm and confident, never whispered.
@@ -117,10 +118,11 @@ Measured against short animated series that work (2026): they have about 3-4s of
 7. The `hud` is on screen and at least one number moves.
 8. The ending pays off something and opens a new question; the end card or A/B choice is there.
 9. All three layers of section 10 are there, and every sentence has its own picture.
+10. The writer's room pass (`screenwriting.md`) is in `brief.md` and its table read passes: no line spoils a twist, the suspicion ladder climbs step by step, every scene changes a value.
 
 ## 9. Retention engine: progress, choice, payoff
 
-- **Progress panel (`hud`).** The series defines 2-3 numbers the viewer follows from episode to episode in `series.json` `hud` (for example `{ "key": "days", "label": "Noch", "value": "360 Tage" }`, `{ "key": "glow", "label": "Glow-up", "value": "3%", "bar": 0.03 }`, `{ "key": "cash", "label": "Kasse", "value": "0 €" }`). Every plan copies it into `plan.hud` with this episode's starting values, and a `hud` event `{ key, value, bar? }` changes a value on screen when the story earns it (the win pops and the bar slides). Every episode moves at least one number.
+- **Progress panel (`hud`).** The series defines 2-3 numbers the viewer follows from episode to episode in `series.json` `hud` (for example `{ "key": "days", "label": "Noch", "value": "360 Tage" }`, `{ "key": "glow", "label": "Glow-up", "value": "3%", "bar": 0.03 }`, `{ "key": "cash", "label": "Kasse", "value": "0 €" }`). Every plan copies it into `plan.hud` with this episode's starting values, and a `hud` event `{ key, value, bar? }` changes a value on screen when the story earns it (the win pops and the bar slides). Every episode moves at least one number. A ticking clock is a `hud` event with `countdown` (whole seconds) and optionally `zeroAt` (a later scene id, where it reaches 0:00): it runs down on screen and turns red for the last 10 seconds. An item with `hidden: true` appears with its first change. Viewers read a pulse, a timer or a live clock at once; prefer such self-explanatory numbers over abstract counts.
 - **Show the transformation early.** Glow-up and revenge stories open on the payoff when they have one (Tag 1 → Tag 29 in two seconds, the old face next to the new one), then tell how.
 - **The audience decides.** End on an A/B `choice` card with "Schreib A oder B in die Kommentare". The next episode opens its second beat with the result ("Ihr habt entschieden: 80 % A"), so viewers see their vote count and come back to vote again.
 - **Bright by default.** Day scenes, saturated colours and big expressions; dark or black-and-white shots are short accents (a memory, a threat), never the first frame or more than a few seconds in a row.
@@ -152,3 +154,15 @@ A glow-up or revenge episode that only carries out the last vote ("he ignored hi
 - **Only what the picture shows is said.** Never invent an event the video does not contain (a class photo, a person) in captions or comments; check against the locked plan.
 - **Finale shape.** Jump forward in time, show the payoff (the transformation next to the starting point), close the promise made in episode 1 and announce the next series in one line.
 - **Reality check on growth.** Retention beats polish: check the first 3 seconds and the share of viewers who stay past 5s (platform insights) before changing anything else.
+
+## 12. Lessons from a horror series (apply by default)
+
+- **No rule cards.** "Regel 1/2/3" title cards read as a quiz, not a story. State a fact once as a plain narrator observation and let a `hud` timer carry it.
+- **The narrator reacts like a person.** Everyday attitude first (annoyed, sarcastic), then noticing, then fear; never a line that states the twist ("he is no longer human"). See `screenwriting.md` sections 4-6.
+- **Transformations stay half-hidden.** The light dies, a beat on an empty dark frame with the heartbeat rising ("Wo ist er hin?"), then only a partial backlit silhouette with the head out of frame. The full monster is never shown in light inside the episode that introduces it.
+- **Body numbers carry tension.** A pulse in the `hud` that climbs with every threat, and a countdown (`countdown` + `zeroAt`) for the light or the deadline, say more than any explanation. A heartbeat in the music bed under the whole episode is the cheapest suspense there is.
+- **Horror stays bright.** Lit stairwells and saturated rooms; darkness only as short accents near the end. A dark first frame loses strangers.
+- **Text never sits on the captions.** A number or word shown while someone speaks is a `stamp` away from the caption band, not a `numberPop` (the lint warns).
+- **The cover keeps the face.** Pick a cover camera where the title card sits above the face, never over it.
+- **Monster voice on the final words.** A transforming character speaks normally and breaks only on the last words; never whispered, and the very last word may be small and human again.
+- **Merge repeated pleas.** Three dialogue lines with the same tactic slow the middle; keep one per tactic (`screenwriting.md` section 3).

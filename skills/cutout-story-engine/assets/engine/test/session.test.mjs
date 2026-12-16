@@ -236,13 +236,26 @@ test("the narration lint flags thin, dialogue-heavy, silent and music-less episo
   const { lint } = await import("../scripts/session.mjs");
   const say = (speaker, atSec, type = "dialogue") => ({ lineType: type, speakerId: speaker, text: "Ja.", atSec, durationSec: 0.5 });
   const scene = (id, lines) => ({ id, durationSec: 2, perspective: "present", lines, sfx: [], events: [] });
-  const warnings = lint({ durationSec: 8, scenes: [
-    scene("a", [say("A", 0), say("B", 1)]), scene("b", [say("A", 0), say("B", 1)]), scene("c", [say("A", 0)]), scene("quiet", []),
-  ] });
+  // The lint reads series.json from the working folder; run it in an empty one.
+  const home = process.cwd();
+  process.chdir(fs.mkdtempSync(path.join(os.tmpdir(), "lint-")));
+  const scenes = [scene("a", [say("A", 0), say("B", 1)]), scene("b", [say("A", 0), say("B", 1)]), scene("c", [say("A", 0)]), scene("quiet", [])];
+  let warnings;
+  try {
+    warnings = lint({ durationSec: 8, scenes });
+    // Storyteller mode allows up to ten dialogue punches and narration in every scene.
+    fs.writeFileSync("series.json", JSON.stringify({ narration: "storyteller" }));
+    const told = lint({ durationSec: 8, scenes: [...scenes, scene("n1", [say("narrator", 0, "narration")]), scene("n2", [say("narrator", 0, "narration")]), scene("n3", [say("narrator", 0, "narration")])] });
+    assert.ok(!told.some((w) => w.includes("dialogue lines") || w.includes("more than two scenes")));
+  } finally {
+    process.chdir(home);
+  }
   for (const expected of ["speech covers", "words per second", "5 dialogue lines", "quiet: 2s without a word", "no music bed"]) {
     assert.ok(warnings.some((w) => w.includes(expected)), `missing warning: ${expected}`);
   }
   const muted = lint({ durationSec: 2, music: { prompt: "lofi" }, scenes: [{ ...scene("beat", []), music: false }] });
+  const popped = lint({ durationSec: 2, scenes: [{ ...scene("pop", [say("A", 0)]), events: [{ type: "numberPop", value: "3", atSec: 0.2, durationSec: 0.6 }] }] });
+  assert.ok(popped.some((w) => w.includes("numberPop over a spoken line")));
   assert.ok(!muted.some((w) => w.includes("without a word") || w.includes("no music bed")));
 });
 
