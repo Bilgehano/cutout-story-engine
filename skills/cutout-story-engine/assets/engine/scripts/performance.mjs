@@ -45,8 +45,8 @@ export function captionCues(alignment, spokenText) {
 }
 
 /** On-screen caption chunks: at most this many words and characters, so the eye reads them in one glance. */
-export const CHUNK_WORDS = 3;
-export const CHUNK_CHARS = 22;
+export const CHUNK_WORDS = 2;
+export const CHUNK_CHARS = 16;
 
 /**
  * Regroups caption cues (cached takes may hold older, longer groups) into short chunks that keep

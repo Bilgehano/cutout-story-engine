@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.12.0
+
+The baseline becomes a gate. A pilot's second episode passed every lint warning with a written justification, ran 68 s at 2.2 words per second on one dark door with an inaudible music bed and a vote recap first, and lost 65% of its viewers in the first second (171 views, 5.5% full watch). Every number that went wrong is now measured and blocks.
+
+- **Retention gates** (`gate()` in `session.mjs`): `session -- lock` fails on runtime over 60 s, under 2.6 words per second, speech under 85%, scenes averaging over 3.5 s, more than 2 scenes in a row in one set, fewer than 4 sets, a previous-vote result card before 15 s, and (storyteller mode) a first sentence that starts late, does not speak to "du/you" or names a character or `loreTerms` entry. Only the creator waives one, in `series.json` `waivers` or `maxRuntimeSec`. `session -- status` lists them.
+- **Render audit** (`npm run audit`, run by `produce` into `sessions/episode-N/audit.json`): mean brightness, opening brightness, longest dark run, dark share, saturation, silence, and visible changes (reported). Calibrated so four viral references pass and both pilot episodes fail. Set stills are audited too (brightness ≥ 100, night included).
+- **Music is levelled from loudness**: 6 dB under the voice between lines, 11 dB while speaking (`gapDb`, `underDb`; `fixedLevel` keeps volume/duck). The old fixed 0.2 x 0.4 sat about 20 dB under the narrator. The playbook requires drums and a beat.
+- **Serial with standalone incidents**: every episode opens on its own incident with the hook formula (second person, an everyday situation, one detail that is off, no names); the premise is half a sentence; the previous vote is one line after 15 s, never the opening. Contradicting rules (result card at 2-8 s, vote within 10 s) are gone from the playbook and the series template.
+- Playbook section 0 lists every gate and audit limit; new rules for a new place or face every few seconds, mini-twist pops every 5-8 s, narrator energy, and drawing night as lit blue. `create` may no longer justify a gate; `video` does not hand over a failing audit; `review` runs the audit and a Gemini stranger test (`scripts/prompts/stranger.txt`).
+- Captions show at most 2 words (16 characters) at a time.
+- `watch` and `listen` retry busy or timed-out Gemini models with waits (15, 45, 90 s).
+- A narrator take more than 4 dB under the usual level is re-recorded, not kept.
+
 ## 1.11.1
 
 First real insights read with `/results`.

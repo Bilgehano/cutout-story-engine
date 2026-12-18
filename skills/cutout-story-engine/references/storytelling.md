@@ -1,5 +1,20 @@
 # Storytelling and retention playbook
 
+## 0. The gates (measured, not negotiable)
+
+Two machines check every episode against the baseline of viral story shorts (`references/benchmark.md`), and neither can be argued past: `session -- lock` refuses a plan that fails a **gate**, and `produce` **audits** the render (`npm run audit`). Only the creator can waive a gate (`series.json` `waivers`, `maxRuntimeSec`); the agent never keeps one "on purpose". The pilot's episode 2 passed every warning with a written justification and lost 65% of its viewers in the first second.
+
+| Gate (plan) | Limit | Audit (render) | Limit |
+| --- | --- | --- | --- |
+| runtime | ≤ 60 s | brightness | mean ≥ 95 (references 111-130) |
+| words per second | ≥ 2.6 (references 2.8-3.5) | opening brightness | ≥ 75 in the first 2 s |
+| speech share | ≥ 85% | dark (Y < 70) | ≤ 10 s in a row, ≤ 35% of the runtime |
+| average scene | ≤ 3.5 s | saturation | ≥ 12 (references 14-34) |
+| same set in a row | ≤ 2 scenes | silence | none over 0.5 s |
+| sets per episode | ≥ 4 | set still (`/video`) | brightness ≥ 100, night sets included |
+| previous vote card | not before 15 s | visible changes | reported (≥ 2.5 per 10 s) |
+| first sentence (storyteller) | starts ≤ 0.3 s, speaks to "du/you", names no character or series term | music | levelled 6 dB under the voice, 11 dB while speaking |
+
 `/create` applies every rule here by default, without being asked. The creator gives a premise, a few sentences or a novel summary; everything below is the agent's job. These rules come from finished episodes: each one replaced a round of creator corrections. Break a rule only for a concrete reason written in `brief.md`.
 
 ## 1. The series layer (`series.json`, once per series)
@@ -42,21 +57,24 @@ A short premise is not an episode. Before the first episode, turn it into `serie
 
 | Part | Time | Job |
 | --- | --- | --- |
-| Hook | 0-2s | The most extreme moment or the payoff of the episode, in close-up, with a title card and a spoken promise |
-| Premise + last vote | 2-8s | The narrator says the `premise` within 5s, then a result card shows the previous episode's winning choice (from episode 2). A `series.json` `intro` is optional and off by default; if the series has one it comes after the hook, never as the first frame |
+| Hook | 0-2s | An everyday situation every viewer knows, told to them ("Du hast …"), in a bright close-up with a title card; the strangest or most extreme detail of this episode's own incident in the first sentence |
+| Setup | 2-8s | Who, where and what is wrong, in this episode's own incident; the series premise as half a sentence at most. A `series.json` `intro` is optional and off by default; if the series has one it comes after the hook, never as the first frame |
 | Turns | 6-40s | 4-8 beats, each a new piece of information, a new blow or a small win, one every 4-6 seconds |
 | Payoff | last 8s | The emotional release, then a new open question |
 | Call to action | last 2-3s | `endCard`, or the A/B `choice` card |
 
-- **Premise in every episode.** Right after the hook the narrator says `series.json` `premise` (or a fresh variant of it) within the first 5 seconds. Never assume the viewer saw an earlier episode; never leave the premise to the intro alone.
+- **Premise in every episode, as half a sentence.** Weave `series.json` `premise` into the setup ("in diesem Haus wird jeder Wunsch wahr") within 8 seconds. Never assume the viewer saw an earlier episode.
+- **The hook formula.** First sentence = second person + an everyday situation + one concrete detail that is off: "Du hast deine Periode und deine Binde knistert bei jedem Schritt?", "Du hast deiner Nachbarin einmal ein Like gegeben. Jetzt läuft das ganze Haus hinter ihr her." Never a series rule ("Wer laut ist, ist dran"), a character name or a recap. The lock gate checks the second person and the names.
 - **Start at the end.** If the episode has a win, a slap, a reveal or a transformation, open on it and then show how we got there. Never open on someone waking up, walking in, a recap of an earlier episode, or a wide dark room with a small figure. The first frame decides whether a stranger stays: 96% of the views come from people who have never seen the series.
-- **Every episode stands alone.** Assume nobody saw the earlier episodes. The hook works without them, the intro explains the premise in one breath, and the post caption leads with the hook, not with "Folge 3".
+- **Every episode stands alone, also in a serial.** Assume nobody saw the earlier episodes. A serial keeps its cast, world and open threads, but every episode has **its own incident** (a new person, a new problem, a new wish or monster) that starts, escalates and turns inside the episode. The previous cliffhanger is resolved in one line once the new incident is running, never as the opening; anything old that returns gets half a sentence of explanation. The post caption leads with the hook, never with "Folge 3" or the previous vote. A Gemini "stranger test" (`scripts/prompts/stranger.txt`) in `/review` checks it at 5, 15 and 30 s.
 - **Close-up first.** The first frame is a face or a hand filling the screen, with movement in the first 0.3s (a punch zoom, a slam, a shake).
 - **Title card.** A `title` event at 0s in the first scene states the hook in max 8 words in the episode language, with the key word in `*red*`, and matches what is said (for example `Ich hab im *Lotto* gewonnen…`). It stays 1.5-2.5s.
 - **One turn per beat.** Every beat ends in a different state than it began. If two beats do the same job, cut one.
 - **Escalate.** Each beat costs more or wins bigger than the last.
 - **End open.** The last beat pays off this episode and asks a new question (a threat, a new person, a ticking clock, the audience's choice). Never resolve the cliffhanger in the final seconds.
-- **Length.** 40-55s by default. Go past 60s only when the creator asks for it (for example for platform monetisation) or a horror/mystery story needs the room, and then only with more beats, never with longer pauses: 60-95s holds when speech stays at 70% or more and the shot changes every 1.5-3s.
+- **Length.** 40-55s by default; over 60s only when the creator sets `series.json` `maxRuntimeSec` (for example for platform monetisation), and then only with more beats, never with longer pauses.
+- **A new place or a new face every few seconds.** At least 4 sets per episode and never more than 2 scenes in a row in one set (lock gate): cut to a close-up set (phone, peephole, hands), another room, another resident. A viral reference changes location every 4 s; seven shots of the same door read as one long shot.
+- **Mini-twists on screen.** Every 5-8 s a status pop that turns the situation ("NUR DASS …", "✓ SUPER", "✗"), as a `stamp` with its sound, and a self-explanatory meter in the `hud` that climbs (embarrassment, pulse, danger).
 
 ## 3. Pacing: never boring, never silent
 
@@ -66,7 +84,7 @@ Measured against short animated series that work (2026): they have about 3-4s of
 - **Cut every 1-3 seconds.** A new shot, angle, zoom, graphic or text pop. Scenes average 2-4s and never run past 7s; a longer moment is split into several shots (whip between angles, punch in on the reaction, cut to the phone).
 - **Something moves in every frame.** Camera drift, a pop-up, a counter, particles, a character reacting. A held still shot is the exception, not the rule.
 - **Fast transitions.** Whips, flashes and glitches take 4-10 frames. Never fade slowly.
-- **Talk fast and continuously.** The protagonist narrates in one flowing voice (see §5); dialogue is the 2-4 strongest lines, never a back-and-forth with reaction pauses. Speech fills 80-90% of the runtime.
+- **Talk fast and continuously.** The protagonist narrates in one flowing voice (see §5); dialogue is the 2-4 strongest lines, never a back-and-forth with reaction pauses. Speech fills 85-95% of the runtime (lock gate: 85%).
 - **Fewer words per line, more lines.** Short sentences of 3-8 words, each one a beat. A line that only explains what the picture shows is cut.
 
 ## 4. Time and memory
@@ -78,7 +96,8 @@ Measured against short animated series that work (2026): they have about 3-4s of
 
 ## 5. Speech: the protagonist narrates
 
-- **Density.** 2.5-3 spoken words per second and speech over 80-90% of the runtime (measured on series that hold viewers: 2.4-3.0 words per second, 71-88%; an episode at 1.5 and 52% lost most viewers in the first second). `session -- lock` warns below 2.3 words per second and 75% speech, on more than four dialogue lines and on any shot over 0.8s without a word.
+- **Density.** 2.8-3.5 spoken words per second and speech over 85-95% of the runtime (viral references 2026-12: 2.3-4.8 words per second, 92-100%; our 2.2 and 81% lost 65% of viewers in the first second). `session -- lock` fails below 2.6 words per second and 85% speech, and warns on more than four dialogue lines and on any shot over 0.8s without a word.
+- **Energy.** The narrator sounds like a friend telling a crazy story: awake, fast, amused or outraged, never dark, slow or hushed. A take more than 4 dB under the narrator's usual level is re-recorded with brighter tags, not kept. Test a new narrator voice with one hook line and a Gemini listen ("energetic or hushed?") before the first episode.
 - **Storyteller mode (second person).** Set `series.json` `narration: "storyteller"` and the storyteller (`narratorVoiceId`) tells the episode to the viewer as "du"/"you": the viewer is the protagonist on screen, who may never speak. This is the format of the most-watched story shorts (measured on three viral German horror shorts, 2026: a young, energetic, never whispering narrator, 2.3-3 words per second, speech over 85-95%, cuts every 1.5-3s, word-by-word captions, bright pictures). The storyteller narrates in every scene; the other characters may carry up to ten short dialogue lines between the narration, and the lint adjusts to both.
 - **Narrator mode by default.** The protagonist tells the story in his own voice as `thought` lines (mouth closed), in the first person and the past or present tense, fast and continuous, like telling a friend: "Samstag, 5:30. Mein erster Lauf. Nach 300 Metern lag ich auf dem Boden." The picture shows what he says, cut by cut. This is what keeps the sound running without dead air.
 - **Dialogue only for the punches.** 2-4 dialogue lines per episode: the insult, the reveal, the comeback, the threat. Each is short (max 8 words) and lands without a reaction pause; the reaction is the next shot.
@@ -90,7 +109,7 @@ Measured against short animated series that work (2026): they have about 3-4s of
 
 ## 6. Sound design: a bed, a sound on every cut, then the exact ones
 
-- **Music bed under everything.** `series.json` `music` (or the plan's) is generated once with ElevenLabs Music (instrumental, cached) or taken from `public/`, and ducked under speech automatically. Pick the genre from the tone: playful lo-fi or bouncy pizzicato for comedy and glow-up, low pulsing synths for threat. Mute it only for a silence that is the beat (`music: false` on that scene).
+- **Music bed under everything, with a beat.** `series.json` `music` (or the plan's) is generated once with ElevenLabs Music (instrumental, cached) or taken from `public/`. It must have drums and a clear beat (100-130 bpm): a game or lo-fi hip-hop beat for comedy, a driving trap or synth beat with drums for threat. A drone or pad without drums is not a bed: viewers hear "no music" (the pilot's pulse drone). `produce` levels it from loudness, 6 dB under the voice between lines and 11 dB under it while anyone speaks, so it is always heard. Mute it only for a silence that is the beat (`music: false` on that scene).
 - **Every cut and every pop has a sound.** `direct` adds them automatically: whoosh on a whip or glitch, shimmer on a flash, a soft swoosh on a cut, pop on titles, stamps and counters, impact on `slam` and `punchZoom`, a ding on a `hud` change, a reveal on `choice` and `compare`, a rewind on `timeCard`. A planned sound at the same moment replaces it; `sfx: false` on an event or `autoSfx: false` on the plan switches it off.
 - **Hooks open on sound.** The first frame has the narrator, a hit or the bed; never silence.
 - **Exact sounds for actions we see** (knock, thud, notification, footsteps, a bite into an apple), starting with their picture. A voice through a door is a `dialogue` line from an off-screen speaker after a `knock`.
@@ -124,8 +143,8 @@ Measured against short animated series that work (2026): they have about 3-4s of
 
 - **Progress panel (`hud`).** The series defines 2-3 numbers the viewer follows from episode to episode in `series.json` `hud` (for example `{ "key": "days", "label": "Noch", "value": "360 Tage" }`, `{ "key": "glow", "label": "Glow-up", "value": "3%", "bar": 0.03 }`, `{ "key": "cash", "label": "Kasse", "value": "0 €" }`). Every plan copies it into `plan.hud` with this episode's starting values, and a `hud` event `{ key, value, bar? }` changes a value on screen when the story earns it (the win pops and the bar slides). Every episode moves at least one number. A ticking clock is a `hud` event with `countdown` (whole seconds) and optionally `zeroAt` (a later scene id, where it reaches 0:00): it runs down on screen and turns red for the last 10 seconds. An item with `hidden: true` appears with its first change. Viewers read a pulse, a timer or a live clock at once; prefer such self-explanatory numbers over abstract counts.
 - **Show the transformation early.** Glow-up and revenge stories open on the payoff when they have one (Tag 1 → Tag 29 in two seconds, the old face next to the new one), then tell how.
-- **The audience decides.** End on an A/B `choice` card with "Schreib A oder B in die Kommentare". The next episode opens its second beat with the result ("Ihr habt entschieden: 80 % A"), so viewers see their vote count and come back to vote again.
-- **Bright by default.** Day scenes, saturated colours and big expressions; dark or black-and-white shots are short accents (a memory, a threat), never the first frame or more than a few seconds in a row.
+- **The audience decides.** End on an A/B `choice` card with "Schreib A oder B in die Kommentare", about this episode's own incident, so a stranger can vote. The next episode pays the vote back in one line once its own incident is running (after 15 s, lock gate), or shows the consequence as part of the new incident; never as its opening.
+- **Bright by default.** Day scenes, saturated colours and big expressions; dark or black-and-white shots are short accents (a memory, a threat), never the first frame. The audit fails a render darker than 95 on average, darker than 75 in its first 2 s, or dark for more than 10 s in a row or 35% of the runtime.
 
 ## 10. Depth: three layers in every episode
 
@@ -138,7 +157,7 @@ A glow-up or revenge episode that only carries out the last vote ("he ignored hi
 | **Conflict** | A move against the antagonist | a small win, a clever move or a new threat; the rival's `hud` bar drops or rises |
 
 - **Use the protagonist's edge.** A hero who lived it before knows every bad day in advance: open on "Im ersten Leben war heute der Tag, an dem …" and change that day. The edge gives every episode a stranger-proof hook and its own topic.
-- **The vote happens on screen within 10 seconds.** "Ihr habt gewählt: Ignorieren." and at once the consequence, as an event, not a result card alone. The vote is a strategy, never the whole episode.
+- **The vote is a consequence, not an opening.** Once this episode's own incident is running, one line ("Ihr habt gewählt: Ignorieren.") and the consequence as an event. The vote is a strategy, never the whole episode, and never the first 15 seconds.
 - **Every sentence is a picture.** Illustrate the words literally: "mein Rücken ist 80" gets a sign "RÜCKEN-ALTER: 80 JAHRE", "700 von euch" a long table of follower names, a memory a polaroid with "MIT 12". Talking heads repeating the line are the last resort.
 - **Visible change.** The hero looks different every two or three episodes (conditions per stage: fewer pimples, new hoodie, haircut, new glasses) and a `compare` split shows it. Allow setbacks: a relapse episode where a number drops is honest and drives comments.
 - **Real people.** The antagonist has a reason (pressure at home, jealousy), the family has its own problem, a new character carries a mystery. One line of each per episode, never a subplot that needs earlier episodes.
@@ -147,7 +166,7 @@ A glow-up or revenge episode that only carries out the last vote ("he ignored hi
 ## 11. Lessons from a finished series (apply by default)
 
 - **No series intro by default.** An intro costs 4-6 seconds of the first minute with nothing new. Open on the hook, say the premise in 5s, and add an intro only when the creator asks.
-- **The vote is paid back at once.** From episode 2, a result card (winner checked, one line naming the choice) follows the premise, and the episode acts on that choice within 10 seconds.
+- **The vote is paid back, but not first.** From episode 2, the episode opens on its own incident; the previous vote returns as one line (and, if wanted, a result card) after 15 s. (Earlier versions put the card at 2-8 s; strangers did not understand it and swiped.)
 - **Vote questions move the story.** Do not ask the same antagonist question every episode; alternate between body, heart and conflict, and make the options concrete and funny.
 - **The last picture is the protagonist head to toe**, current look, with the title above (never covering him). It is the thumbnail of the episode and the proof of progress.
 - **The creator writes scenarios, the skill sets timings.** When the creator hands over a scenario, keep their events and order, and let `plan.json` and `session -- lock` decide seconds; never promise second counts in the pitch beyond the target runtime.
@@ -161,7 +180,7 @@ A glow-up or revenge episode that only carries out the last vote ("he ignored hi
 - **The narrator reacts like a person.** Everyday attitude first (annoyed, sarcastic), then noticing, then fear; never a line that states the twist ("he is no longer human"). See `screenwriting.md` sections 4-6.
 - **Transformations stay half-hidden.** The light dies, a beat on an empty dark frame with the heartbeat rising ("Wo ist er hin?"), then only a partial backlit silhouette with the head out of frame. The full monster is never shown in light inside the episode that introduces it.
 - **Body numbers carry tension.** A pulse in the `hud` that climbs with every threat, and a countdown (`countdown` + `zeroAt`) for the light or the deadline, say more than any explanation. A heartbeat in the music bed under the whole episode is the cheapest suspense there is.
-- **Horror stays bright.** Lit stairwells and saturated rooms; darkness only as short accents near the end. A dark first frame loses strangers.
+- **Horror stays bright.** Lit stairwells and saturated rooms; darkness only as short accents near the end. "The light goes out" is drawn as a lit blue night with a coloured key light, never black: a plot where the light dies for half the episode fails the audit (the pilot ran 29 s dark in a row). A dark first frame loses strangers.
 - **Text never sits on the captions.** A number or word shown while someone speaks is a `stamp` away from the caption band, not a `numberPop` (the lint warns).
 - **The cover keeps the face.** Pick a cover camera where the title card sits above the face, never over it.
 - **Monster voice on the final words.** A transforming character speaks normally and breaks only on the last words; never whispered, and the very last word may be small and human again.

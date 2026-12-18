@@ -23,6 +23,7 @@ import { fileURLToPath } from "node:url";
 import dotenv from "dotenv";
 import { session } from "./session.mjs";
 import { speechRequest, captionCues, captionChunks, fitScene } from "./performance.mjs";
+import { auditVideo, report as auditReport, lufs } from "./audit.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 process.chdir(ROOT);
@@ -219,12 +220,28 @@ async function generateSfx(prompt, durationSec) {
  * The music bed: a track in public/ (`file`) or an instrumental generated from `prompt` with ElevenLabs
  * Music. Generated lengths round up to 10s steps, so a re-fitted episode usually reuses the cached track.
  */
-async function musicBed(spec, seconds) {
-  const volume = spec.volume ?? 0.2;
-  const duck = spec.duck ?? 0.4;
+/**
+ * Music level follows loudness, not a fixed factor: a bed at volume 0.22 ducked by 0.4 sat about 20 dB under the
+ * narrator and nobody heard a beat. The bed is set `gapDb` (default 6) under the speech between lines and
+ * `underDb` (default 11) under it while anyone speaks, measured from the files. `fixedLevel: true` keeps volume/duck.
+ */
+function bedLevel(spec, file, speechLufs) {
+  const fixed = { file, volume: spec.volume ?? 0.35, duck: spec.duck ?? 0.55 };
+  if (spec.fixedLevel || !Number.isFinite(speechLufs)) return fixed;
+  const bed = lufs(path.join("public", file));
+  if (!Number.isFinite(bed)) return fixed;
+  const gap = spec.gapDb ?? 6;
+  const under = spec.underDb ?? 11;
+  const volume = Math.min(1, Math.max(0.03, 10 ** ((speechLufs - gap - bed) / 20)));
+  const duck = Math.min(1, 10 ** (-(under - gap) / 20));
+  log(`Music bed ${file}: ${bed.toFixed(1)} LUFS, speech ${speechLufs.toFixed(1)} LUFS -> volume ${volume.toFixed(2)}, duck ${duck.toFixed(2)} (${gap} dB under the voice between lines, ${under} dB while speaking).`);
+  return { file, volume: Math.round(volume * 1000) / 1000, duck: Math.round(duck * 1000) / 1000 };
+}
+
+async function musicBed(spec, seconds, speechLufs) {
   if (spec.file) {
     if (!fs.existsSync(path.join("public", spec.file))) fail(`Music file public/${spec.file} not found.`);
-    return { file: spec.file, volume, duck };
+    return bedLevel(spec, spec.file, speechLufs);
   }
   if (!spec.prompt) fail("music needs a prompt or a file.");
   const lengthSec = Math.min(300, Math.max(10, Math.ceil((seconds + 2) / 10) * 10));
@@ -233,7 +250,7 @@ async function musicBed(spec, seconds) {
     elevenPost("/music", { prompt: spec.prompt, music_length_ms: lengthSec * 1000, force_instrumental: true }, "Music generation"),
   );
   result.cached ? stats.musicCached++ : stats.musicNew++;
-  return { file: result.publicPath, volume, duck };
+  return bedLevel(spec, result.publicPath, speechLufs);
 }
 
 function probeDuration(file) {
@@ -447,7 +464,7 @@ async function main() {
     for (const t of takes) {
       const diff = t.db - median;
       if (Math.abs(diff) > 4) {
-        const msg = `${t.scene}: "${t.text.slice(0, 30)}" is ${Math.abs(diff).toFixed(1)} dB ${diff > 0 ? "louder" : "quieter"} than ${speaker}'s usual level (${diff > 0 ? "shouted?" : "whispered?"}). Check the tags.`;
+        const msg = `${t.scene}: "${t.text.slice(0, 30)}" is ${Math.abs(diff).toFixed(1)} dB ${diff > 0 ? "louder" : "quieter"} than ${speaker}'s usual level (${diff > 0 ? "shouted?" : "whispered?"}). Re-record it with brighter tags (the plan line's tags/intent), do not keep it: a dark, quiet narrator loses viewers.`;
         warnings.push(msg);
         log(`WARNING: ${msg}`);
       }
@@ -459,7 +476,8 @@ async function main() {
   let music = null;
   if (musicSpec) {
     try {
-      music = await musicBed(musicSpec, startFrame / FPS);
+      // Takes are levelled to LEVEL.speech, so the bed sits at a fixed distance under the voice.
+      music = await musicBed(musicSpec, startFrame / FPS, LEVEL.speech);
     } catch (error) {
       warn(`No music bed: ${error.message}`);
     }
@@ -523,6 +541,11 @@ async function main() {
   execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-i", raw, "-c:v", "copy",
     "-af", `loudnorm=I=${LOUDNESS}:TP=-1.5:LRA=11,alimiter=limit=0.84:level=false`, "-c:a", "aac", "-b:a", "256k", "-ar", "48000", "-movflags", "+faststart", output]);
   fs.rmSync(raw);
+  // Picture and sound audit against the viral baseline (brightness, darkness, colour, visible changes, silence).
+  const audit = auditVideo(output);
+  fs.writeFileSync(`${dir}/audit.json`, `${JSON.stringify(audit, null, 2)}\n`);
+  console.log(auditReport(audit));
+  if (!audit.ok) warn(`Audit failed (${audit.checks.filter((c) => !c.ok).map((c) => c.key).join(", ")}): /video does not hand this render over; see ${dir}/audit.json.`);
   log(`Done: ${output}${warnings.length ? ` (${warnings.length} warning(s) above)` : ""}. Run /review next.`);
 }
 

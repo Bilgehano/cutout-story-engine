@@ -44,6 +44,10 @@ Paths starting with `workflows/`, `references/`, `scripts/init.mjs` or `assets/`
 3. **Read the creator profile** `~/.cutout-story-engine/profile.json` if it exists: `rules` are this creator's standing preferences for every series (for example "thoughts never whispered"). They apply like `series.json` rules; series rules win on conflict.
 4. **Read the project's `AGENTS.md` once.** It is the non-negotiable constitution: setup gatekeeper, SVG-only art, show-don't-tell, the three speech modes and mandatory visual QA.
 
+## Gates and audit
+
+`session -- lock` refuses a plan that misses the measured baseline of viral story shorts (runtime, words per second, speech share, pace, sets, the first sentence, the vote card), and `produce` audits every render (brightness, darkness, colour, silence; `npm run audit`, also for set stills). These are not warnings: the agent fixes the plan or the art; only the creator waives a gate in `series.json` `waivers` or `maxRuntimeSec`. Table: playbook section 0.
+
 ## Automatic direction (`scripts/direct.mjs`)
 
 The engine applies these to every plan before lint and render, so plans stay short and the basics never depend on memory:
