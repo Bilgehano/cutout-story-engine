@@ -1,5 +1,26 @@
 # Changelog
 
+## 1.14.0
+
+Live trend research. The creator asked the engine to learn how the videos that work right now are made, instead of guessing from memory.
+
+- **`/research` workflow** (`workflows/research.md`, `commands/research.md`):
+  - Runs three vidIQ outlier searches on TikTok and Instagram, by concept, format and hook.
+  - Gets second-by-second breakdowns of the five closest videos.
+  - Writes the patterns seen at least twice into the format library and ends with three pitches.
+  - Quotes credits before spending them. Without vidIQ it uses the creator's own links and files.
+- **Format library** (`references/formats.md`), from the first run on 2026-12-19 (German animated du/you stories at 30-130x their creator's median):
+  - milestones second by second;
+  - 8 hook families, 6 escalation engines and 6 endings, each with real examples;
+  - devices: explain-the-world gags, triple lists, the mundane detail, a label on every step;
+  - the outliers' look and sound;
+  - a topic bank and a German season calendar.
+- **`/create`:**
+  - Picks a hook family, an escalation engine and an ending from the library and names them in `brief.md`.
+  - Pitches from the topic bank.
+  - Suggests `/research` when the library is stale or videos underperform.
+- **`/setup`:** mentions the optional vidIQ connector.
+
 ## 1.13.0
 
 Standalone by default. A pilot horror serial lost three episodes in a row although every one passed the gates. Episode 3 ran 70 s, opened on a phone screen and recapped an earlier vote. It reached about 150 views against the account's usual 1,500: 44% of viewers skipped in the first second, average watch time was 18 s, and it got no share, save or comment. The creator dropped the serial and moved to the format of their four viral references: a du/you comedy or embarrassment story that stands on its own, in a bright low-poly look.

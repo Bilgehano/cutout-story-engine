@@ -66,3 +66,7 @@ Only if the automated GitHub download fails because of network/firewall restrict
 2. Run `npm run typecheck`, `npm test` and `npx remotion compositions src/index.ts`. All must succeed; fix issues before continuing.
 3. Only after the live MCP lookup and engine checks succeed, write `.setup-complete` as `elevenlabs-mcp:verified <ISO timestamp>`.
 4. Confirm setup is complete. The next step is `/create`.
+
+## Optional - vidIQ for `/research`
+
+`/research` reads live TikTok and Instagram outliers through the vidIQ connector (search "vidIQ" in the connector directory and connect it; the free plan has 150 credits a month). Without it, `/research` works from links and files the creator supplies. Mention it once at the end of setup; never block setup on it.

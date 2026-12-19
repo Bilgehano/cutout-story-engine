@@ -1,6 +1,6 @@
 ---
 name: cutout-story-engine
-description: Make vertical (9:16) animated story shorts (standalone du/you stories by default, or serial episodes) as 2D SVG cut-out puppet animation in a cel or low-poly look, rendered with Remotion, voiced by ElevenLabs and lip-synced with Rhubarb. Use when someone wants to create, plan, script, render or review an animated short, episode or series for TikTok, Reels or Shorts with recurring characters, starting from a few sentences, a premise or a novel summary; to set up the cut-out animation engine in a folder; or when a project contains `.cutout-engine.json`. Five workflows - setup, create, video, review, results - from premise to finished MP4 and back from the platform numbers, with a writer's room pass (genre beats, suspense, subtext, twist protection), hooks, pacing, transitions and sound design built in.
+description: Make vertical (9:16) animated story shorts (standalone du/you stories by default, or serial episodes) as 2D SVG cut-out puppet animation in a cel or low-poly look, rendered with Remotion, voiced by ElevenLabs and lip-synced with Rhubarb. Use when someone wants to create, plan, script, render or review an animated short, episode or series for TikTok, Reels or Shorts with recurring characters, starting from a few sentences, a premise or a novel summary; to set up the cut-out animation engine in a folder; or when a project contains `.cutout-engine.json`. Six workflows - setup, research, create, video, review, results - from live trend research and premise to finished MP4 and back from the platform numbers, with a writer's room pass (genre beats, suspense, subtext, twist protection), hooks, pacing, transitions and sound design built in.
 license: MIT
 ---
 
@@ -10,11 +10,12 @@ Turns a premise (a few sentences are enough) into finished 1080x1920, 30 FPS epi
 
 ## Workflows
 
-`/setup`, `/create`, `/video`, `/review` and `/results` in these files mean the five workflows below, however your agent starts them (a slash command such as `/cutout-story-engine:setup`, or the user asking for "setup", "plan the next episode", "render it", "review it", "how did it do?"). Open only the workflow you are running.
+`/setup`, `/research`, `/create`, `/video`, `/review` and `/results` in these files mean the six workflows below, however your agent starts them (a slash command such as `/cutout-story-engine:setup`, or the user asking for "setup", "plan the next episode", "render it", "review it", "how did it do?"). Open only the workflow you are running.
 
 | User wants | Workflow |
 | --- | --- |
 | Start in a new folder, connect ElevenLabs, update the engine | `workflows/setup.md` |
+| What breaks out in the niche now, viral formats, trends, "what should the next video be about", before a new format or monthly | `workflows/research.md` |
 | A new series or episode, "how should the next episode go", story ideas, or changes to the current script | `workflows/create.md` |
 | "Make the video": build missing characters/sets and render the locked script | `workflows/video.md` |
 | A quality check of the rendered episode, then the share kit (captions, hashtags, cover) for posting | `workflows/review.md` |
@@ -80,7 +81,8 @@ Canvas: **1080x1920 (9:16), 30 FPS**, 100% React + SVG in Remotion. Look from `s
 
 | Workflow | Read |
 | --- | --- |
-| `/create` | `references/storytelling.md`, `references/screenwriting.md`, `references/sound.md` |
+| `/research` | `references/formats.md` |
+| `/create` | `references/formats.md`, `references/storytelling.md`, `references/screenwriting.md`, `references/sound.md` |
 | `/video` | `references/characters.md` or `references/environments.md`, only when that kind of asset is missing |
 | `/review` | `references/animation.md`, `references/storytelling.md` (section 8) |
 | Benchmark | `references/benchmark.md` |
