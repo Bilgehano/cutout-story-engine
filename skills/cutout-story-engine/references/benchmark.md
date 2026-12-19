@@ -74,17 +74,22 @@ The findings that hold become rules, so nobody has to repeat the analysis:
 - **About short stories in general:** the playbook (`storytelling.md`) and, when measurable, a lint in `session.mjs`, through a skill release.
 - **Keep the table** in `research/` as the series' baseline. The next benchmark compares against it.
 
+## Gates and audit
+
+The baseline below is enforced, not just compared: `session -- lock` gates the plan and `npm run audit` checks every render and set still (playbook section 0). Re-run the audit on new references when the baseline is updated, and recalibrate `AUDIT` in `scripts/audit.mjs` so the references pass and the flops fail.
+
 ## Baseline (viral German story shorts, 2026)
 
 | Measure | Range |
 | --- | --- |
 | Narration | one second-person narrator (du), young and energetic, never whispering |
 | Speech share | 85-95% |
-| Words per second | 2.3-3.2 |
+| Words per second | 2.3-3.5 (comedy up to 4.8) |
 | Captions | big, 1-3 words at a time, key word coloured |
 | Shot length | a visible change every 1.5-3 s |
-| Brightness | 79-115 |
-| Music | a pulsing bed that never stops; silence of 0.5 s at most, and only right before a scare |
+| Brightness | 79-130 (2026-12 references 111-130; opening 79-122) |
+| Music | a bed with drums and a beat that never stops, clearly audible under the voice; silence of 0.5 s at most, and only right before a scare |
+| Story | each video one complete incident a stranger understands, opening on an everyday "du" situation; a new place or character every 2-4 s; mini-twist pops ("NUR DASS…") and a meter in the corner |
 
 Also typical:
 

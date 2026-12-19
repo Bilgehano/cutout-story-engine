@@ -1,11 +1,13 @@
 {
   "title": "",
+  "format": "standalone",
   "logline": "",
   "genre": "",
   "audience": "",
   "language": "",
   "tone": "",
-  "narration": "protagonist",
+  "narration": "storyteller",
+  "look": "cel",
   "protagonist": {
     "id": "",
     "want": "",
@@ -13,27 +15,20 @@
     "look": ""
   },
   "rules": [
-    "Every episode stands alone for a stranger: the hook is the episode's strongest moment, the narrator says the premise within the first 5 seconds",
-    "No series intro unless the creator asks for one; open on the hook",
-    "The protagonist narrates in fast, continuous thought lines; dialogue only for 2-4 punches; at least two light, funny beats",
+    "Every video stands alone: one everyday situation told to the viewer as du/you, started, escalated and paid off inside the video; no episode numbers, recaps, earlier votes or 'part 2'",
+    "The first frame shows a person in the situation (a face or a body in action), bright and close; a phone or text screen comes after it",
+    "The storyteller narrates nonstop and deadpan; dialogue only for 2-4 punches; a joke or an absurd turn every 4-6 seconds",
+    "Escalate by consequence: every beat is caused by the one before and is bigger, more public or more absurd; end on a punchline twist",
     "Every sentence gets its own picture; never two talking heads in a row",
     "Never two characters talking at once; only the speaker's mouth moves",
     "Every scene change is visible and audible (whip for a place or angle, flash for a time jump)",
     "Sound effects start exactly with what they show",
-    "Right after the premise, show the previous episode's vote result as a result card with one line naming the choice (from episode 2)",
-    "The last picture shows the protagonist's current look head to toe with the title above, never covering him; the closing vote asks a new question",
-    "Keep established looks stable; change them only through planned outfits/conditions and show the change with a compare split"
+    "A self-explanatory meter (PEINLICH, CHAOS, PULS) climbs with the situation",
+    "End on an A/B question about this video's situation where both options cost something"
   ],
-  "arc": [
-    {
-      "episode": 1,
-      "beat": ""
-    }
-  ],
-  "premise": "",
   "hud": [],
   "music": null,
   "endCard": "",
-  "seasonGoal": "",
-  "fixes": []
+  "fixes": [],
+  "waivers": {}
 }

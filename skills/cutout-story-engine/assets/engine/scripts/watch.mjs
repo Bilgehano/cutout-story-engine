@@ -35,26 +35,32 @@ fs.rmSync(small, { force: true });
 if (data.length > 19.5e6) { console.error(`[watch] video too large for inline upload (${(data.length / 1e6).toFixed(1)} MB base64)`); process.exit(1); }
 
 let answer;
-for (const model of models) {
-  for (let attempt = 0; attempt < 2 && !answer; attempt++) {
-    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
-      method: "POST",
-      headers: { "content-type": "application/json", "x-goog-api-key": key },
-      body: JSON.stringify({
-        contents: [{ role: "user", parts: [{ inline_data: { mime_type: "video/mp4", data } }, { text: prompt }] }],
-        generationConfig: { temperature: 0.2 },
-      }),
-    });
-    const j = await res.json();
-    if (!res.ok) {
-      console.error(`[watch] ${model}: ${res.status} ${j.error?.message ?? ""}`.slice(0, 200));
-      if (res.status === 503) { await new Promise((r) => setTimeout(r, 8000)); continue; }
-      break;
-    }
-    const text = j.candidates?.[0]?.content?.parts?.map((p) => p.text ?? "").join("") ?? "";
-    if (text.trim()) answer = { model, text };
-  }
+// Busy servers (503), quota spikes (429) and header timeouts are common on the free tier: try every model,
+// then wait and go round again (15s, 45s, 90s) before giving up.
+const waits = [0, 15000, 45000, 90000];
+for (const wait of waits) {
   if (answer) break;
+  if (wait) { console.error(`[watch] all models busy; retrying in ${wait / 1000}s`); await new Promise((r) => setTimeout(r, wait)); }
+  for (const model of models) {
+    let res, j;
+    try {
+      res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+        method: "POST",
+        headers: { "content-type": "application/json", "x-goog-api-key": key },
+        body: JSON.stringify({
+          contents: [{ role: "user", parts: [{ inline_data: { mime_type: "video/mp4", data } }, { text: prompt }] }],
+          generationConfig: { temperature: 0.2 },
+        }),
+      });
+      j = await res.json();
+    } catch (error) {
+      console.error(`[watch] ${model}: ${error.cause?.code ?? error.message}`);
+      continue;
+    }
+    if (!res.ok) { console.error(`[watch] ${model}: ${res.status} ${j.error?.message ?? ""}`.slice(0, 200)); continue; }
+    const text = j.candidates?.[0]?.content?.parts?.map((p) => p.text ?? "").join("") ?? "";
+    if (text.trim()) { answer = { model, text }; break; }
+  }
 }
 if (!answer) { console.error("[watch] no Gemini model answered"); process.exit(1); }
 const out = `# ${path.basename(input)} (${answer.model})\n\n${answer.text}\n`;

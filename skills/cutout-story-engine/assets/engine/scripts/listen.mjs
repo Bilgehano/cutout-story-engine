@@ -49,19 +49,29 @@ function toMp3(src) {
 
 async function ask(audioPath, prompt) {
   const data = fs.readFileSync(audioPath).toString("base64");
-  for (const model of models) {
-    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
-      method: "POST",
-      headers: { "content-type": "application/json", "x-goog-api-key": key },
-      body: JSON.stringify({
-        contents: [{ role: "user", parts: [{ inline_data: { mime_type: "audio/mp3", data } }, { text: prompt }] }],
-        generationConfig: { temperature: 0.3 },
-      }),
-    });
-    const j = await res.json();
-    if (!res.ok) { console.error(`[listen] ${model}: ${res.status} ${j.error?.message ?? ""}`.slice(0, 300)); continue; }
-    const text = j.candidates?.[0]?.content?.parts?.map((p) => p.text ?? "").join("") ?? "";
-    if (text.trim()) return { model, text };
+  // Busy servers (503), quota spikes (429) and header timeouts are common on the free tier: retry with waits.
+  for (const wait of [0, 15000, 45000, 90000]) {
+    if (wait) { console.error(`[listen] all models busy; retrying in ${wait / 1000}s`); await new Promise((r) => setTimeout(r, wait)); }
+    for (const model of models) {
+      let res, j;
+      try {
+        res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+          method: "POST",
+          headers: { "content-type": "application/json", "x-goog-api-key": key },
+          body: JSON.stringify({
+            contents: [{ role: "user", parts: [{ inline_data: { mime_type: "audio/mp3", data } }, { text: prompt }] }],
+            generationConfig: { temperature: 0.3 },
+          }),
+        });
+        j = await res.json();
+      } catch (error) {
+        console.error(`[listen] ${model}: ${error.cause?.code ?? error.message}`);
+        continue;
+      }
+      if (!res.ok) { console.error(`[listen] ${model}: ${res.status} ${j.error?.message ?? ""}`.slice(0, 300)); continue; }
+      const text = j.candidates?.[0]?.content?.parts?.map((p) => p.text ?? "").join("") ?? "";
+      if (text.trim()) return { model, text };
+    }
   }
   throw new Error("no Gemini model answered");
 }

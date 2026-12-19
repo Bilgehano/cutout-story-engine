@@ -73,6 +73,9 @@ test("a sequel keeps its own plan, reuses built assets and renders only after bo
   for (const file of [".setup-complete", "bin/rhubarb"]) save(file, "fixture");
   save(".env", "ELEVENLABS_API_KEY=offline-test");
   const bible = { narratorVoiceId:example.narratorVoiceId, characters:[], environments:[], episodes:[] };
+  // These tests check asset locking, not pacing: the example plan is a short shape demo, so the creator waives the retention gates.
+  save("series.json", { waivers: Object.fromEntries(["runtime", "wordsPerSec", "speechShare", "pace", "sameSet", "sets", "voteCard", "hookStart", "hookYou", "hookLore"].map((k) => [k, "test fixture"])) });
+
   save("story-bible.json", bible);
   assert.throws(() => session("new"), /MCP verification/);
   save(".setup-complete", "elevenlabs-mcp:verified 2026-01-01T00:00:00Z");
@@ -140,6 +143,9 @@ test("approved artwork is locked, states are checked and reuse plans stay short"
   for (const file of [".setup-complete", "bin/rhubarb"]) save(file, "elevenlabs-mcp:verified fixture");
   save(".env", "ELEVENLABS_API_KEY=offline-test");
   save("story-bible.json", { planTier:"free", narratorVoiceId:example.narratorVoiceId, characters:[], environments:[], episodes:[] });
+  // These tests check asset locking, not pacing: the example plan is a short shape demo, so the creator waives the retention gates.
+  save("series.json", { waivers: Object.fromEntries(["runtime", "wordsPerSec", "speechShare", "pace", "sameSet", "sets", "voteCard", "hookStart", "hookYou", "hookLore"].map((k) => [k, "test fixture"])) });
+
   save(`${session("new").dir}/plan.json`, example);
   session("lock");
   assert.equal(bible().voiceModel, "eleven_v4");
@@ -277,11 +283,11 @@ test("silent gaps between lines close to a breath unless a sound fills them or t
   assert.ok(Math.abs(fitted.lines[2].atSec - fitted.lines[1].atSec - 2.5) < 0.04, "a held pause stays");
 });
 
-test("captions come in chunks of at most three words that keep each word's timing", async () => {
+test("captions come in chunks of at most two words that keep each word's timing", async () => {
   const { captionChunks } = await import("../scripts/performance.mjs");
   const chunks = captionChunks([{ text: "Ich hab im Lotto", start: 0, end: 1.6 }, { text: "gewonnen.", start: 1.7, end: 2.3 }, { text: "Aber", start: 2.5, end: 2.8 }]);
-  assert.deepEqual(chunks.map((c) => c.text), ["Ich hab im", "Lotto gewonnen.", "Aber"]);
-  assert.equal(chunks[1].words[1].start, 1.7);
+  assert.deepEqual(chunks.map((c) => c.text), ["Ich hab", "im Lotto", "gewonnen.", "Aber"]);
+  assert.equal(chunks[2].words[0].start, 1.7);
   assert.ok(chunks[0].words.every((w, i, a) => i === 0 || w.start >= a[i - 1].end - 1e-9));
 });
 
@@ -294,4 +300,29 @@ test("a hook told in voiced thoughts, continued by a close-up of the same set, r
   assert.ok(!warnings.some((w) => w.includes("spoken promise") || w.includes("reuse a later shot")), warnings.join("\n"));
   const silent = lint({ durationSec: 6, scenes: [{ ...hook, lines: [] }, scene("street", { environmentId: "Street" }), scene("back")] });
   assert.ok(silent.some((w) => w.includes("spoken promise")) && silent.some((w) => w.includes("reuse a later shot")));
+});
+
+test("the retention gates block slow, dark-door, recap-first plans and accept the creator's waivers", async () => {
+  const { gate } = await import("../scripts/session.mjs");
+  const home = process.cwd();
+  process.chdir(fs.mkdtempSync(path.join(os.tmpdir(), "gate-")));
+  const say = (text, atSec = 0, durationSec = 1.8) => ({ lineType: "narration", speakerId: "narrator", text, atSec, durationSec });
+  const scene = (id, environmentId, lines, events = []) => ({ id, environmentId, durationSec: 4, perspective: "present", lines, sfx: [], events });
+  try {
+    fs.writeFileSync("series.json", JSON.stringify({ narration: "storyteller" }));
+    const slow = { durationSec: 64, characters: [{ id: "Brueckner", name: "Herr Brückner" }], scenes: [
+      scene("hook", "Door", [say("Wer laut ist, ist dran.")]),
+      scene("vote", "Door", [say("Ihr habt gewählt.")], [{ type: "choice", atSec: 0, value: { winner: "right" } }]),
+      scene("more", "Door", [say("Brückner wartet.")]),
+      ...Array.from({ length: 13 }, (_, i) => scene(`s${i}`, i % 2 ? "Door" : "Hall", [say("Ja.")])),
+    ] };
+    const keys = gate(slow).map((e) => e.key);
+    for (const expected of ["runtime", "wordsPerSec", "speechShare", "pace", "sameSet", "sets", "voteCard", "hookYou"]) assert.ok(keys.includes(expected), `missing gate: ${expected}`);
+    const named = gate({ durationSec: 4, characters: [{ id: "Brueckner", name: "Herr Brückner" }], scenes: [scene("hook", "Door", [say("Du hörst Herr Brückner klopfen.")])] });
+    assert.ok(named.some((e) => e.key === "hookLore"));
+    fs.writeFileSync("series.json", JSON.stringify({ narration: "storyteller", waivers: { runtime: "creator wants 64s for monetisation" } }));
+    assert.ok(!gate(slow).some((e) => e.key === "runtime"), "a creator waiver lifts the gate");
+  } finally {
+    process.chdir(home);
+  }
 });

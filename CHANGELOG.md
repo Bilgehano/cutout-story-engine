@@ -1,5 +1,42 @@
 # Changelog
 
+## 1.13.0
+
+Standalone by default. A pilot horror serial lost three episodes in a row although every one passed the gates. Episode 3 ran 70 s, opened on a phone screen and recapped an earlier vote. It reached about 150 views against the account's usual 1,500: 44% of viewers skipped in the first second, average watch time was 18 s, and it got no share, save or comment. The creator dropped the serial and moved to the format of their four viral references: a du/you comedy or embarrassment story that stands on its own, in a bright low-poly look.
+
+- **`series.json` `format`:** `standalone` is the default and `serial` is opt-in. A project whose older series.json already has an arc stays serial. The series template now carries standalone rules, `narration: "storyteller"` and `look`.
+- **New lock gates:**
+  - `hookFace`: the first scene must show a character.
+  - `standalone`: a standalone video fails if its lines or cards mention an episode number, "last time", earlier votes or a next part, or if it shows a vote result card.
+- **Meter HUD:** a `hud` item with `meter: true` draws a vertical gauge on the left edge (PEINLICH, CHAOS, PULS). It fills from green to red with `bar` and pops on each change.
+- **`look: "lowpoly"`:** no outlines; forms are flat-shaded blocks and facets. `Box`, `Facets` and `shade` helpers are in `backgrounds/layer.tsx`, with drawing guides in `characters.md` and `environments.md`. AGENTS.md takes its line weight from `look`.
+- **Playbook:**
+  - Section 1 explains the formats.
+  - Section 13 is the comedy escalation chain: situation, cause, 4-8 consequences that grow more public, a turn, a deadpan punchline and an A/B question.
+  - Section 14 covers the looks.
+  - The vote payback is now marked serial-only.
+- **`/create`:**
+  - It picks the format and look.
+  - With "next video" it pitches three standalone situations.
+  - It routes comedy to the escalation chain.
+- **Music:** levelled 10 dB under the voice between lines and 16 dB under it while speaking (was 6/11). `gapDb`, `underDb` and `fixedLevel` are in the plan schema.
+- **Saturation:** `series.json` `saturation` (0.4-1.3) grades the picture's colour without touching captions or the HUD.
+- **Whip transitions:** they draw a blurred copy of the shot behind the slide, so no black frames show.
+- **Slam text:** it sizes to its longest word and stays centred inside the frame.
+
+## 1.12.0
+
+The baseline becomes a gate. A pilot's second episode passed every lint warning with a written justification, ran 68 s at 2.2 words per second on one dark door with an inaudible music bed and a vote recap first, and lost 65% of its viewers in the first second (171 views, 5.5% full watch). Every number that went wrong is now measured and blocks.
+
+- **Retention gates** (`gate()` in `session.mjs`): `session -- lock` fails on runtime over 60 s, under 2.6 words per second, speech under 85%, scenes averaging over 3.5 s, more than 2 scenes in a row in one set, fewer than 4 sets, a previous-vote result card before 15 s, and (storyteller mode) a first sentence that starts late, does not speak to "du/you" or names a character or `loreTerms` entry. Only the creator waives one, in `series.json` `waivers` or `maxRuntimeSec`. `session -- status` lists them.
+- **Render audit** (`npm run audit`, run by `produce` into `sessions/episode-N/audit.json`): mean brightness, opening brightness, longest dark run, dark share, saturation, silence, and visible changes (reported). Calibrated so four viral references pass and both pilot episodes fail. Set stills are audited too (brightness ≥ 100, night included).
+- **Music is levelled from loudness**: 6 dB under the voice between lines, 11 dB while speaking (`gapDb`, `underDb`; `fixedLevel` keeps volume/duck). The old fixed 0.2 x 0.4 sat about 20 dB under the narrator. The playbook requires drums and a beat.
+- **Serial with standalone incidents**: every episode opens on its own incident with the hook formula (second person, an everyday situation, one detail that is off, no names); the premise is half a sentence; the previous vote is one line after 15 s, never the opening. Contradicting rules (result card at 2-8 s, vote within 10 s) are gone from the playbook and the series template.
+- Playbook section 0 lists every gate and audit limit; new rules for a new place or face every few seconds, mini-twist pops every 5-8 s, narrator energy, and drawing night as lit blue. `create` may no longer justify a gate; `video` does not hand over a failing audit; `review` runs the audit and a Gemini stranger test (`scripts/prompts/stranger.txt`).
+- Captions show at most 2 words (16 characters) at a time.
+- `watch` and `listen` retry busy or timed-out Gemini models with waits (15, 45, 90 s).
+- A narrator take more than 4 dB under the usual level is re-recorded, not kept.
+
 ## 1.11.1
 
 First real insights read with `/results`.

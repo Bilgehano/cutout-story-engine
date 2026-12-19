@@ -64,6 +64,16 @@ const Mouth: React.FC<{ shape: MouthShape }> = ({ shape }) => {
 
 Adapt coordinates/proportions to each character's face; keep the shape semantics.
 
+## Low-poly look (`series.json` `look: "lowpoly"`)
+
+The look of the comedy references: blocky game-style figures without outlines.
+
+- **No strokes on forms.** Every body part is a solid built from flat planes: the front in the base colour, the top and the light side lighter (`shade(c, 0.25)`), the far side and the underside darker (`shade(c, -0.25)`). `Box` draws a block in 3/4 view and `Facets` turns any outline into a faceted solid (both in `backgrounds/layer.tsx`).
+- **Blocky proportions.** A square or slightly tapered head (about a quarter of the height), a box torso, cylinder or box limbs, mitten hands, flat shoes. Hair is a few angular chunks. Clothes are saturated (pink hoodie, blue jeans, black shirt with a print).
+- **Faces stay simple and big.** Dark oval or square eyes with one white highlight, thick angular brows, a mouth as a dark flat shape; the nine visemes and the mood brows still apply. Exaggeration comes from size: wide eyes, sweat drops, a huge open mouth.
+- **No ground outline either:** a soft dark ellipse at 20% opacity is the shadow.
+- The shared `Puppet` rig draws cel outlines; a low-poly character is its own component with the same props, breathing, blink and mouth switch as section 2.
+
 ## Outfits and conditions
 
 One component per character. Switch only the affected layers from `outfit` (clothes) and `conditions` (for example `acne`, `tired`, `stubble`); face, proportions and hair stay identical. Draw every state listed in the plan.

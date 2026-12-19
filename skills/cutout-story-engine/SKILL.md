@@ -1,6 +1,6 @@
 ---
 name: cutout-story-engine
-description: Make vertical (9:16) animated story-series episodes as 2D SVG cut-out puppet animation, rendered with Remotion, voiced by ElevenLabs and lip-synced with Rhubarb. Use when someone wants to create, plan, script, render or review an animated short, episode or series for TikTok, Reels or Shorts with recurring characters, starting from a few sentences, a premise or a novel summary; to set up the cut-out animation engine in a folder; or when a project contains `.cutout-engine.json`. Five workflows - setup, create, video, review, results - from premise to finished MP4 and back from the platform numbers, with a writer's room pass (genre beats, suspense, subtext, twist protection), hooks, pacing, transitions and sound design built in.
+description: Make vertical (9:16) animated story shorts (standalone du/you stories by default, or serial episodes) as 2D SVG cut-out puppet animation in a cel or low-poly look, rendered with Remotion, voiced by ElevenLabs and lip-synced with Rhubarb. Use when someone wants to create, plan, script, render or review an animated short, episode or series for TikTok, Reels or Shorts with recurring characters, starting from a few sentences, a premise or a novel summary; to set up the cut-out animation engine in a folder; or when a project contains `.cutout-engine.json`. Five workflows - setup, create, video, review, results - from premise to finished MP4 and back from the platform numbers, with a writer's room pass (genre beats, suspense, subtext, twist protection), hooks, pacing, transitions and sound design built in.
 license: MIT
 ---
 
@@ -23,7 +23,7 @@ Turns a premise (a few sentences are enough) into finished 1080x1920, 30 FPS epi
 
 Paths starting with `workflows/`, `references/`, `scripts/init.mjs` or `assets/` are inside this skill. Every other path (`src/`, `scripts/session.mjs`, `sessions/`, `series.json`, `story-bible.json`, `out/`) is inside the user's project, and commands run from the project folder.
 
-**One project folder is one series.** The user makes an empty folder for a new series and runs `/setup` in it; setup builds the whole skeleton there (engine code, `out/` and `sessions/` folders, `story-bible.json`, `series.template.json`, MCP config). It never creates or picks a folder itself. A folder holds exactly one `series.json`, one `story-bible.json` and that series' characters, sets, audio and renders.
+**One project folder is one format.** By default (`series.json` `format: "standalone"`) that is an account format: one look, narrator, meter and tone, and every video its own story for strangers. A `serial` with an arc, carried-over votes and a premise line is opt-in for creators with a following audience. The user makes an empty folder for a new format or series and runs `/setup` in it; setup builds the whole skeleton there (engine code, `out/` and `sessions/` folders, `story-bible.json`, `series.template.json`, MCP config). It never creates or picks a folder itself. A folder holds exactly one `series.json`, one `story-bible.json` and that series' characters, sets, audio and renders.
 
 **`out/` layout.** Nothing lies loose in `out/`:
 
@@ -44,6 +44,10 @@ Paths starting with `workflows/`, `references/`, `scripts/init.mjs` or `assets/`
 3. **Read the creator profile** `~/.cutout-story-engine/profile.json` if it exists: `rules` are this creator's standing preferences for every series (for example "thoughts never whispered"). They apply like `series.json` rules; series rules win on conflict.
 4. **Read the project's `AGENTS.md` once.** It is the non-negotiable constitution: setup gatekeeper, SVG-only art, show-don't-tell, the three speech modes and mandatory visual QA.
 
+## Gates and audit
+
+`session -- lock` refuses a plan that misses the measured baseline of viral story shorts (runtime, words per second, speech share, pace, sets, the first sentence, a character in the first scene, the vote card, and in standalone videos any reference to another video), and `produce` audits every render (brightness, darkness, colour, silence; `npm run audit`, also for set stills). These are not warnings: the agent fixes the plan or the art; only the creator waives a gate in `series.json` `waivers` or `maxRuntimeSec`. Table: playbook section 0.
+
 ## Automatic direction (`scripts/direct.mjs`)
 
 The engine applies these to every plan before lint and render, so plans stay short and the basics never depend on memory:
@@ -63,7 +67,7 @@ Picture effects: `shake`, `punchZoom`, `freeze` (with desaturation and glitch), 
 
 ## Shared contracts (`src/types.ts`)
 
-Canvas: **1080x1920 (9:16), 30 FPS**, 100% React + SVG in Remotion. Outline: `3px #1E1B18`, flat cel shading (one base tone + one shadow tone + optional highlight). No raster art, no external generative image/video APIs.
+Canvas: **1080x1920 (9:16), 30 FPS**, 100% React + SVG in Remotion. Look from `series.json` `look`: `cel` (default) is a `3px #1E1B18` outline with flat cel shading (one base tone + one shadow tone + optional highlight); `lowpoly` has no outlines and builds forms from flat-shaded planes (`Box`, `Facets`, `shade` in `backgrounds/layer.tsx`). No raster art, no external generative image/video APIs.
 
 - `CharacterProps`: `pose`, `mouthShape`, `isTalking`, `eyeLook {x,y}` (-1..1), `mood`, `prevMood`, `moodBlend` (0..1), `gestureIntensity`, `flip`, `colors`.
 - `BackgroundProps`: `timeOfDay`, `doorState` (0..1), `phoneVibrate`, `lightFlicker` (0..1), `children` (the character slot).

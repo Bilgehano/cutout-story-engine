@@ -275,6 +275,70 @@ export function lint(p) {
   return warnings;
 }
 
+/**
+ * Retention gates: the baseline measured on viral story shorts (references/benchmark.md). Unlike the lint
+ * warnings these block `lock`, because an agent that may "keep a warning on purpose" keeps exactly these
+ * (episode 2 of the pilot series shipped at 2.2 words per second, 68s and one dark door and lost 65% of
+ * viewers in the first second). Only the creator can waive one, in series.json `waivers`
+ * ({ "<key>": "reason" }). Returns [{ key, message }].
+ */
+export const GATES = { wordsPerSec: 2.6, speechShare: 0.85, maxRuntimeSec: 60, avgSceneSec: 3.5, sameSetRun: 2, minSets: 4, voteCardAfterSec: 15 };
+export function gate(p) {
+  const errors = [];
+  const fail = (key, message) => errors.push({ key, message });
+  const s = series() ?? {};
+  const intro = new Set((s.intro?.scenes ?? []).map((x) => x.id));
+  const story = p.scenes.filter((x) => !intro.has(x.id));
+  if (!story.length) return errors;
+  const storySec = story.reduce((n, x) => n + x.durationSec, 0) || 1;
+  const maxRuntime = s.maxRuntimeSec ?? GATES.maxRuntimeSec;
+  if (p.durationSec > maxRuntime) fail("runtime", `runtime ${p.durationSec}s is over ${maxRuntime}s; cut beats (a longer episode needs series.json maxRuntimeSec, set by the creator)`);
+  const lines = story.flatMap((x) => x.lines);
+  const words = lines.reduce((m, l) => m + l.text.split(/\s+/).filter(Boolean).length, 0);
+  if (words / storySec < GATES.wordsPerSec) fail("wordsPerSec", `${(words / storySec).toFixed(1)} words per second; viral story shorts run 2.8-3.5 (minimum ${GATES.wordsPerSec}): write more, shorter sentences or cut runtime`);
+  const spoken = lines.reduce((m, l) => m + l.durationSec, 0);
+  if (spoken / storySec < GATES.speechShare) fail("speechShare", `speech covers ${Math.round((spoken / storySec) * 100)}% of the episode; minimum ${GATES.speechShare * 100}% (references 92-100%)`);
+  const average = storySec / story.length;
+  if (average > GATES.avgSceneSec) fail("pace", `scenes average ${average.toFixed(1)}s; maximum ${GATES.avgSceneSec}s`);
+  // A cut inside the same set barely reads as change (scene detection saw 1.5 changes per 10s on seven door shots in a row).
+  let run = 1;
+  story.forEach((x, i) => {
+    run = i && story[i - 1].environmentId === x.environmentId ? run + 1 : 1;
+    if (run === GATES.sameSetRun + 1) fail("sameSet", `${x.id}: ${run} scenes in a row in ${x.environmentId}; change the place, the character or go to a close-up set after ${GATES.sameSetRun}`);
+  });
+  const sets = new Set(story.map((x) => x.environmentId)).size;
+  if (sets < GATES.minSets) fail("sets", `${sets} sets in the episode; use at least ${GATES.minSets} (a new place or character every few seconds)`);
+  // The previous vote is one line once this episode's own incident is set up, never the opening.
+  let t = 0;
+  for (const x of p.scenes) {
+    for (const e of x.events) if (e.type === "choice" && e.value?.winner && t + e.atSec < GATES.voteCardAfterSec) fail("voteCard", `${x.id}: vote result card at ${(t + e.atSec).toFixed(1)}s; open on this episode's own incident and mention the vote in one line after ${GATES.voteCardAfterSec}s`);
+    t += x.durationSec;
+  }
+  // The first frame shows a person. Episode 3 of a pilot series opened on a phone screen and 44% of viewers skipped in the first second.
+  if (!(story[0]?.characters ?? []).length) fail("hookFace", `${story[0].id}: the first scene shows no character; open on a face or a body in action (a phone, chat or text screen comes after it)`);
+  // Standalone videos (series.json format "standalone"; the default unless an older series.json has an arc) never lean on earlier videos.
+  if ((s.format ?? (s.arc?.some((a) => a.beat) ? "serial" : "standalone")) === "standalone") {
+    const said = [...lines.map((l) => l.text), ...p.scenes.flatMap((x) => x.events.filter((e) => ["endCard", "title", "stamp", "slam"].includes(e.type) && typeof e.value === "string").map((e) => e.value))];
+    const recap = said.find((t) => /\b(folge|episode|teil|part|bölüm)\s*\d|letzte[nr]? (folge|mal)|ihr habt (gewählt|entschieden)|last (episode|time)|you (voted|chose)|geçen bölüm|seçtiniz/i.test(t));
+    if (recap) fail("standalone", `"${recap}" refers to another video; a standalone video never mentions episodes, earlier votes or a next part`);
+    for (const x of p.scenes) for (const e of x.events) if (e.type === "choice" && e.value?.winner) fail("standalone", `${x.id}: a vote result card needs series.json format "serial"`);
+  }
+  // The first sentence is an everyday situation told to the viewer ("Du hast …"), never a series rule or a name a stranger does not know.
+  const first = [...(story[0]?.lines ?? [])].sort((a, b) => a.atSec - b.atSec)[0];
+  if (s.narration === "storyteller") {
+    if (!first || first.atSec > 0.3) fail("hookStart", "the narrator's first sentence must start within 0.3s");
+    else {
+      const text = first.text.toLowerCase();
+      if (!/\b(du|dein\w*|dich|dir|you|your|tu|ton|ta|tes|sen|senin)\b/.test(text)) fail("hookYou", `first sentence "${first.text}" does not speak to the viewer; open with an everyday situation in the second person ("Du hast …")`);
+      const names = [...(p.characters ?? []).flatMap((c) => [c.id, c.name]), ...(s.loreTerms ?? [])].filter((n) => n && n.length > 2);
+      const lore = names.find((n) => text.includes(n.toLowerCase()));
+      if (lore) fail("hookLore", `first sentence names "${lore}"; a stranger does not know it yet: introduce names and series terms after the everyday situation`);
+    }
+  }
+  const waived = s.waivers ?? {};
+  return errors.filter((e) => !waived[e.key]);
+}
+
 /** Registers finished assets in the story bible and fingerprints their artwork. */
 function approve(plan, bible, kind) {
   const [collection, folder] = kinds[kind];
@@ -358,6 +422,8 @@ export function session(command, arg) {
   const scan = () => Object.fromEntries(Object.keys(kinds).map((kind) => [kind, inventory(plan, bible, kind)]));
   let missing = scan();
   if (command === "lock") {
+    const errors = gate(plan);
+    planned(!errors.length, `Retention gates failed (references/benchmark.md):\n- ${errors.map((e) => `[${e.key}] ${e.message}`).join("\n- ")}\nFix the plan; only the creator can waive a gate in series.json waivers.`);
     // Pin the voice model once so later episodes cannot silently change how the cast sounds.
     bible.voiceModel ??= plan.modelId;
     bible.narratorVoiceSettings ??= { ...DEFAULT_VOICE };
@@ -375,7 +441,7 @@ export function session(command, arg) {
       check(marked(kind) || settled(kind), `Resume /video: ${kind} QA is incomplete for this plan.`);
     }
   } else check(command === "status", `Unknown session command: ${command}`);
-  return { dir, plan, bible, missing, ...(["lock", "status"].includes(command) ? { warnings: lint(plan) } : {}) };
+  return { dir, plan, bible, missing, ...(command === "status" ? { gates: gate(plan) } : {}), ...(["lock", "status"].includes(command) ? { warnings: lint(plan) } : {}) };
 }
 
 if (path.resolve(process.argv[1] ?? "") === fileURLToPath(import.meta.url)) {
