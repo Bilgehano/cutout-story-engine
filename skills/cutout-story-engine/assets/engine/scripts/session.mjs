@@ -314,6 +314,15 @@ export function gate(p) {
     for (const e of x.events) if (e.type === "choice" && e.value?.winner && t + e.atSec < GATES.voteCardAfterSec) fail("voteCard", `${x.id}: vote result card at ${(t + e.atSec).toFixed(1)}s; open on this episode's own incident and mention the vote in one line after ${GATES.voteCardAfterSec}s`);
     t += x.durationSec;
   }
+  // The first frame shows a person. Episode 3 of a pilot series opened on a phone screen and 44% of viewers skipped in the first second.
+  if (!(story[0]?.characters ?? []).length) fail("hookFace", `${story[0].id}: the first scene shows no character; open on a face or a body in action (a phone, chat or text screen comes after it)`);
+  // Standalone videos (series.json format "standalone"; the default unless an older series.json has an arc) never lean on earlier videos.
+  if ((s.format ?? (s.arc?.some((a) => a.beat) ? "serial" : "standalone")) === "standalone") {
+    const said = [...lines.map((l) => l.text), ...p.scenes.flatMap((x) => x.events.filter((e) => ["endCard", "title", "stamp", "slam"].includes(e.type) && typeof e.value === "string").map((e) => e.value))];
+    const recap = said.find((t) => /\b(folge|episode|teil|part|bölüm)\s*\d|letzte[nr]? (folge|mal)|ihr habt (gewählt|entschieden)|last (episode|time)|you (voted|chose)|geçen bölüm|seçtiniz/i.test(t));
+    if (recap) fail("standalone", `"${recap}" refers to another video; a standalone video never mentions episodes, earlier votes or a next part`);
+    for (const x of p.scenes) for (const e of x.events) if (e.type === "choice" && e.value?.winner) fail("standalone", `${x.id}: a vote result card needs series.json format "serial"`);
+  }
   // The first sentence is an everyday situation told to the viewer ("Du hast …"), never a series rule or a name a stranger does not know.
   const first = [...(story[0]?.lines ?? [])].sort((a, b) => a.atSec - b.atSec)[0];
   if (s.narration === "storyteller") {

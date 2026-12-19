@@ -230,8 +230,8 @@ function bedLevel(spec, file, speechLufs) {
   if (spec.fixedLevel || !Number.isFinite(speechLufs)) return fixed;
   const bed = lufs(path.join("public", file));
   if (!Number.isFinite(bed)) return fixed;
-  const gap = spec.gapDb ?? 6;
-  const under = spec.underDb ?? 11;
+  const gap = spec.gapDb ?? 10;
+  const under = spec.underDb ?? 16;
   const volume = Math.min(1, Math.max(0.03, 10 ** ((speechLufs - gap - bed) / 20)));
   const duck = Math.min(1, 10 ** (-(under - gap) / 20));
   log(`Music bed ${file}: ${bed.toFixed(1)} LUFS, speech ${speechLufs.toFixed(1)} LUFS -> volume ${volume.toFixed(2)}, duck ${duck.toFixed(2)} (${gap} dB under the voice between lines, ${under} dB while speaking).`);
@@ -490,6 +490,7 @@ async function main() {
     languageCode: draft.languageCode,
     ...(music ? { music } : {}),
     ...(draft.hud?.length ? { hud: draft.hud } : {}),
+    ...(typeof SERIES.saturation === "number" ? { saturation: Math.min(1.3, Math.max(0.4, SERIES.saturation)) } : {}),
     fps: FPS,
     width: WIDTH,
     height: HEIGHT,

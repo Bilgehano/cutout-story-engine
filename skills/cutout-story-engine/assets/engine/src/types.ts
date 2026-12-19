@@ -172,8 +172,8 @@ export type EpisodeScene = {
   events: EpisodeEvent[];
 };
 
-/** One entry of the progress panel (days left, glow-up, money); `bar` 0..1 draws a progress bar. */
-export type HudItem = { key: string; label: string; value: string; bar?: number; color?: string; hidden?: boolean };
+/** One entry of the progress panel (days left, glow-up, money); `bar` 0..1 draws a progress bar. `meter: true` draws the item as a vertical gauge on the left edge (an embarrassment or danger meter) instead of a top panel, filled with `bar` from green to red. */
+export type HudItem = { key: string; label: string; value: string; bar?: number; color?: string; hidden?: boolean; meter?: boolean };
 
 /** Background music under the whole episode: `volume` between lines, `volume * duck` under speech. */
 export type EpisodeMusic = { file: string; volume: number; duck: number };
@@ -183,6 +183,8 @@ export type EpisodeData = {
   languageCode: string;
   music?: EpisodeMusic;
   hud?: HudItem[];
+  /** Colour grade of the picture (not captions or HUD): 1 = as drawn, below 1 calmer colours (series.json saturation). */
+  saturation?: number;
   fps: number;
   width: number;
   height: number;

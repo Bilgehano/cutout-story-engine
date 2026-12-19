@@ -13,6 +13,10 @@ A background component receives `BackgroundProps` and renders, inside one `Absol
 
 Time-of-day palettes: `day` bright and neutral, `sunset` warm orange wash + long shadows, `night` a **lit** blue scene (mid blues and violets, not near-black) with a warm or coloured key light. Every set, night included, must reach a mean brightness of 100 and saturation of 12 in its check still (`npm run audit -- out/environments/<Id>.png`); viral references average 111-130. Dark brown doors, black hallways and grey walls read as "nothing to see" on a phone: use saturated wall colours, light floors and a strong key light. A blackout is a few seconds of a dark accent, drawn as deep blue with the character's face still lit. Props animate from frame/props only (e.g. phone shake = `Math.sin(frame * 2.4) * 4` while `phoneVibrate`). Wrap each layer in an SVG `<svg viewBox="0 0 1080 1920">` positioned absolutely so z-order is explicit: `back`, `mid`, `children`, `foreground`.
 
+## Low-poly sets (`look: "lowpoly"`)
+
+Bright daylight rooms built from flat-shaded blocks without outlines: walls in light pastel or mint, light wooden or tiled floors, furniture as `Box` blocks (desks, beds, a fridge), windows as bright rectangles, a soft shadow under every object. Keep the background calmer and less saturated than the characters so they pop, and leave the floor plane visible: the references shoot from low angles (feet walking down an aisle) and from above (a body on a bed), so plan cues for those framings.
+
 ## Lessons
 
 - **State that changes stays changed.** A set whose prop changes on a cue (a clock flips, a door breaks, a cup spills) also offers a cue for the changed state from the first frame (`after`), so later scenes of the same set show it without replaying the change. Document both in the component comment and the design.

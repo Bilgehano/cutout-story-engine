@@ -188,7 +188,8 @@ export const EndCard: React.FC<{ scene: EpisodeScene }> = ({ scene }) => {
  * its bar slides to the new value. Rendered once for the whole episode, so values carry across scenes.
  * A change with `countdown` (seconds) starts a ticking clock (m:ss) that runs down in real time, or reaches
  * 0:00 exactly when the scene named in `zeroAt` begins; the last 10 seconds turn red and pulse.
- * An item with `hidden: true` stays off screen until its first change.
+ * An item with `hidden: true` stays off screen until its first change. An item with `meter: true` is a vertical gauge
+ * on the left edge instead (a thermometer that fills from green to red with `bar`, its label underneath).
  */
 export const Hud: React.FC<{ items?: HudItem[]; scenes: EpisodeScene[] }> = ({ items, scenes }) => {
   const frame = useCurrentFrame();
@@ -197,9 +198,42 @@ export const Hud: React.FC<{ items?: HudItem[]; scenes: EpisodeScene[] }> = ({ i
   const startOf = (id?: string) => scenes.find((s) => s.id === id)?.startFrame;
   const changes = scenes.flatMap((s) => s.events.filter((e) => e.type === "hud").map((e) => ({ at: s.startFrame + e.frame, ...(e.value as unknown as { key: string; value: string; bar?: number; countdown?: number; zeroAt?: string }) })))
     .sort((a, b) => a.at - b.at);
+  const state = (item: HudItem) => {
+    let value = item.value;
+    let bar = item.bar;
+    let prevBar = item.bar;
+    let since = -Infinity;
+    for (const c of changes) {
+      if (c.key !== item.key || c.at > frame) continue;
+      prevBar = bar;
+      value = c.value;
+      bar = c.bar ?? bar;
+      since = c.at;
+    }
+    return { value, bar, prevBar, since };
+  };
+  const meters = items.filter((i) => i.meter);
   return (
+    <>
+    {meters.map((item, n) => {
+      const { bar, prevBar, since } = state(item);
+      if (item.hidden && since === -Infinity) return null;
+      const pop = since === -Infinity ? 1 : spring({ frame: frame - since, fps, config: { damping: 9, stiffness: 160 } });
+      const level = Math.max(0, Math.min(1, interpolate(pop, [0, 1], [prevBar ?? bar ?? 0, bar ?? 0], clamp)));
+      const hot = level > 0.66 ? "#FF3B3B" : level > 0.33 ? "#FFB020" : "#3DD164";
+      const kick = 1 + 0.12 * Math.max(0, 1 - (frame - since) / 8);
+      const H = 560;
+      return (
+        <div key={item.key} style={{ position: "absolute", left: 46 + n * 96, top: 560, width: 70, display: "flex", flexDirection: "column", alignItems: "center", gap: 10, transform: `scale(${kick.toFixed(3)})`, transformOrigin: "50% 100%" }}>
+          <div style={{ position: "relative", width: 44, height: H, borderRadius: 22, background: "rgba(255,255,255,0.92)", border: "4px solid #1E1B18", boxShadow: "0 6px 18px rgba(0,0,0,0.25)", overflow: "hidden" }}>
+            <div style={{ position: "absolute", left: 6, right: 6, bottom: 6, height: `calc(${(100 * level).toFixed(1)}% - 12px)`, minHeight: 20, borderRadius: 16, background: `linear-gradient(0deg, #3DD164, ${hot})` }} />
+          </div>
+          <span style={{ font: `900 22px/1 ${font}`, color: "#fff", letterSpacing: 1, textTransform: "uppercase", WebkitTextStroke: "6px #1E1B18", paintOrder: "stroke fill" }}>{item.label}</span>
+        </div>
+      );
+    })}
     <div style={{ position: "absolute", top: 230, left: 130, right: 230, display: "flex", justifyContent: "center", gap: 14 }}>
-      {items.map((item) => {
+      {items.filter((i) => !i.meter).map((item) => {
         let value = item.value;
         let bar = item.bar;
         let prevBar = item.bar;
@@ -247,5 +281,6 @@ export const Hud: React.FC<{ items?: HudItem[]; scenes: EpisodeScene[] }> = ({ i
         );
       })}
     </div>
+    </>
   );
 };

@@ -179,11 +179,13 @@ export const Slam: React.FC<{ scene: EpisodeScene }> = ({ scene }) => {
   const age = frame - e.frame;
   const scale = interpolate(age, [0, 5, 8], [3, 0.94, 1], { ...clamp, easing: Easing.out(Easing.quad) });
   const text = String(e.value);
-  const size = Math.min(420, Math.floor(1700 / Math.max(2, text.length)));
+  // Fit the longest word inside the 960px safe width (heavy caps run about 0.78em wide); longer texts wrap, centred.
+  const longest = Math.max(2, ...text.split(/\s+/).map((w) => w.length));
+  const size = Math.min(420, Math.floor(1700 / Math.max(2, text.length)), Math.floor(960 / (longest * 0.78)));
   return (
     <AbsoluteFill style={{ justifyContent: "center", alignItems: "center" }}>
       {age === 5 ? <AbsoluteFill style={{ background: "#fff" }} /> : null}
-      <div style={{ font: `900 ${size}px/1 ${font}`, color: RED, transform: `scale(${scale})`, textShadow: "-8px -8px 0 #fff, 8px -8px 0 #fff, -8px 8px 0 #fff, 8px 8px 0 #fff, 0 20px 50px rgba(0,0,0,0.6)" }}>{text}</div>
+      <div style={{ font: `900 ${size}px/1 ${font}`, color: RED, textAlign: "center", maxWidth: 960, transform: `scale(${scale})`, textShadow: "-8px -8px 0 #fff, 8px -8px 0 #fff, -8px 8px 0 #fff, 8px 8px 0 #fff, 0 20px 50px rgba(0,0,0,0.6)" }}>{text}</div>
     </AbsoluteFill>
   );
 };

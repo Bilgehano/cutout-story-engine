@@ -13,13 +13,22 @@ Two machines check every episode against the baseline of viral story shorts (`re
 | same set in a row | ≤ 2 scenes | silence | none over 0.5 s |
 | sets per episode | ≥ 4 | set still (`/video`) | brightness ≥ 100, night sets included |
 | previous vote card | not before 15 s | visible changes | reported (≥ 2.5 per 10 s) |
-| first sentence (storyteller) | starts ≤ 0.3 s, speaks to "du/you", names no character or series term | music | levelled 6 dB under the voice, 11 dB while speaking |
+| first sentence (storyteller) | starts ≤ 0.3 s, speaks to "du/you", names no character or series term | music | levelled 10 dB under the voice, 16 dB while speaking |
+| first scene (`hookFace`) | shows at least one character | | |
+| standalone (`standalone`) | no episode numbers, recaps, earlier votes or "part 2" in lines and cards; no vote result card | | |
 
 `/create` applies every rule here by default, without being asked. The creator gives a premise, a few sentences or a novel summary; everything below is the agent's job. These rules come from finished episodes: each one replaced a round of creator corrections. Break a rule only for a concrete reason written in `brief.md`.
 
-## 1. The series layer (`series.json`, once per series)
+## 1. Format: standalone (default) or serial
 
-A short premise is not an episode. Before the first episode, turn it into `series.json` in the project root:
+`series.json` `format` decides what one project folder makes:
+
+- **`standalone` (default): one account format, every video its own story.** A recurring look, narrator, meter and tone, but no arc, no premise line, no carried-over votes, no "Folge N". Each video is a new everyday situation told to the viewer as du/you that starts, escalates and pays off inside 30-60 s. This is the shape of the viral references (`references/benchmark.md`) and the one that grows an account from strangers. `series.json` holds only `format`, `genre`, `audience`, `language`, `tone`, `narration`, `look`, `rules`, `hud`, `music` and `endCard`; `protagonist` is optional (the viewer is the protagonist).
+- **`serial`: an arc across episodes**, only when the creator asks for it and already has an audience that follows. Everything below in this section applies only to serials.
+
+Why standalone is the default: a pilot horror serial lost three episodes in a row although every episode passed the gates. Episode 3 (70 s, an earlier vote as a result card, lore from two episodes) reached about 150 views against the account's usual 1,500, with 44% of viewers skipping in the first second, 18 s average watch time and no share, save or comment. Strangers cannot follow a serial; polishing the script did not change that.
+
+A short premise is not an episode. Before the first episode of a **serial**, turn it into `series.json` in the project root:
 
 ```json
 {
@@ -63,7 +72,7 @@ A short premise is not an episode. Before the first episode, turn it into `serie
 | Payoff | last 8s | The emotional release, then a new open question |
 | Call to action | last 2-3s | `endCard`, or the A/B `choice` card |
 
-- **Premise in every episode, as half a sentence.** Weave `series.json` `premise` into the setup ("in diesem Haus wird jeder Wunsch wahr") within 8 seconds. Never assume the viewer saw an earlier episode.
+- **Premise in every serial episode, as half a sentence** (standalone videos have none). Weave `series.json` `premise` into the setup ("in diesem Haus wird jeder Wunsch wahr") within 8 seconds. Never assume the viewer saw an earlier episode.
 - **The hook formula.** First sentence = second person + an everyday situation + one concrete detail that is off: "Du hast deine Periode und deine Binde knistert bei jedem Schritt?", "Du hast deiner Nachbarin einmal ein Like gegeben. Jetzt läuft das ganze Haus hinter ihr her." Never a series rule ("Wer laut ist, ist dran"), a character name or a recap. The lock gate checks the second person and the names.
 - **Start at the end.** If the episode has a win, a slap, a reveal or a transformation, open on it and then show how we got there. Never open on someone waking up, walking in, a recap of an earlier episode, or a wide dark room with a small figure. The first frame decides whether a stranger stays: 96% of the views come from people who have never seen the series.
 - **Every episode stands alone, also in a serial.** Assume nobody saw the earlier episodes. A serial keeps its cast, world and open threads, but every episode has **its own incident** (a new person, a new problem, a new wish or monster) that starts, escalates and turns inside the episode. The previous cliffhanger is resolved in one line once the new incident is running, never as the opening; anything old that returns gets half a sentence of explanation. The post caption leads with the hook, never with "Folge 3" or the previous vote. A Gemini "stranger test" (`scripts/prompts/stranger.txt`) in `/review` checks it at 5, 15 and 30 s.
@@ -109,7 +118,7 @@ Measured against short animated series that work (2026): they have about 3-4s of
 
 ## 6. Sound design: a bed, a sound on every cut, then the exact ones
 
-- **Music bed under everything, with a beat.** `series.json` `music` (or the plan's) is generated once with ElevenLabs Music (instrumental, cached) or taken from `public/`. It must have drums and a clear beat (100-130 bpm): a game or lo-fi hip-hop beat for comedy, a driving trap or synth beat with drums for threat. A drone or pad without drums is not a bed: viewers hear "no music" (the pilot's pulse drone). `produce` levels it from loudness, 6 dB under the voice between lines and 11 dB under it while anyone speaks, so it is always heard. Mute it only for a silence that is the beat (`music: false` on that scene).
+- **Music bed under everything, with a beat.** `series.json` `music` (or the plan's) is generated once with ElevenLabs Music (instrumental, cached) or taken from `public/`. It must have drums and a clear beat (100-130 bpm): a game or lo-fi hip-hop beat for comedy, a driving trap or synth beat with drums for threat. A drone or pad without drums is not a bed: viewers hear "no music" (the pilot's pulse drone). `produce` levels it from loudness, 10 dB under the voice between lines and 16 dB under it while anyone speaks (`series.json` `music.gapDb`/`underDb` change it; a dark or busy bed needs 12/18), so it is always heard. Mute it only for a silence that is the beat (`music: false` on that scene).
 - **Every cut and every pop has a sound.** `direct` adds them automatically: whoosh on a whip or glitch, shimmer on a flash, a soft swoosh on a cut, pop on titles, stamps and counters, impact on `slam` and `punchZoom`, a ding on a `hud` change, a reveal on `choice` and `compare`, a rewind on `timeCard`. A planned sound at the same moment replaces it; `sfx: false` on an event or `autoSfx: false` on the plan switches it off.
 - **Hooks open on sound.** The first frame has the narrator, a hit or the bed; never silence.
 - **Exact sounds for actions we see** (knock, thud, notification, footsteps, a bite into an apple), starting with their picture. A voice through a door is a `dialogue` line from an off-screen speaker after a `knock`.
@@ -141,9 +150,10 @@ Measured against short animated series that work (2026): they have about 3-4s of
 
 ## 9. Retention engine: progress, choice, payoff
 
+- **Meter (`hud` item with `meter: true`).** A vertical gauge on the left edge that fills from green to red with `bar` (PEINLICH, CHAOS, PULS): the standalone default, readable without a word. Start it low and move it with a `hud` event on every escalation step.
 - **Progress panel (`hud`).** The series defines 2-3 numbers the viewer follows from episode to episode in `series.json` `hud` (for example `{ "key": "days", "label": "Noch", "value": "360 Tage" }`, `{ "key": "glow", "label": "Glow-up", "value": "3%", "bar": 0.03 }`, `{ "key": "cash", "label": "Kasse", "value": "0 €" }`). Every plan copies it into `plan.hud` with this episode's starting values, and a `hud` event `{ key, value, bar? }` changes a value on screen when the story earns it (the win pops and the bar slides). Every episode moves at least one number. A ticking clock is a `hud` event with `countdown` (whole seconds) and optionally `zeroAt` (a later scene id, where it reaches 0:00): it runs down on screen and turns red for the last 10 seconds. An item with `hidden: true` appears with its first change. Viewers read a pulse, a timer or a live clock at once; prefer such self-explanatory numbers over abstract counts.
 - **Show the transformation early.** Glow-up and revenge stories open on the payoff when they have one (Tag 1 → Tag 29 in two seconds, the old face next to the new one), then tell how.
-- **The audience decides.** End on an A/B `choice` card with "Schreib A oder B in die Kommentare", about this episode's own incident, so a stranger can vote. The next episode pays the vote back in one line once its own incident is running (after 15 s, lock gate), or shows the consequence as part of the new incident; never as its opening.
+- **The audience decides.** End on an A/B `choice` card with "Schreib A oder B in die Kommentare", about this episode's own incident, so a stranger can vote. In a standalone video the question is the comment debate and is never paid back. In a serial the next episode pays the vote back in one line once its own incident is running (after 15 s, lock gate), or shows the consequence as part of the new incident; never as its opening.
 - **Bright by default.** Day scenes, saturated colours and big expressions; dark or black-and-white shots are short accents (a memory, a threat), never the first frame. The audit fails a render darker than 95 on average, darker than 75 in its first 2 s, or dark for more than 10 s in a row or 35% of the runtime.
 
 ## 10. Depth: three layers in every episode
@@ -163,7 +173,7 @@ A glow-up or revenge episode that only carries out the last vote ("he ignored hi
 - **Real people.** The antagonist has a reason (pressure at home, jealousy), the family has its own problem, a new character carries a mystery. One line of each per episode, never a subplot that needs earlier episodes.
 - **A twist before the choice.** The last five seconds turn something we thought we knew, then the A/B card asks about it. Options are concrete, funny and equally tempting.
 
-## 11. Lessons from a finished series (apply by default)
+## 11. Lessons from a finished glow-up serial (votes and arcs apply to `serial` only)
 
 - **No series intro by default.** An intro costs 4-6 seconds of the first minute with nothing new. Open on the hook, say the premise in 5s, and add an intro only when the creator asks.
 - **The vote is paid back, but not first.** From episode 2, the episode opens on its own incident; the previous vote returns as one line (and, if wanted, a result card) after 15 s. (Earlier versions put the card at 2-8 s; strangers did not understand it and swiped.)
@@ -174,7 +184,7 @@ A glow-up or revenge episode that only carries out the last vote ("he ignored hi
 - **Finale shape.** Jump forward in time, show the payoff (the transformation next to the starting point), close the promise made in episode 1 and announce the next series in one line.
 - **Reality check on growth.** Retention beats polish: check the first 3 seconds and the share of viewers who stay past 5s (platform insights) before changing anything else.
 
-## 12. Lessons from a horror series (apply by default)
+## 12. Lessons from a horror serial (apply to horror)
 
 - **No rule cards.** "Regel 1/2/3" title cards read as a quiz, not a story. State a fact once as a plain narrator observation and let a `hud` timer carry it.
 - **The narrator reacts like a person.** Everyday attitude first (annoyed, sarcastic), then noticing, then fear; never a line that states the twist ("he is no longer human"). See `screenwriting.md` sections 4-6.
@@ -189,3 +199,28 @@ A glow-up or revenge episode that only carries out the last vote ("he ignored hi
 - **Exaggerated faces.** Sweat drops, huge eyes, shaking: a face must read on a phone at arm's length.
 - **The bed never stops.** A full drop-out of music and ambience sounds like a broken phone; at most 0.5s of near-silence, right before a scare.
 - **Merge repeated pleas.** Three dialogue lines with the same tactic slow the middle; keep one per tactic (`screenwriting.md` section 3).
+
+## 13. Comedy and embarrassment: the escalation chain (standalone default)
+
+Measured on the creator's four reference shorts (2026-12: a crinkling pad in a silent classroom, a collapse on the bed that ends in hospital, thumbs that grow abs from scrolling, a dating explainer): 34-64 s, 92-100% speech at 2.8-4.8 words per second, a cut every 1.1-2 s, bright daylight, a bouncy beat, and no silence.
+
+| Step | Time | Job |
+| --- | --- | --- |
+| Situation | 0-3 s | "Du hast …" + the embarrassing or absurd detail, on a body in action (feet walking, a face, a thumb) |
+| Cause | 3-8 s | one line of why it is like this (late this morning, folded it wrong) |
+| Chain | 8-45 s | 4-8 consequences, each caused by the one before and bigger, louder or more public (the room goes silent, a classmate notices, the teacher asks, grandma calls the ambulance, the neighbours film) |
+| Turn | 45-55 s | the last way out fails or backfires (no pads left, only a tampon you never used) |
+| Punchline | last 3-8 s | a deadpan twist or a lie everybody sees through ("Hausaufgaben"), then the A/B question where both options cost something |
+
+- **Deadpan narrator.** The storyteller states absurd facts like the weather; the joke is the picture and the number ("Vier Minuten. Für zwei Meter."). Never explain a joke, never laugh at it.
+- **Numbers and meters make it funny.** A `meter` hud item (PEINLICH, CHAOS, DURST) climbs with every step and pops at the turn; checkmark stamps ("SUPER ✓", "PERFEKT ✓") are sarcastic; time stamps exaggerate ("9 Stunden später").
+- **Literal pictures.** Every sentence is drawn literally and big: the crinkle as a `*KNISTER*` stamp at the foot, thumbs with abs, five doctors around one bed.
+- **Public audience.** The escalation peaks when strangers watch: classmates turn, neighbours film, the whole room stares. Draw the watchers.
+- **A recurring look, not a recurring plot.** The same narrator voice, meter, font and art style make videos recognisable; the cast changes with the situation.
+
+## 14. Look: `cel` or `lowpoly`
+
+`series.json` `look` sets the art direction for every new character and set.
+
+- `cel` (default): `3px #1E1B18` outlines, flat cel shading, the shared `Puppet` rig.
+- `lowpoly`: the look of the comedy references. No outlines; every form is a block or faceted solid with a lit top, a base front and a shaded side (`Box`, `Facets` and `shade` in `backgrounds/layer.tsx`); bright daylight, light floors, saturated clothes, plain backgrounds behind the character. Characters are blocky (square head, box torso, cylinder limbs), with big simple eyes and brows that carry the acting. Details: `references/characters.md` and `references/environments.md`.

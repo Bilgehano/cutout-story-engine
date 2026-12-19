@@ -149,7 +149,7 @@ const mouthAt = (
   return { mouthShape: cue?.value ?? "X", isTalking: true };
 };
 
-const SceneView: React.FC<{ scene: EpisodeScene; languageCode?: string }> = ({ scene, languageCode }) => {
+const SceneView: React.FC<{ scene: EpisodeScene; languageCode?: string; saturation?: number }> = ({ scene, languageCode, saturation }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const Background = backgroundRegistry[scene.environmentId];
@@ -351,9 +351,12 @@ const SceneView: React.FC<{ scene: EpisodeScene; languageCode?: string }> = ({ s
         />
       ) : (<>
       <AbsoluteFill style={heart}>
+      {/* Whip: a heavily blurred, unmoved copy of the new shot fills the frame behind the sliding one, so the swish never reveals black. */}
+      {whip > 0 ? <AbsoluteFill style={{ filter: "blur(40px) saturate(1.2)", transform: "scale(1.15)" }}>{picture(actors)}</AbsoluteFill> : null}
       <AbsoluteFill style={{
         filter: [
           scene.perspective === "memory" ? "grayscale(1) brightness(0.72) contrast(1.18)" : "",
+          saturation !== undefined && saturation !== 1 ? `saturate(${saturation})` : "",
           whip > 0 ? `blur(${(28 * whip).toFixed(1)}px)` : "",
           glitching ? "drop-shadow(12px 0 0 rgba(255,0,60,0.8)) drop-shadow(-12px 0 0 rgba(0,220,255,0.8))" : "",
           frozen?.filter ?? "",
@@ -361,7 +364,7 @@ const SceneView: React.FC<{ scene: EpisodeScene; languageCode?: string }> = ({ s
         ].join(" ").trim() || undefined,
         clipPath: scene.transition === "blink" ? `inset(${50 * (1 - progress)}% 0)` : glitching && frame % 2 === 0 ? "polygon(0 0,100% 0,100% 38%,0 38%,0 46%,100% 46%,100% 100%,0 100%)" : undefined,
         transform: transforms || undefined,
-        backgroundColor: "#000",
+        backgroundColor: whip > 0 ? undefined : "#000",
       }}>
       {picture(actors)}
       {beforeActors && cmp ? (
@@ -449,7 +452,7 @@ const MusicBed: React.FC<{ music?: EpisodeMusic; scenes: EpisodeScene[] }> = ({ 
   return <Audio src={staticFile(music.file)} loop volume={(f) => levels[Math.min(levels.length - 1, Math.max(0, f))] ?? 0} />;
 };
 
-export const EpisodeComposition: React.FC<EpisodeData> = ({ scenes, languageCode, hud, music }) => (
+export const EpisodeComposition: React.FC<EpisodeData> = ({ scenes, languageCode, hud, music, saturation }) => (
   <AbsoluteFill style={{ backgroundColor: "#000" }}>
     {scenes.map((scene) => (
       <Sequence
@@ -457,7 +460,7 @@ export const EpisodeComposition: React.FC<EpisodeData> = ({ scenes, languageCode
         from={scene.startFrame}
         durationInFrames={scene.durationInFrames}
       >
-        <SceneView scene={scene} languageCode={languageCode} />
+        <SceneView scene={scene} languageCode={languageCode} saturation={saturation} />
       </Sequence>
     ))}
     <Hud items={hud} scenes={scenes} />

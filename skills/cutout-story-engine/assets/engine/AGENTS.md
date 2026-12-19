@@ -21,7 +21,7 @@ External generative image/video APIs (`fal.ai`, Midjourney, Kling, Runway, etc.)
 
 ## 3. Style-Only Reference Policy (`refs/`)
 
-Images in `refs/` are strictly **art-style, line-weight (`3px #1E1B18`) and cel-shading references**. NEVER clone the same face/hair across different characters unless the user explicitly asks for it. Each character gets a distinct silhouette, proportions, hair and palette.
+Images in `refs/` are strictly **art-style, line-weight and shading references**. Line weight and shading follow `series.json` `look`: `cel` (default) draws `3px #1E1B18` outlines with flat cel shading; `lowpoly` draws no outlines and builds every form from flat-shaded facets (see the skill's `references/characters.md`). NEVER clone the same face/hair across different characters unless the user explicitly asks for it. Each character gets a distinct silhouette, proportions, hair and palette.
 
 ## 4. Show, Don't Tell (Zero Action Narration)
 
