@@ -14,10 +14,10 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
-import { fileURLToPath } from "node:url";
+import { projectRoot } from "./workspace.mjs";
 import { analyseMedia, requireGemini } from "./gemini.mjs";
 
-const ROOT = fileURLToPath(new URL("../", import.meta.url));
+const ROOT = projectRoot();
 
 const args = process.argv.slice(2);
 requireGemini(args);

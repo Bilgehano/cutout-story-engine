@@ -1,13 +1,14 @@
 import fs from "node:fs";
 import path from "node:path";
 import { createHash } from "node:crypto";
-import { fileURLToPath } from "node:url";
 import { isDeepStrictEqual } from "node:util";
 import Ajv from "ajv";
 import dotenv from "dotenv";
 
 import { direct, withIntro } from "./direct.mjs";
 import { rehearse, requireRehearsal, styleNumber } from "./cpp3d.mjs";
+import { isMain, shared, workspace } from "./workspace.mjs";
+import { collectAssets, renderReceipt } from "./library.mjs";
 const json = (file) => JSON.parse(fs.readFileSync(file, "utf8"));
 const validate = new Ajv({ allErrors: true }).compile(json(new URL("./plan.schema.json", import.meta.url)));
 const check = (ok, message) => { if (!ok) throw new Error(message); };
@@ -43,12 +44,13 @@ export function expand(plan, bible) {
 }
 
 function setup() {
-  const missing = [".setup-complete", "story-bible.json"].filter((p) => !fs.existsSync(p));
-  if (!fs.existsSync(".env") || !dotenv.parse(fs.readFileSync(".env")).ELEVENLABS_API_KEY?.trim()) missing.push(".env: ELEVENLABS_API_KEY");
+  const missing = [shared(".setup-complete"), "story-bible.json"].filter((p) => !fs.existsSync(p));
+  const env = shared(".env");
+  if (!fs.existsSync(env) || !dotenv.parse(fs.readFileSync(env)).ELEVENLABS_API_KEY?.trim()) missing.push(".env: ELEVENLABS_API_KEY");
   if (!["bin/rhubarb", "bin/rhubarb.exe"].some((p) => fs.existsSync(p))) missing.push("bin/rhubarb(.exe)");
   check(!missing.length, `Missing ${missing.join(", ")}. Run /setup first.`);
   // The host owns the live OAuth connection; /create rechecks it on every invocation.
-  const receipt = fs.readFileSync(".setup-complete", "utf8");
+  const receipt = fs.readFileSync(shared(".setup-complete"), "utf8");
   check(receipt.startsWith("elevenlabs-mcp:verified "), "Missing ElevenLabs MCP verification. Run /setup first.");
   return json("story-bible.json");
 }
@@ -399,12 +401,20 @@ function summary(bible, numbers) {
 
 export function session(command, arg) {
   const bible = setup();
+  const studio = workspace();
+  check(!fs.existsSync("../.studio.json") || path.basename(process.cwd()) !== ".engine" || command === "summary",
+    "Choose a Studio project before working on an episode.");
+  if (studio) {
+    const current = series();
+    check(current?.look === studio.look && current.format === studio.format, "Series format does not match the Studio section. Open the correct project.");
+  }
   if (command === "unlock") return unlock(bible, arg);
   const numbers = fs.existsSync("sessions") ? fs.readdirSync("sessions", {withFileTypes:true})
     .filter((d) => d.isDirectory() && /^episode-[1-9]\d*$/.test(d.name)).map((d) => Number(d.name.slice(8))) : [];
   if (command === "summary") return summary(bible, numbers);
   const latest = Math.max(0, ...numbers);
   if (command === "new") {
+    check(studio?.format !== "standalone" || (!latest && !bible.episodes.length), "One standalone per folder. Create another Studio project or revise this episode.");
     const number = Math.max(latest, ...bible.episodes.map((e) => e.episodeNumber)) + 1;
     const dir = `sessions/episode-${number}`;
     fs.mkdirSync("sessions", {recursive:true});
@@ -452,17 +462,33 @@ export function session(command, arg) {
     approve(plan, bible, kind);
     missing = scan();
     mark(kind);
-  } else if (command === "video") {
+  } else if (command === "video" || command === "accept") {
     for (const kind of Object.keys(kinds)) {
       check(!missing[kind].length, `Missing ${kind}: ${missing[kind].join(", ")}. Resume /video to build assets.`);
       check(marked(kind) || settled(kind), `Resume /video: ${kind} QA is incomplete for this plan.`);
     }
     if (style) requireRehearsal(dir, plan, style);
+    if (command === "accept") {
+      check(studio, "Use /review for legacy projects. Studio acceptance requires a Studio project.");
+      const output = `out/episode-${latest}/episode_${latest}.mp4`;
+      check(fs.existsSync(`${dir}/render.json`) && fs.existsSync(output) &&
+        isDeepStrictEqual(json(`${dir}/render.json`), renderReceipt(dir, output, plan)), "No matching completed render for this plan. Review the current export first.");
+      const episode = json(`${dir}/episode.json`);
+      const assets = collectAssets(studio, episode, dir);
+      const entry = { episodeNumber: latest, title: plan.title, languageCode: plan.languageCode, summary: plan.summary,
+        cliffhanger: plan.ending, characters: plan.characters.map((a) => a.id), environments: plan.environments.map((a) => a.id),
+        durationSec: episode.totalDurationInFrames / episode.fps, renderedAt: fs.statSync(output).mtime.toISOString() };
+      const index = bible.episodes.findIndex((e) => e.episodeNumber === latest);
+      if (index < 0) bible.episodes.push(entry);
+      else Object.assign(bible.episodes[index], entry);
+      saveBible(bible);
+      return { dir, accepted: latest, assets };
+    }
   } else check(command === "status", `Unknown session command: ${command}`);
   return { dir, plan, bible, missing, ...(command === "status" ? { gates: gate(plan) } : {}), ...(["lock", "status"].includes(command) ? { warnings: lint(plan) } : {}) };
 }
 
-if (path.resolve(process.argv[1] ?? "") === fileURLToPath(import.meta.url)) {
+if (isMain(import.meta.url)) {
   try {
     const {plan, bible, ...result} = session(process.argv[2] ?? "status", process.argv[3]);
     console.log(JSON.stringify(result));

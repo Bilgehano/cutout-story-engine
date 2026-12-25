@@ -28,4 +28,5 @@ jobs:
         run: |
           npm run typecheck
           npm test
+          node --test "$GITHUB_WORKSPACE/test/studio.test.mjs"
           npx remotion compositions src/index.ts

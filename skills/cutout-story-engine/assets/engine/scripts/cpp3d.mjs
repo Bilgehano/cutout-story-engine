@@ -6,6 +6,8 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { python, skillRoot } from "./styles.mjs";
 import { mixFilm } from "./film-audio.mjs";
+import { nativeActions } from "./library.mjs";
+import { isMain } from "./workspace.mjs";
 
 const windows = process.platform === "win32";
 const printer = path.join(skillRoot, "scripts", "print_film.py");
@@ -48,6 +50,7 @@ function sourceKey(dir, plan, style) {
   const recipe = `cpp3d/${style}.json`;
   if (!fs.existsSync(recipe) || read(recipe).number !== style) throw new Error(`Run node scripts/styles.mjs select ${style}`);
   const files = [driver, recipe, `${dir}/film.hpp`,
+    ...nativeActions(dir, plan.scenes).map(({ file }) => file),
     ...plan.characters.map(({ id }) => `cpp3d/characters/${id}.hpp`),
     ...plan.environments.map(({ id }) => `cpp3d/backgrounds/${id}.hpp`)];
   return createHash("sha256").update(JSON.stringify([plan, files.map(digest)])).digest("hex");
@@ -136,7 +139,7 @@ export function printFilm(dir, episode, plan, style, output, loudness) {
   print(root, cut, output);
 }
 
-if (path.resolve(process.argv[1] ?? "") === fileURLToPath(import.meta.url)) {
+if (isMain(import.meta.url)) {
   try {
     if (process.argv[2] !== "setup") throw new Error("Usage: node scripts/cpp3d.mjs setup");
     checkTools();

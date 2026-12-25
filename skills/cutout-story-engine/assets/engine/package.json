@@ -9,6 +9,7 @@
     "typecheck": "tsc --noEmit",
     "produce": "node scripts/produce.mjs",
     "session": "node scripts/session.mjs",
+    "library": "node scripts/library.mjs",
     "sheet": "node scripts/sheet.mjs",
     "cover": "node scripts/cover.mjs",
     "test": "node --test",

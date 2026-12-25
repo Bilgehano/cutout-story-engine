@@ -40,6 +40,7 @@ const sync = flag("--sync");
 const upgrade = sync || flag("--upgrade");
 const dryRun = flag("--dry-run");
 const target = path.resolve(option("--target") ?? process.cwd());
+const studioProject = fs.existsSync(path.join(target, ".studio-project.json"));
 
 const fail = (message) => {
   console.error(`[init] ERROR: ${message}`);
@@ -63,7 +64,9 @@ const engineFiles = (dir = ENGINE_DIR, prefix = "") =>
 
 const projectPath = (rel) => RENAMED[rel] ?? rel;
 
-const files = engineFiles().sort();
+const files = engineFiles().filter((rel) => !studioProject ||
+  !(rel.startsWith("scripts/") || rel.startsWith("test/") ||
+    ["env.example", "package-lock.json", "story-bible.template.json"].includes(rel))).sort();
 /** Fingerprint of this skill's engine, so --sync can tell in one step whether a project is current. */
 const fingerprint = (() => {
   const hash = crypto.createHash("sha256");
@@ -135,5 +138,6 @@ if (report.kept.length) {
   console.log("[init] Run again with --upgrade to replace them (old copies are backed up).");
 }
 const changed = [...report.created, ...report.updated];
-if (!previous) console.log("[init] Next: npm install, then continue the setup workflow.");
+if (studioProject) console.log("[init] This project uses Studio's shared dependencies. Run npm install only in Studio/.engine.");
+else if (!previous) console.log("[init] Next: npm install, then continue the setup workflow.");
 else if (changed.some((name) => name.startsWith("package"))) console.log("[init] Dependencies changed: run npm install.");

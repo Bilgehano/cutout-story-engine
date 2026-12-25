@@ -1,7 +1,7 @@
 # Cutout Story Engine
 
 [![test](https://github.com/Bilgehano/cutout-story-engine/actions/workflows/test.yml/badge.svg)](https://github.com/Bilgehano/cutout-story-engine/actions/workflows/test.yml)
-![version](https://img.shields.io/badge/version-1.17.0-blue)
+![version](https://img.shields.io/badge/version-1.18.0-blue)
 ![license](https://img.shields.io/badge/license-MIT-green)
 ![Remotion](https://img.shields.io/badge/Remotion-4-0B84F3)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6)
@@ -104,7 +104,7 @@ ln -s "$PWD/cutout-story-engine/skills/cutout-story-engine" ~/.claude/skills/cut
 New-Item -ItemType Junction -Path "$HOME\.claude\skills\cutout-story-engine" -Target "$PWD\cutout-story-engine\skills\cutout-story-engine"
 ```
 
-From then on `git pull` in the clone updates the skill, and the engine in each series folder follows on its next workflow.
+From then on `git pull` in the clone updates the skill, and the shared engine follows on its next workflow.
 
 ## Requirements
 
@@ -115,13 +115,13 @@ From then on `git pull` in the clone updates the skill, and the engine in each s
 
 ## Usage
 
-Open your agent in an **empty folder** for your account format or series, then:
+Open your agent in a workspace outside the skill checkout. Use the same workspace for all your series and standalone films.
 
-1. **setup**: installs the engine, Rhubarb and local Agent Reach, verifies ElevenLabs, picks a storyteller voice and creates `story-bible.json`. It offers vidIQ separately.
+1. **setup**: creates `Studio/`, installs the shared engine, Rhubarb and local Agent Reach, verifies ElevenLabs and sets the default storyteller. It offers vidIQ separately.
 2. **research** (optional): explores your topic and presents three original ideas. It keeps dated pitches and their sources in `research/ideas-YYYY-MM-DD.md` and supported format patterns in `research/formats.md`.
-3. **create**: start with a sentence. Choose a complete story (recommended) or continuing episodes, in either 2D comic or full 3D. Attach a style reference or put images in `refs/` to skip the style question. A broad theme gets three choices; a selected idea, specific premise or planned episode goes straight to writing. The agent saves the look in `series.json` and proposes a scene-by-scene script before generating media.
-4. **video**: checks SVG artwork using stills or rehearses a short C++ shot, records audio and renders once to `out/episode-<n>/episode_<n>.mp4`. Standalone covers omit episode numbers.
-5. **review**: inspects the existing MP4, sheet and local audit. Small differences are notes. Serious issues are flagged for your decision. After acceptance the agent records continuity and writes the share kit.
+3. **create**: start with a sentence. Choose a complete story (recommended) or continuing episodes, in either 2D comic or full 3D. Attach a style reference or put images in the project's `References/` to skip the style question. A broad theme gets three choices; a selected idea, specific premise or planned episode goes straight to writing. The agent proposes a scene-by-scene script before generating media.
+4. **video**: checks SVG artwork using stills or rehearses a short C++ shot, records audio and renders once to `Renders/episode-<n>/episode_<n>.mp4`. Standalone covers omit episode numbers.
+5. **review**: inspects the existing MP4, sheet and local audit. Small differences are notes. Serious issues are flagged for your decision. Only after you accept the export does the agent record continuity, collect reusable assets and write the share kit.
 6. **results**: after posting, send the TikTok Studio and Instagram insights (screenshots are fine). It compares episodes per platform against your own median and comparable genre videos you pick, reads the retention curve, and writes up to three fixes that the next **create** applies automatically.
 
 ### Native 3D
@@ -146,11 +146,28 @@ Gemini is off by default, even with a key. Only for a requested external review,
 
 ## Updating
 
-Update the skill the way you installed it: `/plugin marketplace update cutout-story-engine` for Claude Code, or `git pull` in the clone for the local Copilot marketplace or linked skill. Start a new session to pick up changes. Before every workflow the skill checks the engine in your series folder and, if this version's engine differs, refreshes the engine files (backing up anything it replaces to `.engine-backup/`). It never touches `story-bible.json`, `sessions/`, `research/`, `.env`, your characters and sets, audio caches or renders.
+Update the skill the way you installed it: `/plugin marketplace update cutout-story-engine` for Claude Code, or `git pull` in the clone for the local Copilot marketplace or linked skill. Start a new session to pick up changes. Workflows refresh the shared engine and project templates, backing up replaced files to `.engine-backup/`. Existing single-folder projects upgrade in place. Your stories, references, voice settings, generated models, caches and renders stay where they are.
 
 Coming from the old template repository (pipeline under `.github/skills/cutout-animator/`)? Install the skill and run setup in that folder; it upgrades in place.
 
 ## Project structure
+
+```text
+Studio/
+  2D-Series/       NightShift/      # one folder per continuing series
+  2D-Standalone/   TheSpareKey/     # one folder per independent film
+  3D/
+    Series/        Orbit/
+    Standalone/    PaperMoon/
+  Library/                         # local reusable assets
+  .engine/                         # shared scripts, dependencies, tools and defaults
+```
+
+The project names above are examples. Each story has `Characters/`, `Environments/`, `References/`, `Episodes/` and `Renders/`. Find the script in `Episodes/episode-N/plan.json`. Ask for the next episode by series name, or a new standalone film for a fresh folder. Run episode commands in the project's `.work/` directory. Back up the **whole Studio**, including hidden files, preserving directory links. Do not commit the Studio to Git.
+
+**Library:** `npm run session -- accept` checks the reviewed export before indexing the models, effects, transitions, animation and sound used in it. Matching sound effects can be reused without a new request. Browse with `npm run library -- list`, inspect a selection with `npm run library -- get <id>` and import inspected source with `npm run library -- use <id>`. Project files are never overwritten. An existing private repository can optionally supply a read-only catalogue; [Studio instructions](skills/cutout-story-engine/references/studio.md) cover connection. Setup neither creates a repository nor uploads your work.
+
+### Skill checkout
 
 ```
 .claude-plugin/              Plugin and marketplace manifests
@@ -159,19 +176,11 @@ skills/cutout-story-engine/
 ├── SKILL.md                 Entry point the agent reads
 ├── workflows/               The six step-by-step workflows
 ├── references/              Storytelling, characters, environments, animation, sound
-├── scripts/init.mjs         Installs or upgrades the engine in a series folder
+├── scripts/                 Studio manager and engine installer
 └── assets/
     ├── engine/              SVG and C++ production, plan schema, pipeline scripts, tests
     └── mcp/                 MCP configs for Copilot, Claude Code, VS Code and Antigravity
 ```
-
-| In this repository (the skill) | In your series folder |
-| --- | --- |
-| `SKILL.md`, workflows, art/sound/animation references | `story-bible.json`, `research/`, `sessions/episode-N/` (briefs, scripts) |
-| The installer and shared engine (`assets/engine/`) | Characters and sets (`src/components/` or `cpp3d/`), native episode source (`sessions/episode-N/film.hpp`) |
-| | Audio caches, `out/` renders, `.env`, `bin/rhubarb` |
-
-Back up your series folder yourself. Its `.gitignore` keeps your story, characters and sets, secrets, caches and renders out of Git, so nothing of your series ends up in a repository by accident.
 
 ## Rules at a glance
 

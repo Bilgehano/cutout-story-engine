@@ -18,9 +18,9 @@
 import fs from "node:fs";
 import path from "node:path";
 import { execFileSync, spawnSync } from "node:child_process";
-import { fileURLToPath } from "node:url";
+import { projectRoot } from "./workspace.mjs";
 
-const ROOT = fileURLToPath(new URL("../", import.meta.url));
+const ROOT = projectRoot();
 const args = process.argv.slice(2);
 const opt = (name) => { const i = args.indexOf(`--${name}`); return i >= 0 ? args[i + 1] : undefined; };
 const valued = new Set(["ours", "out"]);

@@ -1,6 +1,6 @@
 {
   "name": "cutout-story-engine",
-  "version": "1.17.0",
+  "version": "1.18.0",
   "description": "Plan and render vertical stories with 2D SVG puppets or native Code to Video (C++) 3D, ElevenLabs voices and Rhubarb lip sync for TikTok, Reels and Shorts.",
   "author": { "name": "Bilgehano" },
   "homepage": "https://github.com/Bilgehano/cutout-story-engine",

@@ -1,6 +1,6 @@
 ---
 name: cutout-story-engine
-description: Make vertical animated shorts using React/SVG in 2D or Code to Video (C++) in 3D. Use for cutout-story-engine setup or upgrades including Agent Reach, researching trends or pitching original shorts, planning or revising a standalone story or serial episode, choosing a cpp-3d-styles look, rendering a locked script, reviewing a render, or analysing posted video results. In a `.cutout-engine.json` project, route these requests to setup, research, create, video, review or results.
+description: Make vertical animated shorts using React/SVG in 2D or Code to Video (C++) in 3D. Use for cutout-story-engine Studio setup or upgrades, choosing a series or standalone project, reusing library assets, researching trends or pitching stories, planning or revising an episode, choosing a cpp-3d-styles look, rendering a locked script, reviewing or accepting a render, or analysing posted results. Supports Studio and legacy .cutout-engine.json projects.
 license: MIT
 ---
 
@@ -15,6 +15,7 @@ Plan the story and shooting script (`create`), produce a voiced 1080x1920, 30 FP
 | User wants | Workflow |
 | --- | --- |
 | Start in a new folder, install Agent Reach for story research, connect ElevenLabs or vidIQ, update the engine | `workflows/setup.md` |
+| Find a Studio project, reuse assets or connect a private library | `references/studio.md` |
 | Research a topic, find trends or viral formats, suggest three story ideas without starting an episode | `workflows/research.md` |
 | Start a series or standalone story, select a 3D style, develop an idea, plan the next episode or revise a script | `workflows/create.md` |
 | "Make the video": build missing characters/sets and render the locked script | `workflows/video.md` |
@@ -22,7 +23,7 @@ Plan the story and shooting script (`create`), produce a voiced 1080x1920, 30 FP
 | How a posted episode performed: TikTok or Instagram numbers, screenshots, "how did it do?" | `workflows/results.md` |
 | Compare with reference or viral videos, or find out why an episode underperformed | `references/benchmark.md` (measure, compare, then `/create` the rewrite) |
 
-Resolve `<skill>` to the directory containing this `SKILL.md`, including when loaded from a plugin or `.github/skills/`. Quote paths with spaces. Paths starting with `workflows/`, `references/`, `scripts/init.mjs` or `assets/` are inside this skill. Every other path (`src/`, `scripts/session.mjs`, `sessions/`, `research/`, `series.json`, `story-bible.json`, `out/`) is inside the user's project, and commands run from the project folder.
+Resolve `<skill>` to the directory containing this `SKILL.md`, including when loaded from a plugin or `.github/skills/`. Quote paths with spaces. `workflows/`, `references/`, `scripts/init.mjs`, `scripts/studio.mjs` and `assets/` are inside this skill. Resolve other paths and commands from the selected working directory, never the skill tree.
 
 **One project folder is one format.** Resolve continuity (`standalone` recommended or `serial`) separately from appearance (`cel` comic or `cpp3d` native 3D). Preserve legacy `lowpoly` SVG projects. Use the creator's references before offering styles. Reuse `series.json` on later requests.
 
@@ -42,8 +43,8 @@ Resolve `<skill>` to the directory containing this `SKILL.md`, including when lo
 
 ## Before any workflow
 
-1. **Find the project.** The project is the folder the user is working in. Without `.cutout-engine.json`, stop and request `/setup` unless already running it. For `/setup`, follow `workflows/setup.md` directly; it checks the folder before installing or upgrading.
-2. **Keep the engine current.** For other workflows run `node "<skill>/scripts/init.mjs" --sync` from the project folder. It prints "up to date" and does nothing when the project already has this skill's engine; otherwise it replaces the changed engine files (old copies go to `.engine-backup/`, series data is never touched). If it says files were replaced, tell the user in one line; if it says dependencies changed, run `npm install`. Engine fixes belong in the skill, not in one project, because the next sync replaces them.
+1. **Find the project.** For `/setup` follow `workflows/setup.md` directly. If the workspace contains `Studio/.studio.json` or is inside a Studio, follow **Select a project** in `references/studio.md` before any episode commands. A legacy folder with `.cutout-engine.json` outside Studio stays in place. If neither exists, stop and request `/setup`.
+2. **Keep the engine current.** Run `node "<skill>/scripts/init.mjs" --sync` in the shared `Studio/.engine` or the legacy project. Project `open` refreshes its own working files. Report replacements briefly. If dependencies changed run `npm install` only in the shared engine or legacy project. Fix the skill, not a generated copy.
 3. **Read the creator profile** `~/.cutout-story-engine/profile.json` if it exists: `rules` are this creator's standing preferences for every series (for example "thoughts never whispered"). They apply like `series.json` rules; series rules win on conflict.
 4. **Read the project's `AGENTS.md` once.** It is the non-negotiable constitution: setup gatekeeper, code-driven art, show-don't-tell, the three speech modes and mandatory visual QA.
 

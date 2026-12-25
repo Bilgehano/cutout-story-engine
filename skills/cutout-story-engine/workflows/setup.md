@@ -4,17 +4,17 @@ Run the steps in order. Stop and report on required failures. Optional research 
 
 ## Step 0 - Project folder
 
-The project is the folder the user opened; never create, choose or move to another folder. A new series starts in an empty folder the user made: setup turns it into the full project skeleton (engine code, `out/` and `sessions/` folders, `story-bible.json`, `series.template.json`, MCP config). If the folder already holds a different project or unrelated files, say so and ask before installing. One folder holds one series.
+Keep the installed skill read-only. In the user's workspace, create or reopen `Studio/` outside the skill checkout. If the user opened the checkout itself, use its parent. From a Studio story, `.work` or `.engine`, return to the enclosing `Studio/.studio.json` before running setup. Never run setup inside a story. Only a `.cutout-engine.json` project outside Studio is legacy; upgrade it in place without moving its data. If the target is occupied by unrelated files, stop and ask. Configure MCP at the workspace the user opened.
 
 ## Step 1 - Engine install
 
-Run `node -v` (Node 18+ required; if missing, stop and tell the user how to install it for their OS). The project is the folder the user is working in; the engine lives in this skill under `assets/engine/`.
+Run `node -v` (Node 18+ required; if missing, stop and tell the user how to install it for their OS).
 
 1. Install or update the engine with this skill's installer, run from the project folder (the skill's own path, not the project's):
-   - New project: `node "<skill>/scripts/init.mjs"`
-   - Existing project: `node "<skill>/scripts/init.mjs" --upgrade` (every other workflow runs `--sync`, which does the same only when the engine changed). It refreshes engine files only, backs up every file it replaces to `.engine-backup/<timestamp>/`, and never touches `story-bible.json`, `sessions/`, `.env`, generated characters and environments, audio caches or `out/`. Tell the user which files it replaced.
+   - New or existing Studio: `node "<skill>/scripts/studio.mjs" setup`. Continue in the printed `Studio/.engine` for all commands and files below except the client's MCP config. This prepares four empty sections and the local `Library`. For optional private sync follow `references/studio.md`. No repository creation, token prompt or upload.
+   - Legacy project: `node "<skill>/scripts/init.mjs" --upgrade`. It refreshes engine files only, backs up replaced files to `.engine-backup/<timestamp>/` and preserves series data. Tell the user which files it replaced.
    - Projects from the old template layout (pipeline under `.github/skills/cutout-animator/`) upgrade the same way; afterwards the user may delete that old folder.
-2. Run `npm install`.
+2. Run `npm install` once in the shared engine or legacy project. A story folder never needs its own dependency install.
 
 For a requested 3D setup or an existing `look: "cpp3d"` project, run **Install and load** in `references/cpp3d.md` after installing the engine and media tools. Otherwise defer it until the first 3D choice. SVG projects need no C++ downloads.
 
@@ -61,7 +61,7 @@ Report the result. If unavailable, give the specific reason and the same command
 ## Step 4 - Plan detection & storyteller voice
 
 1. Query `GET https://api.elevenlabs.io/v1/user/subscription` with header `xi-api-key: $ELEVENLABS_API_KEY`. If `tier` is `"free"` set `planTier = "free"`, otherwise `planTier = "paid"`. Report the tier and the remaining character quota (`character_limit - character_count`).
-2. Ask the user exactly these 2 questions:
+2. On an upgrade reuse the existing language and storyteller unless the creator requests changes. For missing defaults ask:
    1. **Default channel language** (`languageCode`, e.g. `"de"`, `"en"`, `"tr"`).
    2. **Storyteller Voice ID (`narratorVoiceId`)**. Explain: if left blank, you will query `GET https://api.elevenlabs.io/v1/voices` and automatically pick the best warm, engaging narrative voice compatible with the detected plan tier (a premade Free-compatible voice on the Free tier, the highest-quality narrative voice on a Paid tier).
 3. If the Voice ID is blank, query `GET https://api.elevenlabs.io/v1/voices` and choose:
@@ -71,10 +71,10 @@ Report the result. If unavailable, give the specific reason and the same command
 
 ## Step 5 - Story bible and checks
 
-1. Copy `story-bible.template.json` to `story-bible.json` (do not overwrite an existing `story-bible.json` without asking) and set `planTier`, `defaultLanguage`, `narratorVoiceId` (leave `voiceModel` null; the first lock pins it), keeping `characters: []`, `environments: []`, `episodes: []`.
+1. Only if absent, copy `story-bible.template.json` to `story-bible.json`, set `planTier`, `defaultLanguage`, `narratorVoiceId` and leave `voiceModel` null (the first lock pins it). Preserve existing data on upgrades. Studio seeds new stories from the shared defaults, never from another story.
 2. Run `npm run typecheck`, `npm test` and `npx remotion compositions src/index.ts`. All must succeed; fix issues before continuing.
 3. Only after the live MCP lookup and engine checks succeed, write `.setup-complete` as `elevenlabs-mcp:verified <ISO timestamp>`.
-4. Confirm setup in the creator's language. Explain that they can start with one sentence or attach a style reference. Leave format and style selection to the first `/create`; do not create a default `series.json`.
+4. Confirm setup in the creator's language. Point to the Studio root. Its shared bible supplies defaults only; `/create` creates each project's own bible and series settings after format selection. Never use the shared engine for episodes.
 
 ## Optional - vidIQ for `/research`
 

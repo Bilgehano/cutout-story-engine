@@ -10,9 +10,8 @@
  * Exit code 1 when a threshold is missed. Report findings; only the creator can approve another pass.
  */
 import fs from "node:fs";
-import path from "node:path";
 import { spawnSync, execFileSync } from "node:child_process";
-import { fileURLToPath } from "node:url";
+import { isMain } from "./workspace.mjs";
 
 /**
  * Calibrated on four viral German story shorts (2026-12), which all pass: brightness 111-130, opening 79-122,
@@ -76,7 +75,7 @@ export function report(result) {
   return `[audit] ${result.file}\n${lines.join("\n")}${result.ok ? "\n[audit] passed" : "\n[audit] Baseline missed. Report the findings; ask before another render or audio generation."}`;
 }
 
-if (path.resolve(process.argv[1] ?? "") === fileURLToPath(import.meta.url)) {
+if (isMain(import.meta.url)) {
   const args = process.argv.slice(2);
   const outAt = args.indexOf("--out");
   const out = outAt >= 0 ? args[outAt + 1] : undefined;

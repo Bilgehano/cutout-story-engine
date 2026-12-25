@@ -13,10 +13,10 @@
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { projectRoot } from "./workspace.mjs";
 import { storyFormat } from "./session.mjs";
 
-process.chdir(path.resolve(path.dirname(fileURLToPath(import.meta.url)), ".."));
+process.chdir(projectRoot());
 const EPISODE_WORD = { de: "Folge", en: "Episode", tr: "Bölüm", es: "Episodio", fr: "Épisode", it: "Episodio", pt: "Episódio", nl: "Aflevering", pl: "Odcinek" };
 
 const args = process.argv.slice(2);

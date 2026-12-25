@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.18.0
+
+- New setups create an external Studio with one shared runtime and separate 2D and 3D sections for series and standalone films. Existing projects upgrade in place.
+- After explicit acceptance, verify the current export and collect only used models, motion and effect presets, matching C++ action headers, transitions and sound effects. Reuse compatible assets across projects without replacing existing artwork.
+- Support optional, read-only catalogue sync from an existing private GitHub repository. Local work needs no library account and never uploads automatically.
+
 ## 1.17.0
 
 - Route standalone and continuing 3D stories through the pinned Code to Video (C++) skill, including its filmmaking guides, 630-style catalogue, selected source studies and shot printer. Existing `cel` and `lowpoly` projects keep Remotion.

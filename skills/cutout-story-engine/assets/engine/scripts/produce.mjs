@@ -19,16 +19,18 @@ import crypto from "node:crypto";
 import { execFileSync, spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
 import dotenv from "dotenv";
 import { session } from "./session.mjs";
 import { printFilm, checkTools } from "./cpp3d.mjs";
+import { projectRoot, shared, workspace } from "./workspace.mjs";
+import { renderReceipt, reuseSound } from "./library.mjs";
 import { speechRequest, captionCues, captionChunks, fitScene } from "./performance.mjs";
 import { auditVideo, report as auditReport, lufs } from "./audit.mjs";
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const ROOT = projectRoot();
 process.chdir(ROOT);
-dotenv.config({ path: path.join(ROOT, ".env"), quiet: true });
+dotenv.config({ path: shared(".env", ROOT), quiet: true });
+const studio = workspace();
 
 const FPS = 30;
 const WIDTH = 1080;
@@ -93,6 +95,7 @@ class AudioApprovalRequired extends Error {}
 
 async function cachedAudio(dir, hash, generate) {
   const file = path.join("public", dir, `${hash}.mp3`);
+  if (studio && dir === "sfx" && !fs.existsSync(file)) reuseSound(studio, hash, file);
   if (fs.existsSync(file) && fs.statSync(file).size > 0) {
     return { file, publicPath: `${dir}/${hash}.mp3`, cached: true };
   }
@@ -379,7 +382,8 @@ async function produceScene(planned, sceneIndex, draft, ctx) {
     const generated = await generateSfx(cue.prompt, cue.durationSec);
     const startFrame = Math.round(cue.atSec * FPS);
     const durationInFrames = Math.round(cue.durationSec * FPS);
-    sfx.push({ file: leveled(generated.publicPath, LEVEL.sfx), startFrame, durationInFrames, volume:cue.volume });
+    sfx.push({ file: leveled(generated.publicPath, LEVEL.sfx), startFrame, durationInFrames, volume:cue.volume,
+      ...(studio ? { prompt: cue.prompt, durationSec: cue.durationSec } : {}) });
   }
 
   const events = (scene.events ?? []).map((event) => {
@@ -559,6 +563,7 @@ async function main() {
   }
   fs.renameSync(pending, output);
   saveTimeline();
+  if (studio) fs.writeFileSync(`${dir}/render.json`, JSON.stringify(renderReceipt(dir, output, draft)));
   fs.rmSync(`${dir}/audit.json`, { force: true });
   const audit = auditVideo(output);
   fs.writeFileSync(`${dir}/audit.json`, `${JSON.stringify(audit, null, 2)}\n`);

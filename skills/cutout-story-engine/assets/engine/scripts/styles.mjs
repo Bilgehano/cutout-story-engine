@@ -2,7 +2,7 @@ import { execFileSync, spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { isMain } from "./workspace.mjs";
 
 const revision = "21d98c164488e72c8a36d21b4824247d39ea9118";
 const cache = path.join(os.homedir(), ".cutout-story-engine", "cpp-3d-styles", revision);
@@ -77,7 +77,7 @@ function main() {
   }
 }
 
-if (path.resolve(process.argv[1] ?? "") === fileURLToPath(import.meta.url)) {
+if (isMain(import.meta.url)) {
   try { main(); } catch (error) {
     console.error(`[styles] ${error.message}`);
     process.exitCode = 1;

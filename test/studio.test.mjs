@@ -1,0 +1,121 @@
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import test from "node:test";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import { collectAssets, renderReceipt, reuseSound } from "../skills/cutout-story-engine/assets/engine/scripts/library.mjs";
+import { workspace } from "../skills/cutout-story-engine/assets/engine/scripts/workspace.mjs";
+
+const cli = fileURLToPath(new URL("../skills/cutout-story-engine/scripts/studio.mjs", import.meta.url));
+const read = (file) => JSON.parse(fs.readFileSync(file, "utf8"));
+const save = (file, data) => fs.writeFileSync(file, typeof data === "string" ? data : JSON.stringify(data));
+
+test("Studio isolates projects, accepts only current renders and reuses the selected assets", async (t) => {
+  const original = process.cwd();
+  const temp = fs.mkdtempSync(path.join(os.tmpdir(), "cutout studio-"));
+  t.after(() => { process.chdir(original); fs.rmSync(temp, { recursive: true, force: true }); });
+  const studio = (...args) => execFileSync(process.execPath, [cli, ...args], { cwd: temp, encoding: "utf8", stdio: "pipe" });
+  const root = path.join(temp, "Studio");
+  const engine = path.join(root, ".engine");
+  studio("setup");
+  const modules = fs.existsSync("node_modules") ? path.resolve("node_modules") : path.resolve("skills/cutout-story-engine/assets/engine/node_modules");
+  fs.symlinkSync(modules, path.join(engine, "node_modules"), "junction");
+  const plan = read(path.join(engine, "examples", "episode-plan.json"));
+  save(path.join(engine, ".env"), "ELEVENLABS_API_KEY=offline-test");
+  save(path.join(engine, ".setup-complete"), "elevenlabs-mcp:verified offline");
+  save(path.join(engine, "bin", "rhubarb"), "fixture");
+  save(path.join(engine, "story-bible.json"), { narratorVoiceId: plan.narratorVoiceId, characters: [{ id: "Private" }] });
+  const open = (section, name) => process.chdir(path.join(root, section, name, ".work"));
+  const library = (...args) => JSON.parse(execFileSync(process.execPath, ["scripts/library.mjs", ...args], { encoding: "utf8", stdio: "pipe" }));
+  for (const key of ["2D-Series", "2D-Standalone", "3D/Series", "3D/Standalone"]) studio("new", key, "The-Key");
+  assert.throws(() => studio("new", "2D-Series", "../escape"));
+  assert.throws(() => studio("new", "2D-Series", "The-Key"));
+  assert.equal(JSON.parse(studio("list")).length, 4);
+  const { session } = await import(pathToFileURL(path.join(engine, "scripts", "session.mjs")));
+  open("3D/Series", "The-Key");
+  assert.equal(workspace().look, "cpp3d");
+  save("../Characters/Hero.hpp", "native model");
+  assert.equal(fs.readFileSync("cpp3d/characters/Hero.hpp", "utf8"), "native model");
+  open("2D-Series", "The-Key");
+  assert.equal(fs.existsSync(".env"), false);
+  assert.equal(fs.realpathSync("node_modules"), fs.realpathSync(modules));
+  assert.equal(fs.realpathSync("scripts"), fs.realpathSync(path.join(engine, "scripts")));
+  assert.deepEqual(session("summary").characters, []);
+  assert.equal(session("new").episodeNumber, 1);
+  assert.equal(session("new").episodeNumber, 2);
+  open("2D-Standalone", "The-Key");
+  const { dir } = session("new");
+  assert.equal(dir, "sessions/episode-1");
+  assert.throws(() => session("new"), /One standalone/);
+  save("series.json", { ...read("series.json"), waivers: Object.fromEntries(["runtime", "wordsPerSec", "speechShare", "pace", "sets", "hookStart", "hookYou", "hookLore"].map((k) => [k, "fixture"])) });
+  save("../Episodes/episode-1/plan.json", plan);
+  session("lock");
+  save("../Characters/Mara.tsx", "// model");
+  save("../Environments/Hall.tsx", "// set");
+  save("../Characters/Unused.tsx", "// not used");
+  session("finish-character");
+  session("finish-environment");
+  save(`${dir}/render.started`, "fixture");
+  assert.throws(() => execFileSync(process.execPath, ["scripts/produce.mjs"], { stdio: "pipe" }), /already has a render/);
+  assert.throws(() => session("accept"), /matching completed render/);
+  const key = "a".repeat(64);
+  save(`public/sfx/${key}.mp3`, "cached sound");
+  const output = "out/episode-1/episode_1.mp4";
+  fs.mkdirSync("out/episode-1");
+  save(output, "export");
+  save(`${dir}/episode.json`, { fps: 30, totalDurationInFrames: 150, scenes: [{
+    characters: [{ characterId: "Mara" }], environmentId: "Hall", transition: "flash",
+    events: [{ type: "jump", characterId: "Mara", durationInFrames: 15 },
+      { type: "title", value: "secret plot", durationInFrames: 20 }],
+    sfx: [{ file: `sfx/${key}.lv16.mp3`, prompt: "two taps", durationSec: 0.85 }], segments: [{ text: "private dialogue" }],
+  }] });
+  save(`${dir}/render.json`, renderReceipt(dir, output, session("video").plan));
+  save(`public/sfx/${key}.mp3`, "unreviewed replacement");
+  assert.throws(() => session("accept"), /matching completed render/);
+  assert.deepEqual(library("list"), []);
+  save(`public/sfx/${key}.mp3`, "cached sound");
+  assert.equal(session("accept").assets.added, 6);
+  assert.equal(session("accept").assets.added, 0);
+  assert.equal(read("story-bible.json").episodes.length, 1);
+  const catalog = read(path.join(root, "Library", "catalog.json"));
+  assert.equal(new Set(catalog.map((e) => e.category)).size, 6);
+  for (const e of catalog) {
+    const contents = fs.readFileSync(path.join(root, "Library", e.category, `${e.id}.${e.extension}`), "utf8");
+    assert.doesNotMatch(contents, /secret plot|private dialogue|not used/);
+  }
+  studio("setup");
+  studio("open", "2D-Standalone", "The-Key");
+  assert.equal(read("../Episodes/episode-1/plan.json").title, plan.title);
+  save(output, "different export");
+  assert.throws(() => session("accept"), /matching completed render/);
+  open("2D-Series", "The-Key");
+  const [character] = library("list", "Characters");
+  assert.equal(library("list", "two taps")[0].durationSec, 0.85);
+  const imported = library("use", character.id);
+  assert.equal(fs.readFileSync(imported.file, "utf8"), "// model");
+  save("../Characters/Mara.tsx", "// local edit");
+  assert.throws(() => library("use", character.id), /EEXIST/);
+  assert.equal(fs.readFileSync(imported.file, "utf8"), "// local edit");
+  open("3D/Standalone", "The-Key");
+  assert.deepEqual(library("list", "Characters"), []);
+  assert.throws(() => library("use", character.id), /renderer/);
+  assert.equal(fs.existsSync("../Episodes/episode-1/plan.json"), false);
+  reuseSound(workspace(), key, "public/sfx/reused.mp3");
+  assert.equal(fs.readFileSync("public/sfx/reused.mp3", "utf8"), "cached sound");
+  fs.mkdirSync("cpp3d/actions");
+  fs.mkdirSync(dir);
+  save(`${dir}/film.hpp`, '#include "actions/jump.hpp"\n// private scene');
+  save("cpp3d/actions/jump.hpp", "// portable motion");
+  save("cpp3d/actions/shake.hpp", "// unused");
+  const motion = { fps: 30, scenes: [{ characters: [], environmentId: "Room", sfx: [],
+    events: [{ type: "jump", durationInFrames: 12 }, { type: "shake", durationInFrames: 8 }] }] };
+  save("../Environments/Room.hpp", "// native set");
+  collectAssets(workspace(), motion, dir);
+  const actions = library("list").filter((e) => e.extension === "hpp" && e.category !== "Environments");
+  assert.deepEqual(actions.map((e) => e.name), ["jump"]);
+  open("3D/Series", "The-Key");
+  const action = library("use", actions[0].id);
+  assert.equal(fs.readFileSync(action.file, "utf8"), "// portable motion");
+});

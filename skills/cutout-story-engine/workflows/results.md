@@ -4,6 +4,8 @@ Read `references/platforms.md` (in this skill). Run this after an episode has be
 
 ## Gatekeeper
 
+In Studio, resolve the project before the episode number. Each standalone has its own episode 1; use the named film's `.work`, never another project's metrics.
+
 The episode must be recorded in `story-bible.json` `episodes` (by `/review`). If it is not, ask whether to run `/review` first.
 
 ## Steps

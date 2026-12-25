@@ -7,7 +7,7 @@
       "name": "cutout-story-engine",
       "source": "./",
       "description": "Plan, voice, lip-sync and render 9:16 stories with SVG puppets or Code to Video (C++).",
-      "version": "1.17.0"
+      "version": "1.18.0"
     }
   ]
 }

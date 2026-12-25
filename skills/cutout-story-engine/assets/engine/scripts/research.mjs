@@ -1,7 +1,7 @@
 import { execFile } from "node:child_process";
 import { homedir } from "node:os";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { isMain } from "./workspace.mjs";
 import { promisify } from "node:util";
 
 export const reachHome = path.join(homedir(), ".cutout-story-engine", "agent-reach");
@@ -55,7 +55,7 @@ export async function research([action, value, language, ...extra], execute = ru
   throw new Error('Usage: node scripts/research.mjs search "public topic" | subtitle <YouTube ID> <language code>');
 }
 
-if (path.resolve(process.argv[1] ?? "") === fileURLToPath(import.meta.url)) {
+if (isMain(import.meta.url)) {
   try {
     const results = await research(process.argv.slice(2));
     console.log(JSON.stringify(results));

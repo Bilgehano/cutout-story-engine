@@ -1,5 +1,7 @@
 # /research
 
+In Studio use `.engine/research/` for general discovery and the selected `.work/research/` for story-specific notes. Carry the chosen pitch into the project's brief, not the shared asset catalogue.
+
 1. **Start free.** Read `references/formats.md` and follow **Find an audience question** in `references/discovery.md`. For supplied video files use `npm run benchmark -- <file>` and local frames. Use public pages for supplied links. Default research window: last 90 days. Check publication dates; undated items are inspiration only.
 2. **Optional vidIQ.** Only when the creator requests performance research or a video breakdown, use the section below. Otherwise skip it, even if connected. If unavailable, declined or out of credits, proceed with what you have.
 3. **Record evidence.** Append dated observations to `research/supplied-<date>.md`, `research/agent-reach-<date>.md` or `research/vidiq-<date>.md` by actual source. Record URL or filename, creator, date, evidence type and only known metrics. Keep likes and views separate. Group reposts together. Promote a format pattern into the project's `research/formats.md` only when seen in videos from at least three independent creators. Cite each source, audience, date and corresponding baseline section. Keep weaker signals in the report. Flag conflicts with playbook gates; leave the installed skill unchanged.

@@ -6,6 +6,8 @@ For setup, trend research, story planning, rendering, render QA or posted video 
 
 Before executing `/create`, `/video`, `/review` or `/results`, verify that ALL of these exist:
 
+In Studio, follow `references/studio.md` in the skill. Run episode commands only in the selected project's `.work`. Resolve `.setup-complete` and `.env` below from `Studio/.engine`; keep the story bible, series settings and cast project-local.
+
 - `.setup-complete` with the MCP verification receipt; `/create` must also pass its live, read-only MCP check
 - `.env` containing a non-empty `ELEVENLABS_API_KEY`
 - `story-bible.json`
@@ -13,7 +15,7 @@ Before executing `/create`, `/video`, `/review` or `/results`, verify that ALL o
 
 If ANY are missing: **HALT IMMEDIATELY**, list exactly what is missing, and instruct the user to run `/setup` first. Do not write code, audio or scripts.
 
-After setup, `/create` owns every creative decision. The newest numbered `sessions/episode-N` is active, even if unfinished. `/video` builds missing puppets and sets, checks their stills and renders the locked plan without interviews or creative substitutions. Route unresolved planning decisions to `/create`. Generated components and audio are shared; the brief, design snapshots, timeline, stage receipts and produced episode data belong to their episode.
+After setup, `/create` owns every creative decision. The newest numbered `sessions/episode-N` **within the chosen project** is active, even if unfinished. `/video` builds missing puppets and sets, checks their stills and renders the locked plan without interviews or creative substitutions. Route unresolved planning decisions to `/create`. Only after explicit acceptance, run `npm run session -- accept` in Studio to record continuity and save reusable assets locally. Never upload automatically.
 
 ## 2. Code-Driven Art
 

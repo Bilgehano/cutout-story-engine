@@ -7,10 +7,9 @@
  */
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { projectRoot } from "./workspace.mjs";
 
-process.chdir(path.resolve(path.dirname(fileURLToPath(import.meta.url)), ".."));
+process.chdir(projectRoot());
 const latest = () => Math.max(0, ...(fs.existsSync("out") ? fs.readdirSync("out") : []).map((f) => /^episode-(\d+)$/.exec(f)?.[1]).filter(Boolean).map(Number));
 const number = Number(process.argv[2] ?? latest());
 const input = `out/episode-${number}/episode_${number}.mp4`;
