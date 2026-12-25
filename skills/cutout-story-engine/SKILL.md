@@ -45,7 +45,9 @@ Finish every authorized step, including checks and local saves, before handing b
 
 **Resume** on "continue", "what's next?" or a short answer: use the last pending decision and the selected project's `session -- summary`. For a locked Studio plan run `npm run session -- status` and follow `next`: `video` needs production approval, `check-attempt` requires inspection under the revision rules, `review` needs the current export verdict, `archive` or `share` means finish missing acceptance work, `await-results` means the local package is complete. For a draft resume `/create`. A lock, an old episode number, a file or a status hint is not consent. Ask if the pending decision or version is unclear. Never repeat a render, paid call or completed handoff just to resume.
 
-**`out/` layout.** Nothing lies loose in `out/`:
+**Studio delivery.** Only finished MP4 and cover PNG copies belong in `2D-Series`, `2D-Standalone` and `3D`. Use the delivery paths in `references/studio.md` for handoff. Work in `.engine/projects/` and keep the library under `.engine/Library/`.
+
+**Internal `out/` layout.** Nothing lies loose in `out/`:
 
 | Path | Holds |
 | --- | --- |
@@ -59,7 +61,7 @@ Finish every authorized step, including checks and local saves, before handing b
 
 ## Before any workflow
 
-**Library language.** Write all new and updated `Studio/Library/` entries and reusable `research/` records in English, regardless of the conversation or episode language. This includes file names, catalogue descriptions, reports, indexes, worksheet names and cells, hook examples and notes. Preserve source identifiers, URLs, dates, metrics and actual audience scope. Before handing off, check every changed file and worksheet for untranslated labels or prose. Reply in the creator's language; keep scripts, dialogue and on-screen story text in the episode language.
+**Library language.** Write all new and updated `Studio/.engine/Library/` entries and reusable `research/` records in English, regardless of the conversation or episode language. This includes file names, catalogue descriptions, reports, indexes, worksheet names and cells, hook examples and notes. Preserve source identifiers, URLs, dates, metrics and actual audience scope. Before handing off, check every changed file and worksheet for untranslated labels or prose. Reply in the creator's language; keep scripts, dialogue and on-screen story text in the episode language.
 
 1. **Find the project.** For `/setup` follow `workflows/setup.md` directly. If the workspace contains `Studio/.studio.json` or is inside a Studio, follow **Select a project** in `references/studio.md` before any episode commands. A legacy folder with `.cutout-engine.json` outside Studio stays in place. If neither exists, stop and request `/setup`.
 2. **Keep the engine current.** Run `node "<skill>/scripts/init.mjs" --sync` in the shared `Studio/.engine` or the legacy project. Project `open` refreshes its own working files. Report replacements briefly. If dependencies changed run `npm install` only in the shared engine or legacy project. Fix the skill, not a generated copy.

@@ -2,14 +2,14 @@ import fs from "node:fs";
 import path from "node:path";
 import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
-import { isMain, workspace } from "./workspace.mjs";
+import { fileHash, isMain, workspace } from "./workspace.mjs";
 
 const json = (file) => JSON.parse(fs.readFileSync(file, "utf8"));
 const hash = (bytes) => createHash("sha256").update(bytes).digest("hex");
 const categories = ["Characters", "Environments", "Animations", "Effects", "Transitions", "SoundEffects"];
 const animations = new Set(["characterEnter", "eyeLook", "mood", "jump", "eyes", "standUp", "fall", "walk", "mouthAlong", "doorState", "phoneVibrate"]);
 const fileFor = (entry) => `${entry.category}/${entry.id}.${entry.extension}`;
-const library = (studio) => path.join(studio.root, "Library");
+const library = (studio) => path.join(studio.engine, "Library");
 const remote = (studio) => path.join(library(studio), ".remote");
 const modelFolders = { Characters: "characters", Environments: "backgrounds" };
 const modelId = /^[A-Z][A-Za-z0-9]*$/;
@@ -33,17 +33,6 @@ function soundKey(cue) {
   const key = /^sfx\/([a-f0-9]{64})(?:\.lv\d+)?\.mp3$/.exec(cue.file)?.[1];
   if (!key) throw new Error(`Unexpected sound effect: ${cue.file}`);
   return key;
-}
-
-function fileHash(file) {
-  const fd = fs.openSync(file, "r");
-  const digest = createHash("sha256");
-  const buf = Buffer.alloc(1024 * 1024);
-  try {
-    let n;
-    while ((n = fs.readSync(fd, buf)) > 0) digest.update(buf.subarray(0, n));
-    return digest.digest("hex");
-  } finally { fs.closeSync(fd); }
 }
 
 export function renderReceipt(dir, output, plan) {
@@ -87,10 +76,10 @@ function writeCatalog(file, entries) {
 
 // Full stories stay local, separate from the reusable (potentially shared) asset catalogue.
 export function archiveScript(studio, plan, episode, receipt) {
-  const project = path.relative(studio.root, path.resolve(".."));
+  const project = path.join(studio.section, studio.name);
   const revision = hash(`${receipt.plan}:${receipt.timeline}`).slice(0, 12);
   const file = path.join("Library", "Scripts", project, `episode-${plan.episodeNumber}-${revision}.md`).split(path.sep).join("/");
-  const dest = path.join(studio.root, file);
+  const dest = path.join(studio.engine, file);
   fs.mkdirSync(path.dirname(dest), { recursive: true });
   if (!/^en(?:-|$)/i.test(plan.languageCode)) {
     return { file, needsTranslation: !fs.existsSync(dest) || !fs.statSync(dest).size };
@@ -207,7 +196,7 @@ function connect(studio) {
 
 function run(command, value) {
   const studio = workspace() ?? (path.basename(process.cwd()) === ".engine" && fs.existsSync("../.studio.json")
-    ? { root: path.resolve("..") } : null);
+    ? { root: path.resolve(".."), engine: process.cwd() } : null);
   if (!studio) throw new Error("Run from Studio's .engine or a project's .work folder.");
   if (command === "connect") return connect(studio);
   const root = library(studio);

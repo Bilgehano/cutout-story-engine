@@ -460,7 +460,7 @@ export function session(command, arg) {
     const entry = bible.episodes.find((e) => e.episodeNumber === latest);
     if (entry?.acceptedReceipt !== fingerprint(receiptFile)) return "review";
     const present = (file) => fs.existsSync(file) && fs.statSync(file).size > 0;
-    if (!entry.script || !present(path.join(studio.root, entry.script))) return "archive";
+    if (!entry.script || !present(path.join(studio.engine, entry.script))) return "archive";
     const rendered = fs.statSync(output).mtimeMs;
     const ready = [`${out}/share.md`, `${out}/cover.png`].every((file) => present(file) && fs.statSync(file).mtimeMs >= rendered);
     return ready && present(`${dir}/results.json`) ? "await-results" : "share";

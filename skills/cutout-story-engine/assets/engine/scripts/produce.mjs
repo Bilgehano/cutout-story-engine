@@ -22,7 +22,7 @@ import path from "node:path";
 import dotenv from "dotenv";
 import { session } from "./session.mjs";
 import { printFilm, checkTools } from "./cpp3d.mjs";
-import { projectRoot, shared, workspace } from "./workspace.mjs";
+import { exportEpisode, projectRoot, shared, workspace } from "./workspace.mjs";
 import { renderReceipt, reuseSound } from "./library.mjs";
 import { speechRequest, captionCues, captionChunks, fitScene } from "./performance.mjs";
 import { auditVideo, report as auditReport, lufs } from "./audit.mjs";
@@ -569,6 +569,7 @@ async function main() {
   fs.writeFileSync(`${dir}/audit.json`, `${JSON.stringify(audit, null, 2)}\n`);
   console.log(auditReport(audit));
   if (!audit.ok) warn(`Review ${dir}/audit.json with the creator. Keep the MP4 and audio; no automatic retry.`);
+  exportEpisode(studio, draft.episodeNumber);
   log(`Done: ${output}${warnings.length ? ` (${warnings.length} warning(s) above)` : ""}. Run /review next.`);
 }
 

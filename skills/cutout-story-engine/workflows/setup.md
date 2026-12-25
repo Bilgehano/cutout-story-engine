@@ -11,7 +11,7 @@ Keep the installed skill read-only. In the user's workspace, create or reopen `S
 Run `node -v` (Node 18+ required; if missing, stop and tell the user how to install it for their OS).
 
 1. Install or update the engine with this skill's installer, run from the project folder (the skill's own path, not the project's):
-   - New or existing Studio: `node "<skill>/scripts/studio.mjs" setup`. Continue in the printed `Studio/.engine` for all commands and files below except the client's MCP config. This prepares four empty sections and the local `Library`. For optional private sync follow `references/studio.md`. No repository creation, token prompt or upload.
+   - New or existing Studio: `node "<skill>/scripts/studio.mjs" setup`. For v1 follow the migration instructions in `references/studio.md` before setup. Continue in the printed `Studio/.engine` for all commands and files below except the client's MCP config. The four delivery sections contain only final videos and covers. Private projects and `Library` live inside `.engine`. For optional private sync follow `references/studio.md`. No repository creation, token prompt or upload.
    - Legacy project: `node "<skill>/scripts/init.mjs" --upgrade`. It refreshes engine files only, backs up replaced files to `.engine-backup/<timestamp>/` and preserves series data. Tell the user which files it replaced.
    - Projects from the old template layout (pipeline under `.github/skills/cutout-animator/`) upgrade the same way; afterwards the user may delete that old folder.
 2. Run `npm install` once in the shared engine or legacy project. A story folder never needs its own dependency install.

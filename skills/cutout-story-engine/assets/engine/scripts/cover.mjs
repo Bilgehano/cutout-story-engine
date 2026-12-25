@@ -13,7 +13,7 @@
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
-import { projectRoot } from "./workspace.mjs";
+import { exportEpisode, projectRoot, workspace } from "./workspace.mjs";
 import { storyFormat } from "./session.mjs";
 
 process.chdir(projectRoot());
@@ -48,6 +48,7 @@ if (episode.renderer === "code-to-video-cpp") {
   const frame = source.startFrame + Math.floor(source.durationInFrames / 2);
   execFileSync("ffmpeg", ["-v", "error", "-y", "-ss", String(frame / episode.fps), "-i", `${file}/episode_${number}.mp4`,
     "-frames:v", "1", "-update", "1", `${file}/cover.png`], { stdio: "inherit" });
+  exportEpisode(workspace(), number);
   console.log(`[cover] ${file}/cover.png: printed frame ${frame} from ${source.id}.`);
   process.exit(0);
 }
@@ -83,4 +84,5 @@ const output = `out/episode-${number}/cover.png`;
 fs.mkdirSync(path.dirname(output), { recursive: true });
 execFileSync("npx", ["remotion", "still", "src/index.ts", "Episode", output, "--props=src/data/cover.json", `--frame=${FRAMES - 1}`, "--log=error"],
   { stdio: "inherit", shell: process.platform === "win32" });
+exportEpisode(workspace(), number);
 console.log(`[cover] ${output}: scene ${source.id}, camera ${Math.round(x)},${Math.round(y)} x${zoom.toFixed(2)}. Check that the title card leaves the face and the outfit clear.`);

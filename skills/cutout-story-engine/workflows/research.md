@@ -2,7 +2,7 @@
 
 In Studio use `.engine/research/` for general discovery and the selected `.work/research/` for story-specific notes. Carry the chosen pitch into the project's brief, not the shared asset catalogue.
 
-When saving a study to the shared library, follow **Library language** in `SKILL.md`. Store the dated report and any workbook in `Studio/Library/Research/`, link them from the research note and library index, and keep previous batches intact. Separate spoken keywords, on-screen text, music and opening effects. Mark translated keywords as translations, not verbatim speech.
+When saving a study to the shared library, follow **Library language** in `SKILL.md`. Store the dated report and any workbook in `Studio/.engine/Library/Research/`, link them from the research note and library index, and keep previous batches intact. Separate spoken keywords, on-screen text, music and opening effects. Mark translated keywords as translations, not verbatim speech.
 
 **Hooks only** (including "viral hook writer"): for a supplied story, opening critique or alternative first seconds, read `references/formats.md` and run **Hook Writer** in `references/hook-writer.md` instead of the three-story pitch. Use the supplied material directly unless current research is requested; in that case do steps 1-3 first. Return the comparison and stop. Editing an actual episode belongs to `/create`.
 

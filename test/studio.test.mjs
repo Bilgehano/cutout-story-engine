@@ -27,9 +27,12 @@ test("Studio isolates projects, accepts only current renders and reuses the sele
   save(path.join(engine, ".setup-complete"), "elevenlabs-mcp:verified offline");
   save(path.join(engine, "bin", "rhubarb"), "fixture");
   save(path.join(engine, "story-bible.json"), { narratorVoiceId: plan.narratorVoiceId, characters: [{ id: "Private" }] });
-  const open = (section, name) => process.chdir(path.join(root, section, name, ".work"));
+  const open = (section, name) => process.chdir(path.join(engine, "projects", section, name, ".work"));
   const library = (...args) => JSON.parse(execFileSync(process.execPath, ["scripts/library.mjs", ...args], { encoding: "utf8", stdio: "pipe" }));
   for (const key of ["2D-Series", "2D-Standalone", "3D/Series", "3D/Standalone"]) studio("new", key, "The-Key");
+  for (const section of ["2D-Series", "2D-Standalone", "3D/Series", "3D/Standalone"]) {
+    assert.deepEqual(fs.readdirSync(path.join(root, section)), []);
+  }
   assert.throws(() => studio("new", "2D-Series", "../escape"));
   assert.throws(() => studio("new", "2D-Series", "The-Key"));
   assert.equal(JSON.parse(studio("list")).length, 4);
@@ -79,12 +82,12 @@ test("Studio isolates projects, accepts only current renders and reuses the sele
   save(`public/sfx/${key}.mp3`, "unreviewed replacement");
   assert.throws(() => session("accept"), /matching completed render/);
   assert.deepEqual(library("list"), []);
-  assert.equal(fs.existsSync(path.join(root, "Library", "Scripts")), false);
+  assert.equal(fs.existsSync(path.join(engine, "Library", "Scripts")), false);
   save(`public/sfx/${key}.mp3`, "cached sound");
   assert.equal(session("status").next, "review");
   const accepted = session("accept");
   assert.equal(accepted.assets.added, 6);
-  const script = path.join(root, accepted.script.file);
+  const script = path.join(engine, accepted.script.file);
   const archived = fs.readFileSync(script, "utf8");
   assert.match(archived, /0\.00-5\.00 s/);
   assert.match(archived, /Mara \(thought\).*private dialogue/);
@@ -105,12 +108,12 @@ test("Studio isolates projects, accepts only current renders and reuses the sele
   const translated = archiveScript(workspace(), { ...plan, languageCode: "de" }, read(`${dir}/episode.json`),
     { ...read(`${dir}/render.json`), plan: "b".repeat(64) });
   assert.equal(translated.needsTranslation, true);
-  assert.equal(fs.existsSync(path.join(root, translated.file)), false);
+  assert.equal(fs.existsSync(path.join(engine, translated.file)), false);
   assert.equal(read("story-bible.json").episodes.length, 1);
-  const catalog = read(path.join(root, "Library", "catalog.json"));
+  const catalog = read(path.join(engine, "Library", "catalog.json"));
   assert.equal(new Set(catalog.map((e) => e.category)).size, 6);
   for (const e of catalog) {
-    const contents = fs.readFileSync(path.join(root, "Library", e.category, `${e.id}.${e.extension}`), "utf8");
+    const contents = fs.readFileSync(path.join(engine, "Library", e.category, `${e.id}.${e.extension}`), "utf8");
     assert.doesNotMatch(contents, /secret plot|private dialogue|not used/);
   }
   studio("setup");
@@ -149,4 +152,99 @@ test("Studio isolates projects, accepts only current renders and reuses the sele
   open("3D/Series", "The-Key");
   const action = library("use", actions[0].id);
   assert.equal(fs.readFileSync(action.file, "utf8"), "// portable motion");
+});
+
+test("migrate v1 projects and Library once, exposing only independent copies of finished media", (t) => {
+  const temp = fs.mkdtempSync(path.join(os.tmpdir(), "studio migration-"));
+  t.after(() => fs.rmSync(temp, { recursive: true, force: true }));
+  const studio = (...args) => execFileSync(process.execPath, [cli, ...args], { cwd: temp, encoding: "utf8", stdio: "pipe" });
+  const root = path.join(temp, "Studio");
+  const engine = path.join(root, ".engine");
+  const mkdir = (dir) => fs.mkdirSync(dir, { recursive: true });
+  mkdir(path.join(root, "Library"));
+  save(path.join(root, ".studio.json"), { version: 1, syncLibrary: false });
+  save(path.join(root, ".gitignore"), "*\n");
+  save(path.join(root, "Library", "catalog.json"), []);
+  save(path.join(root, "Library", "keep.txt"), "library");
+  const repo = path.join(temp, "repo");
+  mkdir(repo);
+  const git = (cwd, ...args) => execFileSync("git", args, { cwd, encoding: "utf8", stdio: "pipe" }).trim();
+  git(repo, "init", "-q");
+  git(repo, "-c", "user.name=Test", "-c", "user.email=test@example.invalid", "commit", "--allow-empty", "-qm", "fixture");
+  git(repo, "remote", "add", "origin", repo);
+  git(repo, "worktree", "add", "--detach", path.join(root, "Library", ".remote"));
+  mkdir(path.join(engine, "research"));
+  save(path.join(engine, "research", "notes.md"), "[source](../../Library/keep.txt)");
+  const sections = ["2D-Standalone", "2D-Series", "3D/Standalone", "3D/Series"];
+  for (const section of sections) {
+    const dir = path.join(root, section, "My-Story");
+    const work = path.join(dir, ".work");
+    mkdir(work);
+    save(path.join(work, ".studio-project.json"), { section });
+    const link = (real, alias) => {
+      mkdir(path.join(dir, real));
+      mkdir(path.dirname(path.join(dir, alias)));
+      fs.symlinkSync(path.join(dir, real), path.join(dir, alias), "junction");
+    };
+    link("Renders", ".work/out");
+    link("Episodes", ".work/sessions");
+    if (section.startsWith("2D")) link(".work/src/components/characters", "Characters");
+    else link("Characters", ".work/cpp3d/characters");
+    save(path.join(dir, "Characters", "actor"), "model");
+    save(path.join(dir, "Episodes", "notes"), "script");
+    for (const n of section.endsWith("Series") ? [1, 2] : [1]) {
+      const out = path.join(dir, "Renders", `episode-${n}`);
+      mkdir(path.join(out, "revisions"));
+      save(path.join(out, "revisions", "old.mp4"), "old");
+      save(path.join(out, `episode_${n}.mp4`), `${section}-${n}`);
+      save(path.join(out, "cover.png"), "cover");
+      save(path.join(out, "sheet.png"), "sheet");
+    }
+  }
+  assert.throws(() => studio("setup"), /migrate/);
+  const collision = path.join(root, "3D", "Standalone", "My-Story-cover.png");
+  save(collision, "user cover");
+  assert.throws(() => studio("migrate"), /Output already exists/);
+  assert.equal(fs.readFileSync(collision, "utf8"), "user cover");
+  assert.ok(fs.existsSync(path.join(root, "Library", "keep.txt")));
+  assert.equal(fs.existsSync(path.join(engine, "projects")), false);
+  fs.unlinkSync(collision);
+  // Resume a move interrupted before the project's absolute links were retargeted.
+  const moved = path.join(engine, "projects", "2D-Standalone", "My-Story");
+  mkdir(path.dirname(moved));
+  fs.renameSync(path.join(root, "2D-Standalone", "My-Story"), moved);
+  studio("migrate");
+  studio("migrate");
+  assert.equal(JSON.parse(studio("list")).length, 4);
+  assert.equal(fs.existsSync(path.join(root, "Library")), false);
+  assert.equal(fs.readFileSync(path.join(engine, "Library", "keep.txt"), "utf8"), "library");
+  const cache = path.join(engine, "Library", ".remote");
+  assert.ok(git(repo, "worktree", "list", "--porcelain").includes("Studio/.engine/Library/.remote"));
+  assert.equal(git(cache, "status", "--porcelain"), "");
+  assert.equal(git(cache, "remote", "get-url", "origin"), repo);
+  git(cache, "fetch", "origin", "HEAD");
+  assert.equal(fs.readFileSync(path.join(engine, "research", "notes.md"), "utf8"), "[source](../Library/keep.txt)");
+  assert.match(fs.readFileSync(path.join(root, ".gitignore"), "utf8"), /^\/\.engine\/$/m);
+  assert.match(fs.readFileSync(path.join(root, ".gitignore"), "utf8"), /^\*$/m);
+  for (const section of sections) {
+    const work = path.join(engine, "projects", section, "My-Story", ".work");
+    const serial = section.endsWith("Series");
+    const folder = path.join(root, section, serial ? "My-Story" : "");
+    const base = serial ? "episode-1" : "My-Story";
+    assert.deepEqual(fs.readdirSync(folder).sort(), (serial ? ["episode-1", "episode-2"] : [base])
+      .flatMap((stem) => [`${stem}.mp4`, `${stem}-cover.png`]).sort());
+    assert.equal(fs.readFileSync(path.join(work, "sessions", "notes"), "utf8"), "script");
+    assert.equal(fs.readFileSync(path.join(work, "out", "episode-1", "revisions", "old.mp4"), "utf8"), "old");
+    assert.equal(fs.readFileSync(path.join(work, section.startsWith("2D") ? "src/components" : "cpp3d", "characters", "actor"), "utf8"), "model");
+    const target = path.join(folder, `${base}.mp4`);
+    const internal = path.join(work, "out", "episode-1", "episode_1.mp4");
+    assert.equal(fs.readFileSync(target, "utf8"), `${section}-1`);
+    save(internal, "new take");
+    studio("export", section, "My-Story");
+    assert.equal(fs.readFileSync(target, "utf8"), "new take");
+    save(target, "user edit");
+    assert.throws(() => studio("export", section, "My-Story"), /edited file/);
+    assert.equal(fs.readFileSync(internal, "utf8"), "new take");
+    assert.equal(fs.readFileSync(target, "utf8"), "user edit");
+  }
 });

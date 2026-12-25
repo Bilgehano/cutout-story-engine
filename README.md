@@ -120,8 +120,8 @@ Open your agent in a workspace outside the skill checkout. Use the same workspac
 1. **setup**: creates `Studio/`, installs the shared engine, Rhubarb and local Agent Reach, verifies ElevenLabs and sets the default storyteller. It offers vidIQ separately.
 2. **research** (optional): explores your topic and presents three original ideas. It keeps dated pitches and their sources in `research/ideas-YYYY-MM-DD.md` and supported format patterns in `research/formats.md`.
 3. **create**: start with a sentence. Choose a complete story (recommended) or continuing episodes, in either 2D comic or full 3D. Attach a style reference or put images in the project's `References/` to skip the style question. A broad theme gets three choices; a selected idea, specific premise or planned episode goes straight to writing. The agent proposes a scene-by-scene script before generating media.
-4. **video**: checks SVG artwork using stills or rehearses a short C++ shot, records audio and renders once to `Renders/episode-<n>/episode_<n>.mp4`. Standalone covers omit episode numbers.
-5. **review**: follows the render automatically and inspects the existing MP4, sheet and local audit. Small differences are notes. Serious issues are flagged for your decision. Only after you accept the export does the agent record continuity, collect reusable assets, archive the screenplay locally under `Studio/Library/Scripts/` and prepare the share kit and results template. Scripts stay out of the shared asset catalogue.
+4. **video**: checks SVG artwork using stills or rehearses a short C++ shot, records audio and renders once. The delivery folders receive only the MP4 and its PNG cover. Standalone covers omit episode numbers.
+5. **review**: follows the render automatically and inspects the existing MP4, sheet and local audit. Small differences are notes. Serious issues are flagged for your decision. Only after you accept the export does the agent record continuity, collect reusable assets, archive the screenplay locally under `Studio/.engine/Library/Scripts/` and prepare the share kit and results template. Scripts stay out of the shared asset catalogue.
 6. **results**: after posting, send the TikTok Studio and Instagram insights (screenshots are fine). It compares episodes per platform against your own median and comparable genre videos you pick, reads the retention curve, and writes up to three fixes that the next **create** applies automatically.
 
 The agent asks for the next decision at each handoff, including separate permission for paid audio and retries. Say “what's next?” to resume a project. After script lock, `npm run session -- status` in the project's `.work` reports `next` based on the current export and saved files. It never grants approval or posts a video.
@@ -150,7 +150,7 @@ Gemini is off by default, even with a key. Only for a requested external review,
 
 ## Updating
 
-Update the skill the way you installed it: `/plugin marketplace update cutout-story-engine` for Claude Code, or `git pull` in the clone for the local Copilot marketplace or linked skill. Start a new session to pick up changes. Workflows refresh the shared engine and project templates, backing up replaced files to `.engine-backup/`. Existing single-folder projects upgrade in place. Your stories, references, voice settings, generated models, caches and renders stay where they are.
+Update the skill the way you installed it: `/plugin marketplace update cutout-story-engine` for Claude Code, or `git pull` in the clone for the local Copilot marketplace or linked skill. Start a new session to pick up changes. Workflows refresh the shared engine and project templates, backing up replaced files to `.engine-backup/`. Existing single-folder projects upgrade in place. For Studio v1, close active renders, back up Studio and run `node "<skill>/scripts/studio.mjs" migrate` from its parent. This moves projects and the library into `.engine` and copies the current videos and covers out without rendering again.
 
 Coming from the old template repository (pipeline under `.github/skills/cutout-animator/`)? Install the skill and run setup in that folder; it upgrades in place.
 
@@ -158,16 +158,21 @@ Coming from the old template repository (pipeline under `.github/skills/cutout-a
 
 ```text
 Studio/
-  2D-Series/       NightShift/      # one folder per continuing series
-  2D-Standalone/   TheSpareKey/     # one folder per independent film
+  2D-Series/NightShift/
+    episode-1.mp4
+    episode-1-cover.png
+  2D-Standalone/
+    TheSpareKey.mp4
+    TheSpareKey-cover.png
   3D/
-    Series/        Orbit/
-    Standalone/    PaperMoon/
-  Library/                         # local reusable assets and English-language research archives
-  .engine/                         # shared scripts, dependencies, tools and defaults
+    Series/Orbit/                  # same numbering as 2D series
+    Standalone/                    # named MP4 and cover pairs
+  .engine/                         # private, ignored by Git
+    Library/                       # assets, research and scripts
+    projects/<section>/<name>/     # sources, sessions, QA and original renders
 ```
 
-The project names above are examples. Each story has `Characters/`, `Environments/`, `References/`, `Episodes/` and `Renders/`. Find the script in `Episodes/episode-N/plan.json`. Ask for the next episode by series name, or a new standalone film for a fresh folder. Run episode commands in the project's `.work/` directory. Back up the **whole Studio**, including hidden files, preserving directory links. Do not commit the Studio to Git.
+The project names above are examples. Run episode commands in the private project's `.work/` directory. Its sibling `Episodes/episode-N/plan.json` holds the script. `Renders/` keeps the originals and previous versions. Run `node "<skill>/scripts/studio.mjs" export <section> <name>` to restore missing delivery copies without rendering. Move aside any edited copy first. Back up the **whole Studio**, including hidden files, preserving directory links. Do not commit the Studio to Git.
 
 **Library:** `npm run session -- accept` checks the reviewed export before indexing the models, effects, transitions, animation and sound used in it. Matching sound effects can be reused without a new request. Browse with `npm run library -- list`, inspect a selection with `npm run library -- get <id>` and import inspected source with `npm run library -- use <id>`. Project files are never overwritten. An existing private repository can optionally supply a read-only catalogue; [Studio instructions](skills/cutout-story-engine/references/studio.md) cover connection. Setup neither creates a repository nor uploads your work.
 
