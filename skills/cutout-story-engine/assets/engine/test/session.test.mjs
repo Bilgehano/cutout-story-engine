@@ -225,16 +225,16 @@ test("an existing key does not opt into Gemini or start media processing", () =>
     const result = spawnSync(process.execPath, [`scripts/${command}.mjs`, "missing.mp4"], {
       encoding: "utf8", env: { ...process.env, GEMINI_API_KEY: "offline-test" },
     });
-
-    test("optional Gemini analysis stops on a busy response without retrying other models", async (t) => {
-      const { analyseMedia } = await import("../scripts/gemini.mjs");
-      const request = t.mock.method(globalThis, "fetch", async () => ({ ok: false, status: 503 }));
-      await assert.rejects(analyseMedia("fixture", "audio/mp3", "Check the voice"), /HTTP 503/);
-      assert.equal(request.mock.callCount(), 1);
-    });
     assert.notEqual(result.status, 0);
     assert.match(result.stderr, /--gemini/);
   }
+});
+
+test("optional Gemini analysis stops on a busy response without retrying other models", async (t) => {
+  const { analyseMedia } = await import("../scripts/gemini.mjs");
+  const request = t.mock.method(globalThis, "fetch", async () => ({ ok: false, status: 503 }));
+  await assert.rejects(analyseMedia("fixture", "audio/mp3", "Check the voice"), /HTTP 503/);
+  assert.equal(request.mock.callCount(), 1);
 });
 
 test("approved artwork is locked, states are checked and reuse plans stay short", (t) => {
