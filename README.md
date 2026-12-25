@@ -121,8 +121,10 @@ Open your agent in a workspace outside the skill checkout. Use the same workspac
 2. **research** (optional): explores your topic and presents three original ideas. It keeps dated pitches and their sources in `research/ideas-YYYY-MM-DD.md` and supported format patterns in `research/formats.md`.
 3. **create**: start with a sentence. Choose a complete story (recommended) or continuing episodes, in either 2D comic or full 3D. Attach a style reference or put images in the project's `References/` to skip the style question. A broad theme gets three choices; a selected idea, specific premise or planned episode goes straight to writing. The agent proposes a scene-by-scene script before generating media.
 4. **video**: checks SVG artwork using stills or rehearses a short C++ shot, records audio and renders once to `Renders/episode-<n>/episode_<n>.mp4`. Standalone covers omit episode numbers.
-5. **review**: inspects the existing MP4, sheet and local audit. Small differences are notes. Serious issues are flagged for your decision. Only after you accept the export does the agent record continuity, collect reusable assets and write the share kit.
+5. **review**: follows the render automatically and inspects the existing MP4, sheet and local audit. Small differences are notes. Serious issues are flagged for your decision. Only after you accept the export does the agent record continuity, collect reusable assets, archive the screenplay locally under `Studio/Library/Scripts/` and prepare the share kit and results template. Scripts stay out of the shared asset catalogue.
 6. **results**: after posting, send the TikTok Studio and Instagram insights (screenshots are fine). It compares episodes per platform against your own median and comparable genre videos you pick, reads the retention curve, and writes up to three fixes that the next **create** applies automatically.
+
+The agent asks for the next decision at each handoff, including separate permission for paid audio and retries. Say “what's next?” to resume a project. After script lock, `npm run session -- status` in the project's `.work` reports `next` based on the current export and saved files. It never grants approval or posts a video.
 
 ### Native 3D
 
@@ -161,7 +163,7 @@ Studio/
   3D/
     Series/        Orbit/
     Standalone/    PaperMoon/
-  Library/                         # local reusable assets
+  Library/                         # local reusable assets and English-language research archives
   .engine/                         # shared scripts, dependencies, tools and defaults
 ```
 

@@ -18,7 +18,9 @@ Review the existing MP4 locally. For `look: "cpp3d"`, follow **Review** in `refe
 
 Report a short list with times and impact. Note minor offsets, baseline misses and subjective delivery without making changes. If a key line is missing, the file is broken, sync is unusable or essential text is hidden, label it a blocker and wait for the creator's decision. Only `/video` handles approved retries. Give one suggestion for the next story. For weak performance or reference comparisons use `references/benchmark.md`.
 
-**Only after explicit acceptance** in Studio run `npm run session -- accept` in the selected `.work`. This records the episode once and collects used models, animation and effect presets, transitions and SFX in `Studio/Library`. Report added items; on a receipt mismatch stop and identify the mismatch without rerendering. For legacy projects only, record it manually once in `story-bible.json` `episodes`: `{ "episodeNumber", "title", "languageCode", "summary", "cliffhanger", "characters", "environments", "durationSec", "renderedAt" }`. Only for serials, mark the corresponding `series.json` arc beat `played: true`. Save explicit story lessons in `series.json` `rules`, and creator-wide preferences in `~/.cutout-story-engine/profile.json` `rules`. Do not turn an accepted imperfection into a mandatory fix.
+Show the reviewed version. Ask explicitly whether to accept this export, archive its script and assets locally and prepare the share kit, or request changes or pause. Approval of a script or a render attempt is not approval of the finished video.
+
+**Only after explicit acceptance** in Studio run `npm run session -- accept` in the selected `.work`. Follow **Reuse and acceptance** in `references/studio.md` to verify the script and assets. Report used vs newly added items separately from the script; on a receipt mismatch stop and identify the mismatch without rerendering. For legacy projects only, record it manually once in `story-bible.json` `episodes`: `{ "episodeNumber", "title", "languageCode", "summary", "cliffhanger", "characters", "environments", "durationSec", "renderedAt" }`. Only for serials, mark the corresponding `series.json` arc beat `played: true`. Save explicit story lessons in `series.json` `rules`, and creator-wide preferences in `~/.cutout-story-engine/profile.json` `rules`. Do not turn an accepted imperfection into a mandatory fix.
 
 ## 4. Share kit
 
@@ -29,3 +31,5 @@ After acceptance write `out/episode-N/share.md` in the episode language (`refere
 - **Checklist:** face visible on cover, captions inside safe zones, bright first two seconds with a spoken hook. Standalone posts promise no sequel.
 
 Run `npm run results -- init N` if the results file is missing. Request TikTok Studio and Instagram insights at about 24 h, 72 h and 7 days for `/results` (retention, watch time, full-watch or skip rate, traffic sources, likes, comments, shares, saves and follows).
+
+Verify the MP4, cover, script archive (Studio), `share.md` and results template before declaring the package complete. On resume preserve existing captions and metrics; finish only missing or stale work. Use **Keep the workflow moving** in `SKILL.md` for the next decision.

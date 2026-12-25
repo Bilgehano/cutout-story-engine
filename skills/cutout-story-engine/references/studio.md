@@ -26,6 +26,8 @@ Before planning new assets or coding a new effect, run `npm run library -- list 
 
 After the creator accepts the reviewed MP4, `npm run session -- accept` records continuity and indexes only assets used in that export. Repeating it does not duplicate entries. It never renders, purchases audio or uploads files. A review request alone is not acceptance.
 
+**Local script archive.** `script.file` is relative to Studio, under `Library/Scripts/<section>/<project>/`. The filename distinguishes episodes and revisions. This readable screenplay is separate from `catalog.json` and the private remote. The original locked plan stays in the project. If `script.needsTranslation` is true, write an English translation to that exact path now, labelled with the source language. Use the approved scene order, fitted times, action beats, speakers, speech modes, lines and sound cues. Keep identifiers intact and omit account settings, voice IDs, cache paths and private notes. Verify every scene and spoken line against the accepted timeline; never mark a missing or partial translation complete. For a previously accepted export missing its script, verify the same version and rerun `accept` only with established approval. Preserve prior versions and stop on conflicting edits.
+
 ## Private catalogue (optional)
 
 Local `Studio/Library` works without GitHub. Leave `syncLibrary` off until the owner requests connection to an existing private repository and has Git read access. The repository needs a root `catalog.json` (initially `[]`) and selected files at `<category>/<id>.<extension>` matching that index. `Studio/.studio.json` holds its `owner/repository` name, never a token.

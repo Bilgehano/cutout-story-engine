@@ -85,6 +85,36 @@ function writeCatalog(file, entries) {
   fs.renameSync(tmp, file);
 }
 
+// Full stories stay local, separate from the reusable (potentially shared) asset catalogue.
+export function archiveScript(studio, plan, episode, receipt) {
+  const project = path.relative(studio.root, path.resolve(".."));
+  const revision = hash(`${receipt.plan}:${receipt.timeline}`).slice(0, 12);
+  const file = path.join("Library", "Scripts", project, `episode-${plan.episodeNumber}-${revision}.md`).split(path.sep).join("/");
+  const dest = path.join(studio.root, file);
+  fs.mkdirSync(path.dirname(dest), { recursive: true });
+  if (!/^en(?:-|$)/i.test(plan.languageCode)) {
+    return { file, needsTranslation: !fs.existsSync(dest) || !fs.statSync(dest).size };
+  }
+
+  const seconds = (frame) => (frame / episode.fps).toFixed(2);
+  const lines = [`# ${plan.title}`, "", `${plan.languageCode} | ${seconds(episode.totalDurationInFrames)} seconds | ${episode.scenes.length} scenes`,
+    "", plan.summary, "", `**Opening:** ${plan.openingHook}`, ""];
+  if (episode.scenes.length !== plan.scenes.length) throw new Error("Script and timeline have different scene counts.");
+  for (const [i, scene] of episode.scenes.entries()) {
+    const shot = plan.scenes[i];
+    if (scene.id !== shot.id) throw new Error(`Script and timeline differ at scene ${i + 1}.`);
+    lines.push(`## ${i + 1}. ${scene.id} | ${seconds(scene.startFrame)}-${seconds(scene.startFrame + scene.durationInFrames)} s | ${scene.environmentId}`,
+      "", shot.beats.join(" "), "");
+    for (const line of scene.segments) lines.push(`**${line.speakerId} (${line.lineType}):** ${line.text}`, "");
+    for (const cue of scene.sfx) if (cue.prompt) lines.push(`**Sound:** ${cue.prompt}`, "");
+  }
+  lines.push(`**Ending:** ${plan.ending}`, "", `**Closing:** ${plan.closingHook}`, "");
+  const text = lines.join("\n");
+  if (!fs.existsSync(dest)) fs.writeFileSync(dest, text, { flag: "wx" });
+  else if (fs.readFileSync(dest, "utf8") !== text) throw new Error(`Archived script changed: ${file}`);
+  return { file, needsTranslation: false };
+}
+
 export function collectAssets(studio, episode, dir) {
   const root = library(studio);
   const index = path.join(root, "catalog.json");

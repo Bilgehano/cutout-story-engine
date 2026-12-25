@@ -79,3 +79,5 @@ Report the result. If unavailable, give the specific reason and the same command
 ## Optional - vidIQ for `/research`
 
 After ElevenLabs, offer vidIQ once for optional performance research. If accepted, merge `vidiq` with URL `https://mcp.vidiq.com/mcp` into the same client's HTTP MCP configuration as ElevenLabs, preserving other servers. Have the creator approve and sign in through their client, then verify with the free `vidiq_balance` lookup. If declined or unavailable, explain that story ideas work without it and continue. Never block setup on vidIQ or start paid searches here.
+
+After setup, use **Keep the workflow moving** in `SKILL.md` to ask for the next story decision.

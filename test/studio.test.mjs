@@ -5,7 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import test from "node:test";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { collectAssets, renderReceipt, reuseSound } from "../skills/cutout-story-engine/assets/engine/scripts/library.mjs";
+import { archiveScript, collectAssets, renderReceipt, reuseSound } from "../skills/cutout-story-engine/assets/engine/scripts/library.mjs";
 import { workspace } from "../skills/cutout-story-engine/assets/engine/scripts/workspace.mjs";
 
 const cli = fileURLToPath(new URL("../skills/cutout-story-engine/scripts/studio.mjs", import.meta.url));
@@ -57,7 +57,9 @@ test("Studio isolates projects, accepts only current renders and reuses the sele
   save("../Characters/Unused.tsx", "// not used");
   session("finish-character");
   session("finish-environment");
+  assert.equal(session("status").next, "video");
   save(`${dir}/render.started`, "fixture");
+  assert.equal(session("status").next, "check-attempt");
   assert.throws(() => execFileSync(process.execPath, ["scripts/produce.mjs"], { stdio: "pipe" }), /already has a render/);
   assert.throws(() => session("accept"), /matching completed render/);
   const key = "a".repeat(64);
@@ -66,18 +68,44 @@ test("Studio isolates projects, accepts only current renders and reuses the sele
   fs.mkdirSync("out/episode-1");
   save(output, "export");
   save(`${dir}/episode.json`, { fps: 30, totalDurationInFrames: 150, scenes: [{
+    id: "wait", startFrame: 0, durationInFrames: 150,
     characters: [{ characterId: "Mara" }], environmentId: "Hall", transition: "flash",
     events: [{ type: "jump", characterId: "Mara", durationInFrames: 15 },
       { type: "title", value: "secret plot", durationInFrames: 20 }],
-    sfx: [{ file: `sfx/${key}.lv16.mp3`, prompt: "two taps", durationSec: 0.85 }], segments: [{ text: "private dialogue" }],
+    sfx: [{ file: `sfx/${key}.lv16.mp3`, prompt: "two taps", durationSec: 0.85 }],
+    segments: [{ speakerId: "Mara", lineType: "thought", text: "private dialogue" }],
   }] });
   save(`${dir}/render.json`, renderReceipt(dir, output, session("video").plan));
   save(`public/sfx/${key}.mp3`, "unreviewed replacement");
   assert.throws(() => session("accept"), /matching completed render/);
   assert.deepEqual(library("list"), []);
+  assert.equal(fs.existsSync(path.join(root, "Library", "Scripts")), false);
   save(`public/sfx/${key}.mp3`, "cached sound");
-  assert.equal(session("accept").assets.added, 6);
+  assert.equal(session("status").next, "review");
+  const accepted = session("accept");
+  assert.equal(accepted.assets.added, 6);
+  const script = path.join(root, accepted.script.file);
+  const archived = fs.readFileSync(script, "utf8");
+  assert.match(archived, /0\.00-5\.00 s/);
+  assert.match(archived, /Mara \(thought\).*private dialogue/);
+  assert.ok(archived.includes(plan.scenes[0].beats[0]));
+  assert.doesNotMatch(archived, /EXAMPLE_|offline-test|secret plot|\.mp3/);
+  assert.equal(session("status").next, "share");
+  save("out/episode-1/cover.png", "cover");
+  save("out/episode-1/share.md", "kit");
+  save(`${dir}/results.json`, { episode: 1 });
+  assert.equal(session("status").next, "await-results");
+  save(script, "local edit");
+  assert.throws(() => session("accept"), /Archived script changed/);
+  assert.equal(fs.readFileSync(script, "utf8"), "local edit");
+  fs.unlinkSync(script);
+  assert.equal(session("status").next, "archive");
   assert.equal(session("accept").assets.added, 0);
+  assert.equal(fs.readFileSync(script, "utf8"), archived);
+  const translated = archiveScript(workspace(), { ...plan, languageCode: "de" }, read(`${dir}/episode.json`),
+    { ...read(`${dir}/render.json`), plan: "b".repeat(64) });
+  assert.equal(translated.needsTranslation, true);
+  assert.equal(fs.existsSync(path.join(root, translated.file)), false);
   assert.equal(read("story-bible.json").episodes.length, 1);
   const catalog = read(path.join(root, "Library", "catalog.json"));
   assert.equal(new Set(catalog.map((e) => e.category)).size, 6);
@@ -89,7 +117,10 @@ test("Studio isolates projects, accepts only current renders and reuses the sele
   studio("open", "2D-Standalone", "The-Key");
   assert.equal(read("../Episodes/episode-1/plan.json").title, plan.title);
   save(output, "different export");
+  assert.equal(session("status").next, "check-attempt");
   assert.throws(() => session("accept"), /matching completed render/);
+  save(`${dir}/render.json`, renderReceipt(dir, output, session("video").plan));
+  assert.equal(session("status").next, "review");
   open("2D-Series", "The-Key");
   const [character] = library("list", "Characters");
   assert.equal(library("list", "two taps")[0].durationSec, 0.85);

@@ -8,7 +8,7 @@ import dotenv from "dotenv";
 import { direct, withIntro } from "./direct.mjs";
 import { rehearse, requireRehearsal, styleNumber } from "./cpp3d.mjs";
 import { isMain, shared, workspace } from "./workspace.mjs";
-import { collectAssets, renderReceipt } from "./library.mjs";
+import { archiveScript, collectAssets, renderReceipt } from "./library.mjs";
 const json = (file) => JSON.parse(fs.readFileSync(file, "utf8"));
 const validate = new Ajv({ allErrors: true }).compile(json(new URL("./plan.schema.json", import.meta.url)));
 const check = (ok, message) => { if (!ok) throw new Error(message); };
@@ -446,6 +446,25 @@ export function session(command, arg) {
   };
   const scan = () => Object.fromEntries(Object.keys(kinds).map((kind) => [kind, inventory(plan, bible, kind)]));
   let missing = scan();
+  const out = `out/episode-${latest}`;
+  const output = `${out}/episode_${latest}.mp4`;
+  const receiptFile = `${dir}/render.json`;
+  const currentReceipt = () => {
+    if (![receiptFile, output, `${dir}/episode.json`].every((file) => fs.existsSync(file))) return null;
+    const receipt = json(receiptFile);
+    return isDeepStrictEqual(receipt, renderReceipt(dir, output, plan)) ? receipt : null;
+  };
+  const nextStep = () => {
+    if (![`${dir}/render.started`, receiptFile, output, `${out}/episode_${latest}.raw.mp4`].some((file) => fs.existsSync(file))) return "video";
+    if (missing.character.length || missing.environment.length || !currentReceipt()) return "check-attempt";
+    const entry = bible.episodes.find((e) => e.episodeNumber === latest);
+    if (entry?.acceptedReceipt !== fingerprint(receiptFile)) return "review";
+    const present = (file) => fs.existsSync(file) && fs.statSync(file).size > 0;
+    if (!entry.script || !present(path.join(studio.root, entry.script))) return "archive";
+    const rendered = fs.statSync(output).mtimeMs;
+    const ready = [`${out}/share.md`, `${out}/cover.png`].every((file) => present(file) && fs.statSync(file).mtimeMs >= rendered);
+    return ready && present(`${dir}/results.json`) ? "await-results" : "share";
+  };
   if (command === "lock") {
     const errors = gate(plan);
     planned(!errors.length, `Retention gates failed (references/benchmark.md):\n- ${errors.map((e) => `[${e.key}] ${e.message}`).join("\n- ")}\nFix the plan; only the creator can waive a gate in series.json waivers.`);
@@ -470,22 +489,26 @@ export function session(command, arg) {
     if (style) requireRehearsal(dir, plan, style);
     if (command === "accept") {
       check(studio, "Use /review for legacy projects. Studio acceptance requires a Studio project.");
-      const output = `out/episode-${latest}/episode_${latest}.mp4`;
-      check(fs.existsSync(`${dir}/render.json`) && fs.existsSync(output) &&
-        isDeepStrictEqual(json(`${dir}/render.json`), renderReceipt(dir, output, plan)), "No matching completed render for this plan. Review the current export first.");
+      const receipt = currentReceipt();
+      check(receipt, "No matching completed render for this plan. Review the current export first.");
       const episode = json(`${dir}/episode.json`);
+      const script = archiveScript(studio, plan, episode, receipt);
       const assets = collectAssets(studio, episode, dir);
       const entry = { episodeNumber: latest, title: plan.title, languageCode: plan.languageCode, summary: plan.summary,
+        acceptedReceipt: fingerprint(receiptFile), script: script.file,
         cliffhanger: plan.ending, characters: plan.characters.map((a) => a.id), environments: plan.environments.map((a) => a.id),
         durationSec: episode.totalDurationInFrames / episode.fps, renderedAt: fs.statSync(output).mtime.toISOString() };
       const index = bible.episodes.findIndex((e) => e.episodeNumber === latest);
       if (index < 0) bible.episodes.push(entry);
       else Object.assign(bible.episodes[index], entry);
       saveBible(bible);
-      return { dir, accepted: latest, assets };
+      return { dir, accepted: latest, assets, script };
     }
   } else check(command === "status", `Unknown session command: ${command}`);
-  return { dir, plan, bible, missing, ...(command === "status" ? { gates: gate(plan) } : {}), ...(["lock", "status"].includes(command) ? { warnings: lint(plan) } : {}) };
+  return { dir, plan, bible, missing,
+    ...(command === "status" ? { gates: gate(plan) } : {}),
+    ...(command === "status" && studio ? { next: nextStep() } : {}),
+    ...(["lock", "status"].includes(command) ? { warnings: lint(plan) } : {}) };
 }
 
 if (isMain(import.meta.url)) {

@@ -1,6 +1,6 @@
 ---
 name: cutout-story-engine
-description: Make vertical animated shorts using React/SVG in 2D or Code to Video (C++) in 3D. Use for cutout-story-engine Studio setup or upgrades, choosing a series or standalone project, reusing library assets, researching trends, pitching stories, writing or comparing viral hooks for youth Shorts, Reels and TikTok, planning or revising an episode, choosing a cpp-3d-styles look, rendering a locked script, reviewing or accepting a render, or analysing posted results. Supports Studio and legacy .cutout-engine.json projects.
+description: Make vertical animated shorts using React/SVG in 2D or Code to Video (C++) in 3D. Use for cutout-story-engine Studio setup or upgrades, choosing a series or standalone project, reusing library assets, researching trends, pitching stories, writing or comparing viral hooks for youth Shorts, Reels and TikTok, planning or revising an episode, choosing a cpp-3d-styles look, rendering a locked script, reviewing or accepting a render, archiving a script, analysing posted results, or resuming a video workflow ("what's next?"). Supports Studio and legacy .cutout-engine.json projects.
 license: MIT
 ---
 
@@ -19,7 +19,7 @@ Plan the story and shooting script (`create`), produce a voiced 1080x1920, 30 FP
 | Research a topic, find trends or viral formats, suggest three story ideas, or write/critique hooks without editing an episode | `workflows/research.md` |
 | Start a series or standalone story, select a 3D style, develop an idea, plan the next episode or revise a script | `workflows/create.md` |
 | "Make the video": build missing characters/sets and render the locked script | `workflows/video.md` |
-| A quality check of the rendered episode, then the share kit (captions, hashtags, cover) for posting | `workflows/review.md` |
+| Review, accept, archive or prepare a share kit for a rendered episode | `workflows/review.md` |
 | How a posted episode performed: TikTok or Instagram numbers, screenshots, "how did it do?" | `workflows/results.md` |
 | Compare with reference or viral videos, or find out why an episode underperformed | `references/benchmark.md` (measure, compare, then `/create` the rewrite) |
 
@@ -28,6 +28,22 @@ Resolve `<skill>` to the directory containing this `SKILL.md`, including when lo
 **One project folder is one format.** Resolve continuity (`standalone` recommended or `serial`) separately from appearance (`cel` comic or `cpp3d` native 3D). Preserve legacy `lowpoly` SVG projects. Use the creator's references before offering styles. Reuse `series.json` on later requests.
 
 **3D selection, creation, revision, render or review:** load `references/cpp3d.md` and follow the pinned **Code to Video (C++)** skill for the entire film. The SVG art contracts, automatic camera, transitions and effects pack below apply only to `cel` and `lowpoly`.
+
+## Keep the workflow moving
+
+Finish every authorized step, including checks and local saves, before handing back. At each decision **ask the next concrete question now** in the creator's language (`ask_user` when available). State what is ready and what a yes will do. Offer a pause. Wait for the answer, then load the selected workflow and continue immediately to the next decision. Never make the creator type "what's next?" or repeat a choice. Respect a limited request (e.g. hooks only), a decline or a stop.
+
+| Decision point | Handoff |
+| --- | --- |
+| Setup complete | Ask whether to explore ideas or start from a brief. |
+| Pitches ready | Ask which numbered idea to script. Carry the choice straight into `/create`. |
+| Script presented | Ask to approve this version and proceed to `/video` or revise it. Identify any paid audio separately. |
+| Stills checked, production not yet approved | Ask for one render and separate permission for any new paid audio. Skip permission already granted for this version. |
+| Render complete | Continue directly into local `/review` on this MP4. Show it with the verdict and ask whether to accept and archive it or request changes. |
+| Export explicitly accepted | Finish `/review` steps 3-4 together: continuity, archive, share kit and results template. Verify and report the saved paths and counts. |
+| Package complete | Posting belongs to the creator. Ask whether to wait for metrics, analyse supplied results or start another story. Start `/results` only with real post data. After analysis ask whether to apply the findings to the next story. |
+
+**Resume** on "continue", "what's next?" or a short answer: use the last pending decision and the selected project's `session -- summary`. For a locked Studio plan run `npm run session -- status` and follow `next`: `video` needs production approval, `check-attempt` requires inspection under the revision rules, `review` needs the current export verdict, `archive` or `share` means finish missing acceptance work, `await-results` means the local package is complete. For a draft resume `/create`. A lock, an old episode number, a file or a status hint is not consent. Ask if the pending decision or version is unclear. Never repeat a render, paid call or completed handoff just to resume.
 
 **`out/` layout.** Nothing lies loose in `out/`:
 
@@ -42,6 +58,8 @@ Resolve `<skill>` to the directory containing this `SKILL.md`, including when lo
 | `out/environments/<Id>.png` | set stills and checks (`<Id>_check.png`) |
 
 ## Before any workflow
+
+**Library language.** Write all new and updated `Studio/Library/` entries and reusable `research/` records in English, regardless of the conversation or episode language. This includes file names, catalogue descriptions, reports, indexes, worksheet names and cells, hook examples and notes. Preserve source identifiers, URLs, dates, metrics and actual audience scope. Before handing off, check every changed file and worksheet for untranslated labels or prose. Reply in the creator's language; keep scripts, dialogue and on-screen story text in the episode language.
 
 1. **Find the project.** For `/setup` follow `workflows/setup.md` directly. If the workspace contains `Studio/.studio.json` or is inside a Studio, follow **Select a project** in `references/studio.md` before any episode commands. A legacy folder with `.cutout-engine.json` outside Studio stays in place. If neither exists, stop and request `/setup`.
 2. **Keep the engine current.** Run `node "<skill>/scripts/init.mjs" --sync` in the shared `Studio/.engine` or the legacy project. Project `open` refreshes its own working files. Report replacements briefly. If dependencies changed run `npm install` only in the shared engine or legacy project. Fix the skill, not a generated copy.
