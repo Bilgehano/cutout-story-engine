@@ -138,6 +138,8 @@ On new installs and upgrades, **setup** runs `node scripts/setup-research.mjs` i
 
 For a new topic, the agent first considers your references and recent notes. Where useful it sends a generic topic to YouTube and public web search for Reddit and can read a YouTube caption excerpt. Ask for **offline ideas** to skip external searches. If Python or the sources are unavailable, you still get original ideas, not claims of a verified trend. Only **research** can spend vidIQ credits, after you approve the budget.
 
+[Hook Writer](skills/cutout-story-engine/references/hook-writer.md) compares five ways into the same story for youth scripts and new briefs without a specified audience. For a text-only comparison, try **"Give me two English hooks for a teen Short about a solo singer winning best duet. Keep the ending: a friend was singing through a vent."** You get two opening shots, titles and lines, the next beat and a recommendation without starting an episode.
+
 ### Revisions and optional analysis
 
 Ask for a review without starting another render. After an existing or failed render, `npm run produce` stops before spending credits. Only after explicit approval for one retry use `npm run produce -- --approve-rerender`. This uses cached audio only; add `--approve-audio` only with separate permission for new ElevenLabs charges. `--no-render` prepares media before a first render and can cost credits; it is not a review command.

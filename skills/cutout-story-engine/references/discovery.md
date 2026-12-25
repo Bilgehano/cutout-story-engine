@@ -13,6 +13,8 @@ Use this pass once per new brief. `/create` uses free discovery only. `/research
 
 ## Pitch and hand off
 
+For a teen or young adult audience, or a new brief with no audience specified, use the **Pitch** pass in `references/hook-writer.md` before presenting the ideas. A youth audience is a working assumption, not a change to saved settings.
+
 Give **three numbered original ideas** in the creator's language. Each line has a visible opening, a consequence that makes the problem worse, and a concrete payoff. Change the conflict and outcome between options, not just the names. Use patterns, never a source's plot, dialogue, characters or jokes.
 
 - Standalone: resolve the central question in this video. Serial: resolve the incident and leave a new thread consistent with the arc. If continuity is undecided, pitch self-contained incidents that can work either way.

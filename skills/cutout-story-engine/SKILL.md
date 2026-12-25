@@ -1,6 +1,6 @@
 ---
 name: cutout-story-engine
-description: Make vertical animated shorts using React/SVG in 2D or Code to Video (C++) in 3D. Use for cutout-story-engine Studio setup or upgrades, choosing a series or standalone project, reusing library assets, researching trends or pitching stories, planning or revising an episode, choosing a cpp-3d-styles look, rendering a locked script, reviewing or accepting a render, or analysing posted results. Supports Studio and legacy .cutout-engine.json projects.
+description: Make vertical animated shorts using React/SVG in 2D or Code to Video (C++) in 3D. Use for cutout-story-engine Studio setup or upgrades, choosing a series or standalone project, reusing library assets, researching trends, pitching stories, writing or comparing viral hooks for youth Shorts, Reels and TikTok, planning or revising an episode, choosing a cpp-3d-styles look, rendering a locked script, reviewing or accepting a render, or analysing posted results. Supports Studio and legacy .cutout-engine.json projects.
 license: MIT
 ---
 
@@ -16,7 +16,7 @@ Plan the story and shooting script (`create`), produce a voiced 1080x1920, 30 FP
 | --- | --- |
 | Start in a new folder, install Agent Reach for story research, connect ElevenLabs or vidIQ, update the engine | `workflows/setup.md` |
 | Find a Studio project, reuse assets or connect a private library | `references/studio.md` |
-| Research a topic, find trends or viral formats, suggest three story ideas without starting an episode | `workflows/research.md` |
+| Research a topic, find trends or viral formats, suggest three story ideas, or write/critique hooks without editing an episode | `workflows/research.md` |
 | Start a series or standalone story, select a 3D style, develop an idea, plan the next episode or revise a script | `workflows/create.md` |
 | "Make the video": build missing characters/sets and render the locked script | `workflows/video.md` |
 | A quality check of the rendered episode, then the share kit (captions, hashtags, cover) for posting | `workflows/review.md` |
