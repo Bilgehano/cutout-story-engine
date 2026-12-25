@@ -70,7 +70,7 @@ Episodes of 60-95 s therefore qualify, and the first 5 s decide which views coun
 
 - The first 2 seconds are the hook. A steep drop there means the opening frame failed; a slow slide across the whole curve means the middle sags.
 - The caption and on-screen title carry search words in the episode language. A search view needs about 30 s watched to count for rewards, so name the topic plainly ("Nachbar", "Horror", "Was würdest du tun?").
-- Put every episode in a series playlist and name it "Folge N" in the caption after the hook. Part 2 typically gets a fraction of part 1's views, so every episode must stand alone.
+- For serials only, put each episode in a series playlist and name it "Folge N" after the hook. Standalone posts have no episode label.
 - Pin the A/B question as the first comment. Answer early comments; a creator reply to a comment can open the next episode's hook.
 
 ## 3. Instagram
@@ -130,7 +130,7 @@ Read the retention curve first, then the ratios. Each fix names the playbook rul
 | Steep drop before 2 s (TikTok), or skip rate above our median (Instagram) | The first frame does not read: dark, wide or no face, no spoken promise, no movement | Close-up face plus title plus spoken hook within 0.5 s; an everyday threat in the first sentence (playbook sections 2 and 12) |
 | Holds 3 s, then falls through 5-10 s | The premise is unclear, or a black card or recap comes too early | Narrator says the premise by 5 s; no time card before it (playbook section 2) |
 | Even slide through the middle | Seconds without new information, a repeated tactic, long shots | Evidence every 4-5 s, cuts every 1.5-3 s, merge repeated pleas (`screenwriting.md` section 3, playbook section 12) |
-| Drop at one timestamp | Something specific there: a long dark shot, a quiet line, an unclear sound | Check that second with `/review` and Gemini; fix the beat |
+| Drop at one timestamp | Something specific there: a long dark shot, a quiet line, an unclear sound | Check that second locally with `/review`; apply the lesson to the next script |
 | Good watch time, low shares or sends | Nothing to pass on: the twist is spoiled or the ending is safe | Protect the twist; an A/B choice where both options cost; a line that names who to send it to (`screenwriting.md` section 5) |
 | Many views, few comments | The A/B question is obvious or missing | Equally tempting options; pin the question (playbook section 10) |
 | Good per-view ratios, low views | Distribution, not the story | Posting time, search words, Trial Reels, playlist; do not rewrite the format on this alone |

@@ -7,8 +7,7 @@
  *   node scripts/audit.mjs out/episode-2/episode_2.mp4 [--out sessions/episode-2/audit.json]
  *   node scripts/audit.mjs out/environments/Hallway.png   # a set still: brightness and colour only
  *
- * Exit code 1 when a check fails. `produce` runs it after every render; /video does not hand over a
- * failing render, /review does not approve one.
+ * Exit code 1 when a threshold is missed. Report findings; only the creator can approve another pass.
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -74,7 +73,7 @@ export function auditVideo(file) {
 
 export function report(result) {
   const lines = result.checks.map((c) => `${c.ok ? "ok  " : c.soft ? "low " : "FAIL"} ${c.key}: ${c.value} (want ${c.want})`);
-  return `[audit] ${result.file}\n${lines.join("\n")}${result.ok ? "\n[audit] passed" : "\n[audit] FAILED: fix the sets (brightness, colour) or the plan (pace, silence) and render again"}`;
+  return `[audit] ${result.file}\n${lines.join("\n")}${result.ok ? "\n[audit] passed" : "\n[audit] Baseline missed. Report the findings; ask before another render or audio generation."}`;
 }
 
 if (path.resolve(process.argv[1] ?? "") === fileURLToPath(import.meta.url)) {

@@ -1,6 +1,6 @@
 # Format library: what breaks out in animated du/you story shorts
 
-Measured 2026-12-19 with vidIQ (`/research`). German captions, posted after 2026-09-01, audience Germany 14-25. Sources: three outlier searches (concept, format, hook), five second-by-second breakdowns of the closest outliers (30-130x their creator's median), and the four creator references in `benchmark.md`. Every pattern below appeared in at least two of them. `/research` adds new findings at the end with their date. When a finding is older than three months, re-check it before relying on it.
+Measured 2026-12-19 with vidIQ (`/research`). German captions, posted after 2026-09-01, audience Germany 14-25. Sources: three outlier searches (concept, format, hook), five second-by-second breakdowns of the closest outliers (30-130x their creator's median), and the four creator references in `benchmark.md`. Every pattern below appeared in at least two of them. When a finding is older than three months, re-check it before relying on it.
 
 `/create` picks one entry from each table (hook family, escalation engine, ending), names them in `brief.md`, and builds the beat list on them.
 
@@ -88,4 +88,4 @@ Season (Germany): December Weihnachten/Wichteln/Silvester, January Zeugnis/Vors√
 
 ## 7. Updates
 
-Add new `/research` findings here with the date, the sources (account, views, x median) and which section they change.
+Project-specific updates live in `research/formats.md` alongside the research reports, separate from this shared baseline.

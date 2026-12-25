@@ -1,6 +1,6 @@
 # /setup
 
-Run the steps in order. Stop and report on any failure; never fake a passing check.
+Run the steps in order. Stop and report on required failures. Optional research failures must be reported but never block story creation.
 
 ## Step 0 - Project folder
 
@@ -11,8 +11,8 @@ The project is the folder the user opened; never create, choose or move to anoth
 Run `node -v` (Node 18+ required; if missing, stop and tell the user how to install it for their OS). The project is the folder the user is working in; the engine lives in this skill under `assets/engine/`.
 
 1. Install or update the engine with this skill's installer, run from the project folder (the skill's own path, not the project's):
-   - New project: `node <skill>/scripts/init.mjs`
-   - Existing project: `node <skill>/scripts/init.mjs --upgrade` (every other workflow runs `--sync`, which does the same only when the engine changed). It refreshes engine files only, backs up every file it replaces to `.engine-backup/<timestamp>/`, and never touches `story-bible.json`, `sessions/`, `.env`, generated characters and environments, audio caches or `out/`. Tell the user which files it replaced.
+   - New project: `node "<skill>/scripts/init.mjs"`
+   - Existing project: `node "<skill>/scripts/init.mjs" --upgrade` (every other workflow runs `--sync`, which does the same only when the engine changed). It refreshes engine files only, backs up every file it replaces to `.engine-backup/<timestamp>/`, and never touches `story-bible.json`, `sessions/`, `.env`, generated characters and environments, audio caches or `out/`. Tell the user which files it replaced.
    - Projects from the old template layout (pipeline under `.github/skills/cutout-animator/`) upgrade the same way; afterwards the user may delete that old folder.
 2. Run `npm install`.
 
@@ -38,13 +38,20 @@ If `rhubarb` is missing, install it automatically. The user must NEVER have to d
 
 Only if the automated GitHub download fails because of network/firewall restrictions (API or asset request blocked, timeout, DNS/proxy error) do you **STOP**, state the error, and ask the user to download the matching zip from https://github.com/DanielSWolf/rhubarb-lip-sync/releases and extract it (binary plus `res/` folder) into `bin/`; then continue once they confirm.
 
+## Step 2a - Install free story research (optional dependency)
+
+On new installs **and upgrades**, run `node scripts/setup-research.mjs` from the project unless the creator declines or requests offline setup. This installs the pinned open-source Agent Reach CLI with Python 3.10+ in `~/.cutout-story-engine/agent-reach`, shared across this user's projects. It reuses an existing installation and checks YouTube search, captions and public Reddit search locally. No global packages, browser login, Cloud subscription or paid test query. Do not run Agent Reach's own `setup`.
+
+Report the result. If unavailable, give the specific reason and the same command to retry later, then continue. Local references and original story ideas work without it. No automatic reinstall during `/create`, `/research` or engine sync.
+
 ## Step 3 - ElevenLabs API key & MCP
 
 1. Check for a non-empty `ELEVENLABS_API_KEY` in `.env` without printing it. If missing, ask the user to populate it locally using `.env.example`.
 2. Verify the key works: `GET https://api.elevenlabs.io/v1/user` with header `xi-api-key`. On 401, ask for a new key.
 3. Configure the [official hosted MCP server](https://elevenlabs.io/docs/eleven-api/resources/mcp-server) (`https://api.elevenlabs.io/v1/mcp`) for the agent you are running in, merging into existing config and keeping unrelated servers:
+   - GitHub Copilot app or CLI (including Astra): use project `.mcp.json` with `mcpServers` from `assets/mcp/claude-code.mcp.json`, shared with Claude Code. Reuse an existing `.github/mcp.json` if there is no `.mcp.json`; the latter takes precedence. If the file uses bare server names, merge just the `elevenlabs` entry at the top level. Have the user approve the server and sign in in the app's project MCP settings or the CLI's `/mcp` dashboard.
+   - GitHub Copilot inside VS Code: `.vscode/mcp.json` with `servers` from `assets/mcp/vscode.mcp.json`. Copilot CLI does not read this file.
    - Claude Code: project `.mcp.json` from `assets/mcp/claude-code.mcp.json`; the user authorizes it with `/mcp`.
-   - VS Code / GitHub Copilot: `.vscode/mcp.json` from `assets/mcp/vscode.mcp.json`.
    - Antigravity: workspace `.agents/mcp_config.json` from `assets/mcp/antigravity.mcp.json` (surfaces that read global config: `~/.gemini/config/mcp_config.json`); authenticate under Manage MCP Servers, or `/mcp` in the CLI.
    - Any other agent: add an HTTP MCP server named `elevenlabs` with that URL in the agent's own MCP config.
    The server uses OAuth, not the REST API key. Have the user authorize the matching ElevenLabs workspace in their client. Discover the server's tools and perform an authenticated, read-only voice lookup. If the server is absent, disconnected, or the lookup fails, stop before marking setup complete. A config file or successful REST request alone does not pass.
@@ -65,8 +72,8 @@ Only if the automated GitHub download fails because of network/firewall restrict
 1. Copy `story-bible.template.json` to `story-bible.json` (do not overwrite an existing `story-bible.json` without asking) and set `planTier`, `defaultLanguage`, `narratorVoiceId` (leave `voiceModel` null; the first lock pins it), keeping `characters: []`, `environments: []`, `episodes: []`.
 2. Run `npm run typecheck`, `npm test` and `npx remotion compositions src/index.ts`. All must succeed; fix issues before continuing.
 3. Only after the live MCP lookup and engine checks succeed, write `.setup-complete` as `elevenlabs-mcp:verified <ISO timestamp>`.
-4. Confirm setup is complete. The next step is `/create`.
+4. Confirm setup in the creator's language. Explain that they can start with one sentence or attach a style reference. Leave format and style selection to the first `/create`; do not create a default `series.json`.
 
 ## Optional - vidIQ for `/research`
 
-`/research` reads live TikTok and Instagram outliers through the vidIQ connector (search "vidIQ" in the connector directory and connect it; the free plan has 150 credits a month). Without it, `/research` works from links and files the creator supplies. Mention it once at the end of setup; never block setup on it.
+After ElevenLabs, offer vidIQ once for optional performance research. If accepted, merge `vidiq` with URL `https://mcp.vidiq.com/mcp` into the same client's HTTP MCP configuration as ElevenLabs, preserving other servers. Have the creator approve and sign in through their client, then verify with the free `vidiq_balance` lookup. If declined or unavailable, explain that story ideas work without it and continue. Never block setup on vidIQ or start paid searches here.

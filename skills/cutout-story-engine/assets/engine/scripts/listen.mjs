@@ -1,13 +1,12 @@
 #!/usr/bin/env node
 /**
  * listen.mjs: let Gemini listen to the rendered episode (or any audio file) and write a review.
- * Claude cannot hear audio; this script sends the soundtrack to the Gemini API with the episode's
- * timeline and returns a timestamped critique that Claude can read and act on.
+ * Opt-in only: sends the soundtrack and episode timeline for a timestamped critique.
  *
  * Usage:
- *   node scripts/listen.mjs                      review out/episode-N/episode_N.mp4 (newest session)
- *   node scripts/listen.mjs --file public/sfx/x.mp3 --ask "Is this sound unpleasant?"
- *   node scripts/listen.mjs --model gemini-2.5-pro
+ *   node scripts/listen.mjs --gemini            review out/episode-N/episode_N.mp4 (newest session)
+ *   node scripts/listen.mjs --gemini --file public/sfx/x.mp3 --ask "Is this sound unpleasant?"
+ *   node scripts/listen.mjs --gemini --model gemini-2.5-pro
  * Writes sessions/episode-N/listen.md (episode mode) and prints it.
  * Needs GEMINI_API_KEY in .env. Audio is sent to Google.
  */
@@ -15,16 +14,14 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
-import dotenv from "dotenv";
+import { fileURLToPath } from "node:url";
+import { analyseMedia, requireGemini } from "./gemini.mjs";
 
-const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$1")), "..");
-dotenv.config({ path: path.join(ROOT, ".env"), quiet: true });
-const key = process.env.GEMINI_API_KEY;
-if (!key) { console.error("[listen] GEMINI_API_KEY missing in .env"); process.exit(1); }
+const ROOT = fileURLToPath(new URL("../", import.meta.url));
 
 const args = process.argv.slice(2);
+requireGemini(args);
 const opt = (name) => { const i = args.indexOf(`--${name}`); return i >= 0 ? args[i + 1] : undefined; };
-const models = opt("model") ? [opt("model")] : ["gemini-3.8-flash", "gemini-3.1-pro-preview", "gemini-3.5-flash"];
 
 const fmt = (sec) => `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, "0")}.${Math.floor((sec % 1) * 10)}`;
 
@@ -49,43 +46,20 @@ function toMp3(src) {
 
 async function ask(audioPath, prompt) {
   const data = fs.readFileSync(audioPath).toString("base64");
-  // Busy servers (503), quota spikes (429) and header timeouts are common on the free tier: retry with waits.
-  for (const wait of [0, 15000, 45000, 90000]) {
-    if (wait) { console.error(`[listen] all models busy; retrying in ${wait / 1000}s`); await new Promise((r) => setTimeout(r, wait)); }
-    for (const model of models) {
-      let res, j;
-      try {
-        res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
-          method: "POST",
-          headers: { "content-type": "application/json", "x-goog-api-key": key },
-          body: JSON.stringify({
-            contents: [{ role: "user", parts: [{ inline_data: { mime_type: "audio/mp3", data } }, { text: prompt }] }],
-            generationConfig: { temperature: 0.3 },
-          }),
-        });
-        j = await res.json();
-      } catch (error) {
-        console.error(`[listen] ${model}: ${error.cause?.code ?? error.message}`);
-        continue;
-      }
-      if (!res.ok) { console.error(`[listen] ${model}: ${res.status} ${j.error?.message ?? ""}`.slice(0, 300)); continue; }
-      const text = j.candidates?.[0]?.content?.parts?.map((p) => p.text ?? "").join("") ?? "";
-      if (text.trim()) return { model, text };
-    }
-  }
-  throw new Error("no Gemini model answered");
+  fs.rmSync(audioPath);
+  return analyseMedia(data, "audio/mp3", prompt, opt("model"));
 }
 
 const file = opt("file");
 if (file) {
   const mp3 = toMp3(path.resolve(ROOT, file));
   const { model, text } = await ask(mp3, opt("ask") ?? "Describe this audio clip precisely: what it sounds like, how pleasant or unpleasant it is, its loudness and any artefacts.");
-  fs.rmSync(mp3, { force: true });
   console.log(`# ${path.basename(file)} (${model})\n\n${text}`);
 } else {
   const sessions = fs.readdirSync(path.join(ROOT, "sessions")).filter((d) => /^episode-\d+$/.test(d)).sort((a, b) => +a.split("-")[1] - +b.split("-")[1]);
   const dir = path.join(ROOT, "sessions", sessions.at(-1));
   const { ep, text: tl } = timeline();
+  if (sessions.at(-1) !== `episode-${ep.episodeNumber}`) throw new Error("Render does not match the active session. No audio sent.");
   const mp4 = path.join(ROOT, `out/episode-${ep.episodeNumber}/episode_${ep.episodeNumber}.mp4`);
   const mp3 = toMp3(mp4);
   const extra = opt("ask") ? `\nThe creator especially wants to know: ${opt("ask")}\n` : "";
@@ -105,7 +79,6 @@ Listen to the whole audio and answer in English, as a list sorted by time, each 
 Cover: (1) any sound effect that is unpleasant, gross, wet, synthetic, too loud or does not match its label; (2) pacing: stretches that feel slow, dead air, lines that drag; (3) voice acting per character: emotion, energy, whether a delivery contradicts its line, whispers, unnatural pronunciation or a foreign accent for this language; (4) mix: music too loud or quiet, ambience, sudden level jumps.
 End with the 5 most important fixes, most important first.`;
   const { model, text } = await ask(mp3, prompt);
-  fs.rmSync(mp3, { force: true });
   const out = `# Gemini listening review (${model}, ${new Date().toISOString()})\n\n${text}\n`;
   fs.writeFileSync(path.join(dir, "listen.md"), out);
   console.log(out);

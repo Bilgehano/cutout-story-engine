@@ -20,7 +20,7 @@ The episode must be recorded in `story-bible.json` `episodes` (by `/review`). If
    - Run `npm run results -- --at <age> --out research/results-<date>.md` with the age all episodes share.
    - Read each platform separately: the retention curve first, then the ratios against our median, the previous episode and the peers.
    - Keep the rung of every claim (`platforms.md` section 1).
-   - Look for the cause in the episode itself: open `sessions/episode-N/plan.json` and the timeline at the second where the curve drops, and watch that moment with a still or `npm run watch -- <render> --ask "<what happens at m:ss>"`.
+   - Look for the cause in the episode itself: compare `sessions/episode-N/plan.json` and the timeline to the frame extracted from the MP4 at the second where the curve drops.
 4. **Diagnose.**
    - Use the table in `platforms.md` section 5.
    - Name at most three fixes, most important first. For each give:

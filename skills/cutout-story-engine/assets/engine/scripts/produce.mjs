@@ -8,7 +8,7 @@
  *                     -> npx remotion render Episode out/episode-<n>/episode_<n>.mp4
  *                        (the previous render moves to out/episode-<n>/revisions/)
  *
- * Usage: node scripts/produce.mjs [--no-render] [--keep-timing]
+ * Usage: node scripts/produce.mjs [--no-render] [--keep-timing] [--approve-rerender] [--approve-audio]
  *
  * Timing is fitted to the recorded speech: a line longer than its slot pushes everything after it
  * (and the scene end) later, and a slot with more than FIT_SLACK seconds of trailing silence is
@@ -75,7 +75,8 @@ async function elevenPost(endpoint, body, label) {
       new Error(`${label} failed (HTTP ${response.status}): ${detail}`),
       { status: response.status },
     );
-    const retryable = response.status === 429 || response.status >= 500;
+    // Only a rejected rate-limited request is safe to retry; a failed POST may already have been billed.
+    const retryable = response.status === 429;
     if (!retryable || attempt === 4) {
       break;
     }
@@ -86,10 +87,16 @@ async function elevenPost(endpoint, body, label) {
   throw lastError;
 }
 
+let allowNewAudio = false;
+class AudioApprovalRequired extends Error {}
+
 async function cachedAudio(dir, hash, generate) {
   const file = path.join("public", dir, `${hash}.mp3`);
   if (fs.existsSync(file) && fs.statSync(file).size > 0) {
     return { file, publicPath: `${dir}/${hash}.mp3`, cached: true };
+  }
+  if (!allowNewAudio) {
+    throw new AudioApprovalRequired(`Uncached ${dir} for an existing production. Ask the creator before spending ElevenLabs credits (--approve-audio).`);
   }
   fs.writeFileSync(file, await generate());
   return { file, publicPath: `${dir}/${hash}.mp3`, cached: false };
@@ -417,6 +424,18 @@ async function main() {
   const skipRender = process.argv.includes("--no-render");
 
   const { dir, plan: draft, bible } = session("video");
+  const outDir = `out/episode-${draft.episodeNumber}`;
+  const output = `${outDir}/episode_${draft.episodeNumber}.mp4`;
+  const raw = `${outDir}/episode_${draft.episodeNumber}.raw.mp4`;
+  const props = `${dir}/episode.json`;
+  const attempt = `${dir}/render.started`;
+  const repeat = [output, raw, attempt].some((file) => fs.existsSync(file));
+  if (repeat && (skipRender || !process.argv.includes("--approve-rerender"))) {
+    fail(`Episode ${draft.episodeNumber} already has a render or an attempted render. Keep the existing files. Ask the creator before a full retry (--approve-rerender).`);
+  }
+  allowNewAudio = (!repeat && !fs.existsSync(props)) || process.argv.includes("--approve-audio");
+  // Claim the first pass before any paid work. A failed render also needs approval to retry.
+  if (!skipRender && !repeat) fs.writeFileSync(attempt, new Date().toISOString(), { flag: "wx" });
 
   for (const dir of ["audio", "sfx", "ambience", "lipsync", "music"]) {
     fs.mkdirSync(path.join("public", dir), { recursive: true });
@@ -464,9 +483,7 @@ async function main() {
     for (const t of takes) {
       const diff = t.db - median;
       if (Math.abs(diff) > 4) {
-        const msg = `${t.scene}: "${t.text.slice(0, 30)}" is ${Math.abs(diff).toFixed(1)} dB ${diff > 0 ? "louder" : "quieter"} than ${speaker}'s usual level (${diff > 0 ? "shouted?" : "whispered?"}). Re-record it with brighter tags (the plan line's tags/intent), do not keep it: a dark, quiet narrator loses viewers.`;
-        warnings.push(msg);
-        log(`WARNING: ${msg}`);
+        warn(`${t.scene}: "${t.text.slice(0, 30)}" is ${Math.abs(diff).toFixed(1)} dB ${diff > 0 ? "louder" : "quieter"} than ${speaker}'s usual level. Advisory only; keep the take.`);
       }
     }
   }
@@ -479,6 +496,7 @@ async function main() {
       // Takes are levelled to LEVEL.speech, so the bed sits at a fixed distance under the voice.
       music = await musicBed(musicSpec, startFrame / FPS, LEVEL.speech);
     } catch (error) {
+      if (error instanceof AudioApprovalRequired) throw error;
       warn(`No music bed: ${error.message}`);
     }
   } else {
@@ -497,56 +515,64 @@ async function main() {
     totalDurationInFrames: startFrame,
     scenes,
   };
-  fs.writeFileSync("src/data/episode.json", `${JSON.stringify(episode, null, 2)}\n`);
   const planned = draft.scenes.reduce((n, s) => n + Math.round(s.durationSec * FPS), 0);
-  fs.writeFileSync(`${dir}/timing.json`, `${JSON.stringify({ plannedSec: planned / FPS, fittedSec: startFrame / FPS, changes: ctx.changes }, null, 2)}\n`);
+  const timing = { plannedSec: planned / FPS, fittedSec: startFrame / FPS, changes: ctx.changes };
+  const saveTimeline = () => {
+    fs.writeFileSync(props, `${JSON.stringify(episode, null, 2)}\n`);
+    fs.copyFileSync(props, "src/data/episode.json");
+    fs.writeFileSync(`${dir}/timing.json`, `${JSON.stringify(timing, null, 2)}\n`);
+  };
   if (ctx.changes.length) {
     const longer = ctx.changes.filter((c) => c.seconds > 0).length;
     log(`Timing fitted to the recorded speech: ${longer} slot(s) lengthened, ${ctx.changes.length - longer} tightened, ` +
       `${(planned / FPS).toFixed(1)}s -> ${(startFrame / FPS).toFixed(1)}s (details in ${dir}/timing.json).`);
   }
-  const props = `${dir}/episode.json`;
-  fs.copyFileSync("src/data/episode.json", props);
   log(
-    `episode.json written: ${startFrame} frames (${(startFrame / FPS).toFixed(1)}s). ` +
+    `Timeline: ${startFrame} frames (${(startFrame / FPS).toFixed(1)}s). ` +
       `TTS new/cached ${stats.ttsNew}/${stats.ttsCached}, SFX ${stats.sfxNew}/${stats.sfxCached}, ` +
       `ambience ${stats.ambNew}/${stats.ambCached}, music ${stats.musicNew}/${stats.musicCached}. New TTS characters billed: ${stats.chars}.`,
   );
 
   if (skipRender) {
+    saveTimeline();
     log("--no-render set: skipping Remotion render.");
     return;
   }
   // Each episode keeps its own folder: the current render, its sheet, QA stills and earlier renders.
-  const outDir = `out/episode-${draft.episodeNumber}`;
   fs.mkdirSync(`${outDir}/revisions`, { recursive: true });
-  const output = `${outDir}/episode_${draft.episodeNumber}.mp4`;
-  const raw = `${outDir}/episode_${draft.episodeNumber}.raw.mp4`;
-  if (fs.existsSync(output)) {
-    const stamp = fs.statSync(output).mtime.toISOString().slice(0, 16).replace(/[-:]/g, "").replace("T", "-");
-    fs.renameSync(output, `${outDir}/revisions/episode_${draft.episodeNumber}_${stamp}.mp4`);
-    const sheet = `${outDir}/sheet.png`;
-    if (fs.existsSync(sheet)) fs.renameSync(sheet, `${outDir}/revisions/sheet_${stamp}.png`);
-  }
+  const pendingProps = `${dir}/episode.pending.json`;
+  const pending = `${outDir}/episode_${draft.episodeNumber}.pending.mp4`;
+  fs.writeFileSync(pendingProps, JSON.stringify(episode));
   log(`Rendering ${output} ...`);
   const render = spawnSync(
     "npx",
-    ["remotion", "render", "src/index.ts", "Episode", raw, `--props=${props}`, "--pixel-format=yuv420p", "--color-space=bt709", "--log=error"],
+    ["remotion", "render", "src/index.ts", "Episode", raw, `--props=${pendingProps}`, "--pixel-format=yuv420p", "--color-space=bt709", "--log=error"],
     { stdio: "inherit", shell: true },
   );
-  if (render.status !== 0) {
-    fail(`Remotion render failed with exit code ${render.status}.`);
-  }
+  fs.rmSync(pendingProps);
+  if (render.status !== 0) fail(`Remotion render failed: ${render.error?.message ?? `exit code ${render.status}`}. Ask the creator before retrying.`);
   // Standard limited-range yuv420p / bt709 (phones and Instagram show full-range yuvj420p washed out).
   // Platform loudness: normalise to LOUDNESS LUFS, then a limiter keeps peaks under -1.5 dBFS.
   execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-i", raw, "-c:v", "copy",
-    "-af", `loudnorm=I=${LOUDNESS}:TP=-1.5:LRA=11,alimiter=limit=0.84:level=false`, "-c:a", "aac", "-b:a", "256k", "-ar", "48000", "-movflags", "+faststart", output]);
+    "-af", `loudnorm=I=${LOUDNESS}:TP=-1.5:LRA=11,alimiter=limit=0.84:level=false`, "-c:a", "aac", "-b:a", "256k", "-ar", "48000", "-movflags", "+faststart", pending]);
   fs.rmSync(raw);
+  // Keep the previous MP4 and its timeline usable until both render and mux succeed.
+  if (fs.existsSync(output)) {
+    const stamp = fs.statSync(output).mtime.toISOString().replace(/[:.]/g, "-");
+    fs.renameSync(output, `${outDir}/revisions/episode_${draft.episodeNumber}_${stamp}.mp4`);
+    for (const name of ["sheet", "cover"]) {
+      const file = `${outDir}/${name}.png`;
+      if (fs.existsSync(file)) fs.renameSync(file, `${outDir}/revisions/${name}_${stamp}.png`);
+    }
+  }
+  fs.renameSync(pending, output);
+  saveTimeline();
+  fs.rmSync(`${dir}/audit.json`, { force: true });
   // Picture and sound audit against the viral baseline (brightness, darkness, colour, visible changes, silence).
   const audit = auditVideo(output);
   fs.writeFileSync(`${dir}/audit.json`, `${JSON.stringify(audit, null, 2)}\n`);
   console.log(auditReport(audit));
-  if (!audit.ok) warn(`Audit failed (${audit.checks.filter((c) => !c.ok).map((c) => c.key).join(", ")}): /video does not hand this render over; see ${dir}/audit.json.`);
+  if (!audit.ok) warn(`Review ${dir}/audit.json with the creator. Keep the MP4 and audio; no automatic retry.`);
   log(`Done: ${output}${warnings.length ? ` (${warnings.length} warning(s) above)` : ""}. Run /review next.`);
 }
 

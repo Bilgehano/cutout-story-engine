@@ -1,5 +1,23 @@
 # Changelog
 
+## 1.16.0
+
+- Install and verify a pinned Agent Reach CLI during setup and upgrades in an isolated per-user Python environment. Missing Python or unavailable platforms do not block writing.
+- Discover public YouTube metadata, subtitle excerpts and Reddit topics before pitching three original stories. Keep evidence and selections in the project; reuse the chosen pitch without paying for a second search.
+- Reserve vidIQ for explicitly approved performance searches and video breakdowns. Separate audience anecdotes and creative ideas from measured format patterns.
+
+## 1.15.0
+
+- Check new assets before a single full render. Review the actual MP4 locally. Require separate approval for another render and for uncached audio on revisions; retain the previous output if rendering or muxing fails.
+- Remove Gemini from setup. External listening, watching and benchmarking now require `--gemini` and no longer retry automatically.
+- Ask only for missing story and style choices, follow supplied references, and keep standalone stories, covers and posts independent of previous episodes.
+
+## 1.14.1
+
+- Document GitHub Copilot installation and route all six workflows through the same skill for Astra and other models.
+- Distinguish Copilot app/CLI ElevenLabs configuration from VS Code's and check the project before setup writes engine files.
+- Keep research updates in the project's `research/formats.md`, available to `/create` across agents and skill upgrades.
+
 ## 1.14.0
 
 Live trend research. The creator asked the engine to learn how the videos that work right now are made, instead of guessing from memory.

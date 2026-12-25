@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Cover still of a produced episode: one scene of sessions/episode-<n>/episode.json without captions, cards,
- * HUD or music, the camera held on one framing, and a two-line title card ("<Episode> <n>" over the red title).
+ * HUD or music, the camera held on one framing, and a title card (episode number only for serials).
  *
  *   node scripts/cover.mjs [episode number] [--scene <id>] [--camera x,y,zoom] [--title "text"]
  *     -> out/episode-<n>/cover.png (1080x1920)
@@ -14,6 +14,7 @@ import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { storyFormat } from "./session.mjs";
 
 process.chdir(path.resolve(path.dirname(fileURLToPath(import.meta.url)), ".."));
 const EPISODE_WORD = { de: "Folge", en: "Episode", tr: "Bölüm", es: "Episodio", fr: "Épisode", it: "Episodio", pt: "Episódio", nl: "Aflevering", pl: "Odcinek" };
@@ -55,13 +56,14 @@ const keep = new Set(["mood", "eyeLook", "eyes", "prop", "doorState", "lightFlic
 const held = source.events.filter((e) => keep.has(e.type)).map((e) => ({ ...e, frame: 0, durationInFrames: FRAMES }));
 const word = EPISODE_WORD[(episode.languageCode ?? "en").slice(0, 2)] ?? EPISODE_WORD.en;
 const title = titleArg ?? plan.title ?? "";
+const heading = storyFormat() === "serial" ? `${word} ${number}|*${title}*` : `*${title}*`;
 const scene = {
   ...source, startFrame: 0, durationInFrames: FRAMES, transition: "cut", exit: undefined, segments: [], sfx: [], ambienceFile: undefined,
   events: [
     { type: "camera", frame: 0, durationInFrames: 1, value: { x, y, zoom } },
     ...held,
     // The title fades out over its last frames, so it runs past the still frame.
-    { type: "title", frame: 0, durationInFrames: FRAMES * 2, value: `${word} ${number}|*${title}*` },
+    { type: "title", frame: 0, durationInFrames: FRAMES * 2, value: heading },
   ],
 };
 const props = { ...episode, music: undefined, hud: undefined, totalDurationInFrames: FRAMES, scenes: [scene] };

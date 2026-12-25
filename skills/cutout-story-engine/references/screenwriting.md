@@ -29,7 +29,7 @@ Pick a primary genre and mix in one or two more. Each genre promises the viewer 
 **Horror in particular:**
 
 - **The monster is a double.** It embodies a fear or a desire of the protagonist (a neighbour obsessed with silence threatens the one who lives in silence). Say in one sentence which fear or desire it mirrors; if you cannot, the monster only startles.
-- **Dread beats shock.** What we almost see is scarier than what we see. Keep the threat's real form back until the series has earned it; the cliffhanger always holds the last piece.
+- **Dread beats shock.** What we almost see is scarier than what we see. Hold back the last piece for the payoff in a standalone story or the cliffhanger in a serial.
 
 ## 3. Episode spine
 

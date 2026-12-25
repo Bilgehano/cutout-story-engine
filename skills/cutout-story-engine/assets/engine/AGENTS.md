@@ -1,6 +1,6 @@
 # AGENTS.md - Workspace Constitution
 
-These rules are non-negotiable. This project was installed by the **cutout-story-engine** skill; its `SKILL.md` holds the shared contracts and its four workflows (`/setup`, `/create`, `/video`, `/review`, started however your agent runs skills) hold the steps. Read the skill once, and its reference files only when a workflow lists them. Engine documentation, code, comments and JSON keys are written in English; spoken lines and on-screen story text use the episode language.
+For setup, trend research, story planning, rendering, render QA or posted video metrics, load the **cutout-story-engine** skill. Its `SKILL.md` routes requests to `/setup`, `/research`, `/create`, `/video`, `/review` or `/results`. Use the same workflows for plain requests in GitHub Copilot (including Astra). If the skill is missing, ask the user to install or enable it before proceeding. Read only the selected workflow and its references. Engine documentation, code, comments and JSON keys are written in English; spoken lines and on-screen story text use the episode language.
 
 ## 1. Hard `/setup` Gatekeeper
 
@@ -17,11 +17,11 @@ After setup, `/create` owns every creative decision. The newest numbered `sessio
 
 ## 2. 100% Code-Driven SVG Architecture
 
-External generative image/video APIs (`fal.ai`, Midjourney, Kling, Runway, etc.) are strictly forbidden. All characters and environments are modular, layered React + SVG components rendered in Remotion at `1080x1920` (9:16 vertical), `30 FPS`. The only external generative service allowed is ElevenLabs, and only for speech, sound effects, ambience and the music bed. An optional `GEMINI_API_KEY` lets `/review` have Gemini watch and listen to a finished render (`npm run watch`, `npm run listen`); it reviews and never generates assets.
+External generative image/video APIs (`fal.ai`, Midjourney, Kling, Runway, etc.) are strictly forbidden. All characters and environments are modular, layered React + SVG components rendered in Remotion at `1080x1920` (9:16 vertical), `30 FPS`. Use ElevenLabs only for speech, sound effects, ambience and music. Review locally unless the creator explicitly opts into sending specific media to Gemini for analysis.
 
 ## 3. Style-Only Reference Policy (`refs/`)
 
-Images in `refs/` are strictly **art-style, line-weight and shading references**. Line weight and shading follow `series.json` `look`: `cel` (default) draws `3px #1E1B18` outlines with flat cel shading; `lowpoly` draws no outlines and builds every form from flat-shaded facets (see the skill's `references/characters.md`). NEVER clone the same face/hair across different characters unless the user explicitly asks for it. Each character gets a distinct silhouette, proportions, hair and palette.
+Inspect supplied images and `refs/` for style, not as raster layers. Use `series.json` `look` and `styleNotes` for palette, proportions, line work, shading and depth. `cel` uses flat comic shading; `lowpoly` uses faceted SVG shapes to suggest 3D. Give each character a distinct silhouette and identity.
 
 ## 4. Show, Don't Tell (Zero Action Narration)
 
@@ -37,7 +37,7 @@ Every script segment is exactly one of:
 
 ## 6. Mandatory Visual QA
 
-Every newly created or edited character/environment SVG must be rendered to a PNG still via `npx remotion still` into `out/characters/` or `out/environments/` and visually inspected before you finish. Fix defects and re-render until the still is clean.
+Inspect a PNG still of each new or edited asset before production. Compare against the supplied style; fix blocking defects together using stills, not full videos. Keep approved assets. After the first production pass, report small discrepancies without changing the output. Even a serious defect requires explicit creator approval for another render and separate permission for new paid audio. `/review` is read-only with respect to media.
 
 ## Operating Notes
 

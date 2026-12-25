@@ -5,7 +5,7 @@ Use this when the creator sends reference videos ("these went viral, why does ou
 ## 1. Measure, do not guess
 
 ```
-npm run benchmark -- ref1.mp4 ref2.mp4 ref3.mp4 --ours out/episode-N/episode_N.mp4 --out research/benchmark-<date>.md --gemini
+npm run benchmark -- ref1.mp4 ref2.mp4 ref3.mp4 --ours out/episode-N/episode_N.mp4 --out research/benchmark-<date>.md
 ```
 
 **What the table measures, the same way on every video:**
@@ -24,7 +24,7 @@ For our own render it also gives exact numbers from `episode.json`:
 - caption coverage;
 - the real cut count.
 
-`--gemini` has Gemini watch and listen to every video with the same ten breakdown questions (`scripts/prompts/breakdown.txt`): hook, narration, structure, sound, picture, text, retention devices, weak spots, scores and the five reasons it holds viewers.
+Only add `--gemini` on explicit request and with permission to send **all** input videos and sound to Google for the ten breakdown questions (`scripts/prompts/breakdown.txt`).
 
 **Traps:**
 
@@ -63,7 +63,7 @@ For our own render it also gives exact numbers from `episode.json`:
 
 - **Propose a format and let the creator decide.** Present it as 6-8 numbered changes, each tied to a measured gap. Rewrite only on their go-ahead, through `/create`.
 - **Re-measure after the render.** Run the same command on the new render. Every number that was off must now sit in the references' range, or `brief.md` says why not.
-- **Have Gemini watch the new render** with questions about the risky beats (tension, drag over 3 s, whispers, unclear sounds). See `/review`.
+- Check the risky beats locally using `/review`. Measurements inform the next proposal, not an automatic retry.
 
 ## 4. Make it permanent
 

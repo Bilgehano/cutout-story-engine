@@ -1,7 +1,7 @@
 # Cutout Story Engine
 
 [![test](https://github.com/Bilgehano/cutout-story-engine/actions/workflows/test.yml/badge.svg)](https://github.com/Bilgehano/cutout-story-engine/actions/workflows/test.yml)
-![version](https://img.shields.io/badge/version-1.6.2-blue)
+![version](https://img.shields.io/badge/version-1.16.0-blue)
 ![license](https://img.shields.io/badge/license-MIT-green)
 ![Remotion](https://img.shields.io/badge/Remotion-4-0B84F3)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6)
@@ -14,7 +14,7 @@ It installs into your AI agent (Claude Code, GitHub Copilot, Codex, Gemini CLI, 
 
 ## Highlights
 
-- **Agentic workflow in four steps**: `setup` → `create` → `video` → `review`, each a self-contained workflow the agent follows.
+- **Six shared workflows**: `setup` → optional `research` → `create` → `video` → `review` → `results`.
 - **Schema-validated plans**: every episode is a locked JSON plan, checked against a JSON Schema (Ajv) and a linter for pacing (words per second, speech coverage, silent shots, missing music) before any credits are spent.
 - **Automatic direction**: transitions, camera moves, cut sounds and text-pop sounds are added to every plan, so a watchable episode never depends on the planner remembering the basics.
 - **Deterministic, cached media pipeline**: speech, sound effects, ambience and music are cached by SHA-256, so re-renders and tempo changes cost no credits.
@@ -46,9 +46,32 @@ flowchart LR
 | Audio | ElevenLabs (TTS, SFX, music) via MCP, ffmpeg, Rhubarb Lip Sync |
 | Validation | JSON Schema (Ajv), custom pacing linter |
 | Testing / CI | `node --test`, `tsc --noEmit`, GitHub Actions matrix (Linux, Windows, macOS) |
-| Distribution | Claude Code plugin marketplace, standard `SKILL.md` Agent Skill |
+| Distribution | GitHub Copilot CLI and Claude Code plugin marketplaces, standard `SKILL.md` Agent Skill |
 
 ## Install
+
+### GitHub Copilot (including GPT-6.3 Astra)
+
+Astra is a model in Copilot, not a separate skill install. Pick **one** of these options:
+
+- **Copilot CLI, multiple projects:** register the local clone as a marketplace. From the clone root, run:
+
+  ```powershell
+  copilot plugin marketplace add "$PWD"
+  copilot plugin install cutout-story-engine@cutout-story-engine
+  ```
+
+- **One project in Copilot or VS Code:** link the whole skill folder, not just `SKILL.md`. For example, in PowerShell from the series folder, with the clone alongside it:
+
+  ```powershell
+  $skill = Resolve-Path '..\cutout-story-engine\skills\cutout-story-engine'
+  New-Item -ItemType Directory -Force -Path '.github\skills' | Out-Null
+  New-Item -ItemType Junction -Path '.github\skills\cutout-story-engine' -Target $skill.Path
+  ```
+
+Open a new session in the series folder. In the CLI, `copilot skill list` should show `cutout-story-engine`. Ask **"Use cutout-story-engine to run setup"** or name any workflow in plain language. No Claude slash commands are required.
+
+During [setup](skills/cutout-story-engine/workflows/setup.md), Copilot app/CLI uses `.mcp.json` or `.github/mcp.json` (`mcpServers`); Copilot in VS Code uses `.vscode/mcp.json` (`servers`). Approve ElevenLabs and sign in in your client. Setup requires a live read-only voice lookup, not just an API key.
 
 ### Claude Code (plugin)
 
@@ -88,21 +111,34 @@ From then on `git pull` in the clone updates the skill, and the engine in each s
 - Node.js 18+, plus `ffmpeg` and `ffprobe` on your `PATH`
 - An ElevenLabs account and API key with a tag-capable speech model (Eleven v4 or v3), and the [ElevenLabs MCP server](https://elevenlabs.io/docs/eleven-api/resources/mcp-server) connected in your agent (setup walks you through it)
 - Rhubarb Lip Sync is downloaded automatically during setup
+- Optional: Python 3.10+ with `venv` and `pip` for local [Agent Reach](https://github.com/Panniantong/Agent-Reach). No social account or Agent Reach Cloud subscription is required.
 
 ## Usage
 
 Open your agent in an **empty folder** for your account format or series, then:
 
-1. **setup**: installs the engine into the folder, downloads Rhubarb, checks your ElevenLabs key and MCP connection, detects your plan, picks a storyteller voice and creates `story-bible.json`. Run it again any time to upgrade the engine.
-2. **research** (optional, needs the vidIQ connector): finds the videos breaking out in your niche on TikTok and Instagram right now, has the five closest broken down second by second, and updates the format library (hook families, escalation engines, endings, milestones, topics) that **create** builds on. Run it before a new format or about once a month; the free vidIQ plan covers about two runs.
-3. **create**: give it a premise ("a bullied student wakes up one year in the past"), say "continue after episode 1" or ask "how should the next episode go?". A writer's room pass settles the story first (genre beats, suspense, subtext, twist protection, setups and payoffs), then it writes one scene-by-scene proposal with hooks, cast, dialogue, voice direction and effects. Accept it or ask for changes. No media is generated yet.
-4. **video**: draws and visually checks any new puppets and sets, records the voices and renders the locked script to `out/episode_<n>.mp4`.
-5. **review**: audits the render (format, lip sync, captions, safe zones; with an optional `GEMINI_API_KEY`, Gemini also watches and listens to it) records the episode in the story bible so the next one keeps continuity, and writes a share kit (TikTok and Instagram captions, hashtags, pinned A/B question, cover).
+1. **setup**: installs the engine, Rhubarb and local Agent Reach, verifies ElevenLabs, picks a storyteller voice and creates `story-bible.json`. It offers vidIQ separately.
+2. **research** (optional): explores your topic and presents three original ideas. It keeps dated pitches and their sources in `research/ideas-YYYY-MM-DD.md` and supported format patterns in `research/formats.md`.
+3. **create**: start with a sentence. Choose a complete story (recommended) or continuing episodes, in either 2D comic or shaded, 3D-looking SVG. Attach a style reference or put images in `refs/` to skip the style question. A broad theme gets three choices; a selected idea, specific premise or planned episode goes straight to writing. The agent saves the look in `series.json` and proposes a scene-by-scene script before generating media.
+4. **video**: checks new puppets and sets using stills, records audio and renders once to `out/episode-<n>/episode_<n>.mp4`. Standalone covers omit episode numbers.
+5. **review**: inspects the existing MP4, sheet and local audit. Small differences are notes. Serious issues are flagged for your decision. After acceptance the agent records continuity and writes the share kit.
 6. **results**: after posting, send the TikTok Studio and Instagram insights (screenshots are fine). It compares episodes per platform against your own median and comparable genre videos you pick, reads the retention curve, and writes up to three fixes that the next **create** applies automatically.
+
+### Story research and upgrades
+
+On new installs and upgrades, **setup** runs `node scripts/setup-research.mjs` in your project. It installs a pinned Agent Reach CLI in `~/.cutout-story-engine/agent-reach` and checks the commands locally. It does not change global Python packages, register another agent skill or sign in to a browser. If you already have an older project, update the skill and run **setup** again, or run that command after engine sync. Normal sync never installs Python packages.
+
+For a new topic, the agent first considers your references and recent notes. Where useful it sends a generic topic to YouTube and public web search for Reddit and can read a YouTube caption excerpt. Ask for **offline ideas** to skip external searches. If Python or the sources are unavailable, you still get original ideas, not claims of a verified trend. Only **research** can spend vidIQ credits, after you approve the budget.
+
+### Revisions and optional analysis
+
+Ask for a review without starting another render. After an existing or failed render, `npm run produce` stops before spending credits. Only after explicit approval for one retry use `npm run produce -- --approve-rerender`. This uses cached audio only; add `--approve-audio` only with separate permission for new ElevenLabs charges. `--no-render` prepares media before a first render and can cost credits; it is not a review command.
+
+Gemini is off by default, even with a key. Only for a requested external review, set `GEMINI_API_KEY` locally and run `npm run listen -- --gemini` (audio and timeline), `npm run watch -- <file> --gemini` (video and sound) or `npm run benchmark -- <files> --gemini` (all inputs). These send media to Google, with one request per file and a 30-second request timeout. Local review needs none of them.
 
 ## Updating
 
-Update the skill the way you installed it: `/plugin marketplace update cutout-story-engine` for the plugin, or `git pull` in your clone if you linked the skill folder to one. Before every workflow the skill checks the engine in your series folder and, if this version's engine differs, refreshes the engine files (backing up anything it replaces to `.engine-backup/`). It never touches `story-bible.json`, `sessions/`, `.env`, your characters and sets, audio caches or renders.
+Update the skill the way you installed it: `/plugin marketplace update cutout-story-engine` for Claude Code, or `git pull` in the clone for the local Copilot marketplace or linked skill. Start a new session to pick up changes. Before every workflow the skill checks the engine in your series folder and, if this version's engine differs, refreshes the engine files (backing up anything it replaces to `.engine-backup/`). It never touches `story-bible.json`, `sessions/`, `research/`, `.env`, your characters and sets, audio caches or renders.
 
 Coming from the old template repository (pipeline under `.github/skills/cutout-animator/`)? Install the skill and run setup in that folder; it upgrades in place.
 
@@ -110,20 +146,20 @@ Coming from the old template repository (pipeline under `.github/skills/cutout-a
 
 ```
 .claude-plugin/              Plugin and marketplace manifests
-commands/                    Slash commands: setup, create, video, review
+commands/                    Plugin command wrappers for the shared workflows
 skills/cutout-story-engine/
 ├── SKILL.md                 Entry point the agent reads
-├── workflows/               The four step-by-step workflows
+├── workflows/               The six step-by-step workflows
 ├── references/              Storytelling, characters, environments, animation, sound
 ├── scripts/init.mjs         Installs or upgrades the engine in a series folder
 └── assets/
     ├── engine/              Remotion project: components, plan schema, pipeline scripts, tests
-    └── mcp/                 MCP configs for Claude Code, VS Code and Antigravity
+    └── mcp/                 MCP configs for Copilot, Claude Code, VS Code and Antigravity
 ```
 
 | In this repository (the skill) | In your series folder |
 | --- | --- |
-| `SKILL.md`, the four workflows, art/sound/animation references | `story-bible.json`, `sessions/episode-N/` (briefs, scripts) |
+| `SKILL.md`, workflows, art/sound/animation references | `story-bible.json`, `research/`, `sessions/episode-N/` (briefs, scripts) |
 | The installer and the Remotion engine (`assets/engine/`) | Your characters and sets (`src/components/...`) |
 | | Audio caches, `out/` renders, `.env`, `bin/rhubarb` |
 

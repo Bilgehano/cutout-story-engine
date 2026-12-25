@@ -18,8 +18,9 @@
 import fs from "node:fs";
 import path from "node:path";
 import { execFileSync, spawnSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
 
-const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$1")), "..");
+const ROOT = fileURLToPath(new URL("../", import.meta.url));
 const args = process.argv.slice(2);
 const opt = (name) => { const i = args.indexOf(`--${name}`); return i >= 0 ? args[i + 1] : undefined; };
 const valued = new Set(["ours", "out"]);
@@ -108,7 +109,7 @@ const table = [
 ];
 const mine = rows.find((r) => r.exact)?.exact;
 if (mine) {
-  const only = (v) => rows.map((r) => (r.exact ? v : "Gemini")).join(" | ");
+  const only = (v) => rows.map((r) => (r.exact ? v : "not measured")).join(" | ");
   table.push(
     `| Speech share | ${only(mine.speech)} |`,
     `| Words per second (whole runtime) | ${only(mine.wps)} |`,
@@ -130,6 +131,11 @@ if (args.includes("--gemini")) {
   for (const r of rows) {
     const target = `${(out ?? "benchmark.md").replace(/\.md$/, "")}.${path.basename(r.file, path.extname(r.file))}.md`;
     console.log(`[benchmark] Gemini watches ${r.file} -> ${target}`);
-    spawnSync("node", [path.join(ROOT, "scripts/watch.mjs"), r.file, "--prompt-file", prompt, "--out", target], { stdio: "inherit" });
+    const review = spawnSync(process.execPath, [path.join(ROOT, "scripts/watch.mjs"), r.file, "--gemini", "--prompt-file", prompt, "--out", target], { stdio: "inherit" });
+    if (review.status !== 0) {
+      console.error("[benchmark] Optional analysis stopped. Local measurements are still available.");
+      process.exitCode = 1;
+      break;
+    }
   }
 }

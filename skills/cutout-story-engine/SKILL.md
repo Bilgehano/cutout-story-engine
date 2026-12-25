@@ -1,6 +1,6 @@
 ---
 name: cutout-story-engine
-description: Make vertical (9:16) animated story shorts (standalone du/you stories by default, or serial episodes) as 2D SVG cut-out puppet animation in a cel or low-poly look, rendered with Remotion, voiced by ElevenLabs and lip-synced with Rhubarb. Use when someone wants to create, plan, script, render or review an animated short, episode or series for TikTok, Reels or Shorts with recurring characters, starting from a few sentences, a premise or a novel summary; to set up the cut-out animation engine in a folder; or when a project contains `.cutout-engine.json`. Six workflows - setup, research, create, video, review, results - from live trend research and premise to finished MP4 and back from the platform numbers, with a writer's room pass (genre beats, suspense, subtext, twist protection), hooks, pacing, transitions and sound design built in.
+description: Make vertical animated story shorts for TikTok, Reels or Shorts using React/SVG, Remotion, ElevenLabs and Rhubarb. Use for cutout-story-engine setup or upgrades including Agent Reach, researching trends or pitching original shorts, planning or revising a standalone story or serial episode, rendering a locked script, reviewing a render, or analysing posted video results. In a `.cutout-engine.json` project, route these requests to setup, research, create, video, review or results.
 license: MIT
 ---
 
@@ -10,21 +10,21 @@ Turns a premise (a few sentences are enough) into finished 1080x1920, 30 FPS epi
 
 ## Workflows
 
-`/setup`, `/research`, `/create`, `/video`, `/review` and `/results` in these files mean the six workflows below, however your agent starts them (a slash command such as `/cutout-story-engine:setup`, or the user asking for "setup", "plan the next episode", "render it", "review it", "how did it do?"). Open only the workflow you are running.
+`/setup`, `/research`, `/create`, `/video`, `/review` and `/results` name workflows, not required client commands. In GitHub Copilot (including GPT-6.3 Astra), route plain requests such as "use cutout-story-engine to review this render" through the same table as plugin commands. Open only the selected workflow.
 
 | User wants | Workflow |
 | --- | --- |
-| Start in a new folder, connect ElevenLabs, update the engine | `workflows/setup.md` |
-| What breaks out in the niche now, viral formats, trends, "what should the next video be about", before a new format or monthly | `workflows/research.md` |
-| A new series or episode, "how should the next episode go", story ideas, or changes to the current script | `workflows/create.md` |
+| Start in a new folder, install Agent Reach for story research, connect ElevenLabs or vidIQ, update the engine | `workflows/setup.md` |
+| Research a topic, find trends or viral formats, suggest three story ideas without starting an episode | `workflows/research.md` |
+| Start a series or standalone story, develop a selected idea, plan the next episode or revise a script | `workflows/create.md` |
 | "Make the video": build missing characters/sets and render the locked script | `workflows/video.md` |
 | A quality check of the rendered episode, then the share kit (captions, hashtags, cover) for posting | `workflows/review.md` |
 | How a posted episode performed: TikTok or Instagram numbers, screenshots, "how did it do?" | `workflows/results.md` |
 | Compare with reference or viral videos, or find out why an episode underperformed | `references/benchmark.md` (measure, compare, then `/create` the rewrite) |
 
-Paths starting with `workflows/`, `references/`, `scripts/init.mjs` or `assets/` are inside this skill. Every other path (`src/`, `scripts/session.mjs`, `sessions/`, `series.json`, `story-bible.json`, `out/`) is inside the user's project, and commands run from the project folder.
+Resolve `<skill>` to the directory containing this `SKILL.md`, including when loaded from a plugin or `.github/skills/`. Quote paths with spaces. Paths starting with `workflows/`, `references/`, `scripts/init.mjs` or `assets/` are inside this skill. Every other path (`src/`, `scripts/session.mjs`, `sessions/`, `research/`, `series.json`, `story-bible.json`, `out/`) is inside the user's project, and commands run from the project folder.
 
-**One project folder is one format.** By default (`series.json` `format: "standalone"`) that is an account format: one look, narrator, meter and tone, and every video its own story for strangers. A `serial` with an arc, carried-over votes and a premise line is opt-in for creators with a following audience. The user makes an empty folder for a new format or series and runs `/setup` in it; setup builds the whole skeleton there (engine code, `out/` and `sessions/` folders, `story-bible.json`, `series.template.json`, MCP config). It never creates or picks a folder itself. A folder holds exactly one `series.json`, one `story-bible.json` and that series' characters, sets, audio and renders.
+**One project folder is one format.** `/setup` prepares the user's folder. The first `/create` resolves story continuity (`standalone` recommended or `serial`) separately from appearance (`cel` comic or `lowpoly` 3D look). Use the creator's references before offering styles. Reuse the choices in `series.json` on later requests.
 
 **`out/` layout.** Nothing lies loose in `out/`:
 
@@ -40,14 +40,18 @@ Paths starting with `workflows/`, `references/`, `scripts/init.mjs` or `assets/`
 
 ## Before any workflow
 
-1. **Find the project.** The project is the folder the user is working in. If it has no `.cutout-engine.json`, the only valid workflow is `/setup`, which installs the engine there with `node <skill>/scripts/init.mjs`.
-2. **Keep the engine current.** Run `node <skill>/scripts/init.mjs --sync` from the project folder. It prints "up to date" and does nothing when the project already has this skill's engine; otherwise it replaces the changed engine files (old copies go to `.engine-backup/`, series data is never touched). If it says files were replaced, tell the user in one line; if it says dependencies changed, run `npm install`. Engine fixes belong in the skill, not in one project, because the next sync replaces them.
+1. **Find the project.** The project is the folder the user is working in. Without `.cutout-engine.json`, stop and request `/setup` unless already running it. For `/setup`, follow `workflows/setup.md` directly; it checks the folder before installing or upgrading.
+2. **Keep the engine current.** For other workflows run `node "<skill>/scripts/init.mjs" --sync` from the project folder. It prints "up to date" and does nothing when the project already has this skill's engine; otherwise it replaces the changed engine files (old copies go to `.engine-backup/`, series data is never touched). If it says files were replaced, tell the user in one line; if it says dependencies changed, run `npm install`. Engine fixes belong in the skill, not in one project, because the next sync replaces them.
 3. **Read the creator profile** `~/.cutout-story-engine/profile.json` if it exists: `rules` are this creator's standing preferences for every series (for example "thoughts never whispered"). They apply like `series.json` rules; series rules win on conflict.
 4. **Read the project's `AGENTS.md` once.** It is the non-negotiable constitution: setup gatekeeper, SVG-only art, show-don't-tell, the three speech modes and mandatory visual QA.
 
 ## Gates and audit
 
-`session -- lock` refuses a plan that misses the measured baseline of viral story shorts (runtime, words per second, speech share, pace, sets, the first sentence, a character in the first scene, the vote card, and in standalone videos any reference to another video), and `produce` audits every render (brightness, darkness, colour, silence; `npm run audit`, also for set stills). These are not warnings: the agent fixes the plan or the art; only the creator waives a gate in `series.json` `waivers` or `maxRuntimeSec`. Table: playbook section 0.
+`session -- lock` enforces the plan gates before any credits are spent (playbook section 0). Only the creator can waive a plan gate. `produce` measures brightness, darkness, colour and silence once. Report missed targets honestly; a measurement is not an instruction to change the take.
+
+**One approved plan, one full render.** Inspect cheap stills first. After production, note cosmetic issues and keep the MP4. For a serious defect or failed attempt, describe the impact and proposed fix, then wait for explicit approval before changing anything. Never infer approval from a review request. Follow `/video` for a single approved retry; changing audio needs separate permission. Never bypass this by deleting outputs, clearing caches, starting another episode or invoking Remotion directly for a full render.
+
+**Local review by default.** Only use Gemini when the creator explicitly requests it for the specified media and agrees to send it to Google. An existing key is not consent. Optional analysis never blocks the normal workflow or authorizes a revision.
 
 ## Automatic direction (`scripts/direct.mjs`)
 
@@ -81,7 +85,8 @@ Canvas: **1080x1920 (9:16), 30 FPS**, 100% React + SVG in Remotion. Look from `s
 
 | Workflow | Read |
 | --- | --- |
-| `/research` | `references/formats.md` |
+| `/research` | `references/formats.md`, `references/discovery.md` |
+| `/create` with a new brief, not a prior selection, revision or planned beat | `references/discovery.md` in addition to the writing references |
 | `/create` | `references/formats.md`, `references/storytelling.md`, `references/screenwriting.md`, `references/sound.md` |
 | `/video` | `references/characters.md` or `references/environments.md`, only when that kind of asset is missing |
 | `/review` | `references/animation.md`, `references/storytelling.md` (section 8) |
@@ -92,5 +97,5 @@ Canvas: **1080x1920 (9:16), 30 FPS**, 100% React + SVG in Remotion. Look from `s
 
 - Do not re-read a file already in context. Do not open `node_modules`, `package-lock.json`, `public/`, `out/*.json` or other episodes.
 - Use `npm run session -- summary` for continuity instead of reading old plans or components.
-- Render QA stills with `--scale=0.5 --log=error`; one sheet per asset; at most 2 fix rounds, then report what is left.
+- Use `--scale=0.5 --log=error` for new asset stills. Reuse the MP4, sheet and audit for review.
 - Keep status reports short. Do not print file contents back to the user (the `/create` story presentation is the exception).

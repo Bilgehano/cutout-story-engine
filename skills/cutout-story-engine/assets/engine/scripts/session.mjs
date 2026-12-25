@@ -52,6 +52,7 @@ function setup() {
 }
 
 const series = () => (fs.existsSync("series.json") ? json("series.json") : null);
+export const storyFormat = (s = series()) => s?.format ?? (s?.arc?.some((a) => a.beat) ? "serial" : "standalone");
 
 /** Plan edits by path, so revisions need no throwaway scripts: scene, character and environment ids name array items. */
 function editPlan(file, command, where, value) {
@@ -317,7 +318,7 @@ export function gate(p) {
   // The first frame shows a person. Episode 3 of a pilot series opened on a phone screen and 44% of viewers skipped in the first second.
   if (!(story[0]?.characters ?? []).length) fail("hookFace", `${story[0].id}: the first scene shows no character; open on a face or a body in action (a phone, chat or text screen comes after it)`);
   // Standalone videos (series.json format "standalone"; the default unless an older series.json has an arc) never lean on earlier videos.
-  if ((s.format ?? (s.arc?.some((a) => a.beat) ? "serial" : "standalone")) === "standalone") {
+  if (storyFormat(s) === "standalone") {
     const said = [...lines.map((l) => l.text), ...p.scenes.flatMap((x) => x.events.filter((e) => ["endCard", "title", "stamp", "slam"].includes(e.type) && typeof e.value === "string").map((e) => e.value))];
     const recap = said.find((t) => /\b(folge|episode|teil|part|bölüm)\s*\d|letzte[nr]? (folge|mal)|ihr habt (gewählt|entschieden)|last (episode|time)|you (voted|chose)|geçen bölüm|seçtiniz/i.test(t));
     if (recap) fail("standalone", `"${recap}" refers to another video; a standalone video never mentions episodes, earlier votes or a next part`);
@@ -366,6 +367,14 @@ function unlock(bible, id) {
   return { unlocked: id };
 }
 
+function referenceImages(dir) {
+  return fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+    const file = `${dir}/${entry.name}`;
+    if (entry.isDirectory()) return referenceImages(file);
+    return entry.isFile() && /\.(png|jpe?g|webp|gif|avif|svg)$/i.test(entry.name) ? [file] : [];
+  });
+}
+
 /** Small continuity digest, so planning does not have to read old plans or components. */
 function summary(bible, numbers) {
   const recent = numbers.sort((a, b) => a - b).slice(-3).flatMap((n) => {
@@ -376,7 +385,9 @@ function summary(bible, numbers) {
     return [{ episodeNumber: n, approved, title, summary: story, ending }];
   });
   return {
-    series: fs.existsSync("series.json") ? json("series.json") : null,
+    series: series(),
+    voiceModel: bible.voiceModel,
+    referenceImages: fs.existsSync("refs") ? referenceImages("refs").sort() : [],
     narratorVoiceId: bible.narratorVoiceId,
     characters: bible.characters.map((c) => pick(c, ["id","name","role","poses","outfits","conditions"])),
     environments: bible.environments.map((e) => pick(e, ["id","name","timeOfDayVariants","props"])),

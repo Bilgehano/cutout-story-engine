@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import test from "node:test";
 import { speechRequest, captionCues } from "../scripts/performance.mjs";
 import { session, validatePlan } from "../scripts/session.mjs";
@@ -79,6 +79,12 @@ test("a sequel keeps its own plan, reuses built assets and renders only after bo
   save("story-bible.json", bible);
   assert.throws(() => session("new"), /MCP verification/);
   save(".setup-complete", "elevenlabs-mcp:verified 2026-01-01T00:00:00Z");
+  assert.deepEqual(session("summary").referenceImages, []);
+  save("refs/.gitkeep", "");
+  save("refs/cast/Hero.JPG", "fixture");
+  save("refs/palette.webp", "fixture");
+  save("refs/notes.txt", "fixture");
+  assert.deepEqual(session("summary").referenceImages, ["refs/cast/Hero.JPG", "refs/palette.webp"]);
   const one = session("new").dir;
   assert.throws(() => session("status"), /Complete \/create/);
   save(`${one}/plan.json`, example);
@@ -123,11 +129,112 @@ test("a sequel keeps its own plan, reuses built assets and renders only after bo
   assert.equal(episode.scenes[1].events[2].frame, 90);
   assert.deepEqual(JSON.parse(fs.readFileSync(`${one}/plan.json`)), example);
 
+  // A review or a small edit must not start another production pass.
+  const output = "out/episode-2/episode_2.mp4";
+  save("offline.cjs", `
+    global.fetch = () => { throw new Error("Unexpected network request"); };
+    const fs = require("node:fs");
+    const cp = require("node:child_process");
+    cp.spawnSync = (cmd, args) => {
+      if (cmd === "npx") {
+        fs.appendFileSync("renders", "1");
+        if (fs.existsSync("fail-render")) return { status: 1 };
+        const props = args.find(a => a.startsWith("--props=")).slice(8);
+        JSON.parse(fs.readFileSync(props));
+        fs.writeFileSync(args[4], "raw");
+        return { status: 0 };
+      }
+      if (cmd === "ffmpeg") return { stderr: "lavfi.signalstats.YAVG=80 lavfi.signalstats.SATAVG=10" };
+      throw new Error(cmd);
+    };
+    cp.execFileSync = (cmd, args) => {
+      if (cmd === "ffprobe") return "10";
+      if (cmd === "ffmpeg") return fs.writeFileSync(args.at(-1), "original");
+      throw new Error(cmd);
+    };
+    require("node:module").syncBuiltinESMExports();
+  `);
+  const produce = (...args) => spawnSync(process.execPath, ["--require", "./offline.cjs", "scripts/produce.mjs", ...args], {
+    encoding: "utf8",
+  });
+  const first = produce();
+  assert.equal(first.status, 0, first.stderr);
+  assert.equal(JSON.parse(fs.readFileSync(`${two}/audit.json`)).ok, false);
+  for (const flags of [[], ["--no-render"], ["--approve-audio"]]) {
+    const result = produce(...flags);
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, /--approve-rerender/);
+    assert.equal(fs.readFileSync(output, "utf8"), "original");
+  }
+  assert.equal(fs.readFileSync("renders", "utf8"), "1");
+
+  save("fail-render", "");
+  const failed = produce("--approve-rerender");
+  assert.match(failed.stderr, /Remotion render failed/);
+  assert.equal(fs.readFileSync(output, "utf8"), "original");
+  fs.unlinkSync("fail-render");
+  const approved = produce("--approve-rerender");
+  assert.equal(approved.status, 0, approved.stderr);
+  assert.equal(fs.readdirSync("out/episode-2/revisions").length, 1);
+  assert.match(produce().stderr, /--approve-rerender/);
+  assert.equal(fs.readFileSync("renders", "utf8"), "111");
+
+  save("series.json", { ...JSON.parse(fs.readFileSync("series.json")), music: { prompt: "new music" } });
+  const visualOnly = produce("--approve-rerender");
+  assert.notEqual(visualOnly.status, 0);
+  assert.match(visualOnly.stderr, /--approve-audio/);
+  assert.doesNotMatch(visualOnly.stderr, /Unexpected network request/);
+  assert.equal(fs.readFileSync(output, "utf8"), "original");
+  assert.deepEqual(JSON.parse(fs.readFileSync(`${two}/episode.json`)), episode);
+
   sequel.title = "Revised sequel";
   save(`${two}/plan.json`, sequel);
   assert.throws(() => session("video"), /Complete \/create/);
   session("lock");
   assert.throws(() => session("video"), /character QA is incomplete/);
+});
+
+test("standalone covers omit numbering in both looks; serials and legacy arcs keep it", (t) => {
+  const cwd = fs.mkdtempSync(path.join(os.tmpdir(), "cutout-cover-"));
+  t.after(() => fs.rmSync(cwd, {recursive:true, force:true}));
+  fs.cpSync("scripts", path.join(cwd, "scripts"), {recursive:true});
+  fs.symlinkSync(path.resolve("node_modules"), path.join(cwd, "node_modules"), "junction");
+  const dir = path.join(cwd, "sessions", "episode-2");
+  fs.mkdirSync(dir, {recursive:true});
+  fs.writeFileSync(path.join(dir, "plan.json"), JSON.stringify({title: "The Key"}));
+  fs.writeFileSync(path.join(dir, "episode.json"), JSON.stringify({ languageCode: "en", scenes: [{ events: [] }] }));
+  fs.writeFileSync(path.join(cwd, "offline.cjs"), `
+    require("node:child_process").execFileSync = () => {};
+    require("node:module").syncBuiltinESMExports();
+  `);
+  const coverTitle = (settings) => {
+    fs.writeFileSync(path.join(cwd, "series.json"), JSON.stringify(settings));
+    execFileSync(process.execPath, ["--require", "./offline.cjs", "scripts/cover.mjs"], { cwd });
+    const cover = JSON.parse(fs.readFileSync(path.join(cwd, "src/data/cover.json")));
+    return cover.scenes[0].events.find((e) => e.type === "title").value;
+  };
+  for (const look of ["cel", "lowpoly"]) {
+    assert.equal(coverTitle({look, format:"standalone"}), "*The Key*");
+    assert.equal(coverTitle({look, format:"serial"}), "Episode 2|*The Key*");
+  }
+  assert.equal(coverTitle({arc:[{beat:"A sequel"}]}), "Episode 2|*The Key*");
+});
+
+test("an existing key does not opt into Gemini or start media processing", () => {
+  for (const command of ["listen", "watch"]) {
+    const result = spawnSync(process.execPath, [`scripts/${command}.mjs`, "missing.mp4"], {
+      encoding: "utf8", env: { ...process.env, GEMINI_API_KEY: "offline-test" },
+    });
+
+    test("optional Gemini analysis stops on a busy response without retrying other models", async (t) => {
+      const { analyseMedia } = await import("../scripts/gemini.mjs");
+      const request = t.mock.method(globalThis, "fetch", async () => ({ ok: false, status: 503 }));
+      await assert.rejects(analyseMedia("fixture", "audio/mp3", "Check the voice"), /HTTP 503/);
+      assert.equal(request.mock.callCount(), 1);
+    });
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, /--gemini/);
+  }
 });
 
 test("approved artwork is locked, states are checked and reuse plans stay short", (t) => {

@@ -1,42 +1,31 @@
 # /review
 
-Read `references/animation.md` and section 8 of `references/storytelling.md` (in this skill).
+Review the existing MP4 locally. Read `references/animation.md` and `references/storytelling.md` section 8. Review never starts production, edits the plan or art, unlocks assets, changes tags or regenerates sound.
 
-## Gatekeeper
+## 1. Technical checks
 
-Verify `.setup-complete`, `.env` (non-empty `ELEVENLABS_API_KEY`), `story-bible.json` and `bin/rhubarb`(`.exe`). If ANY is missing, HALT, list what is missing and tell the user to run `/setup`. Also HALT if no `out/episode-*/episode_*.mp4` exists and tell the user to run `/video`.
+1. Run `npm run session -- video` for setup, plan and asset checks. Use only its `sessions/episode-N/episode.json`, `timing.json` and `out/episode-N/episode_N.mp4`. If missing or older than the locked plan, report the mismatch and stop. A failed revision may have left the previous version intact.
+2. Reuse `sessions/episode-N/audit.json` when current for this MP4. Otherwise run `npm run audit` once. Report missed thresholds and distinguish them from unreadable media. With `ffprobe -v error -show_entries stream=codec_type,codec_name,width,height,r_frame_rate,sample_rate,channels -show_entries format=duration -of json <file>` verify 1080x1920 at 30 fps, audio when planned and duration within 0.1s of `fittedSec`.
+3. Check contiguous scene ranges summing to `totalDurationInFrames`, registered character IDs and speakers, `narrator` for narration, `[{ "start": 0, "end": 999, "value": "X" }]` for thoughts and narration, and non-empty dialogue mouth cues starting at 0 with values `X A B C D E F G H`. Flag verbal narration of physical actions.
 
-## Step 1 - Technical audit
+## 2. Picture and sound
 
-1. Run `npm run session -- video`. Use only the returned episode's `out/episode-N/episode_N.mp4` and `sessions/episode-N/episode.json`. If either is missing or predates the locked plan, stop and request `/video`. Run `npm run audit`; a failing audit stops the review and goes back to `/video`. Run `ffprobe -v error -show_entries stream=codec_type,codec_name,width,height,r_frame_rate,sample_rate,channels -show_entries format=duration -of json <file>` and verify: `1080x1920`, `30/1` frame rate, audio when planned, and duration within 0.1s of `fittedSec` in `sessions/episode-N/timing.json` (the plan's length after fitting to the recorded speech).
-2. Validate this episode's `episode.json`:
-   - every `"thought"` and `"narration"` segment has exactly the closed-mouth cue `[{ "start": 0, "end": 999, "value": "X" }]`;
-   - every `"dialogue"` segment has non-empty Rhubarb `mouthCues` using only `X A B C D E F G H`, starting at `0`;
-   - `narration` segments use speaker `"narrator"`; every `speakerId`/`characterId` is registered in `story-bible.json`;
-   - scene frame ranges are contiguous and sum to `totalDurationInFrames`.
-3. Scan dialogue/narration text for verbal descriptions of physical actions (Show, Don't Tell). Flag every hit.
+- Reuse `out/episode-N/sheet.png` or extract it from the MP4 with `npm run sheet -- N` if absent or stale. Inspect the opening, perspective changes, first dialogue and ending. For unclear details extract just the needed frame: `ffmpeg -v error -ss <seconds> -i <file> -frames:v 1 <still.png>`. Use the actual video, not a fresh Remotion composition.
+- Check faces, layering, lip sync, captions around pauses, highlighted words, camera edges and safe zones (top 250px, bottom 360px). When local playback is available, listen for masked speech, repeated audio, spoken tags or delivery mismatches. Otherwise mark listening unverified. Run the writer's room table read (`references/screenwriting.md` section 9).
+- **Optional only on explicit request:** explain that the selected media goes to Google. With permission and `GEMINI_API_KEY`, use only the requested analysis: `npm run listen -- --gemini` for sound or `npm run watch -- <file> --gemini --ask "<question>"` for picture and sound. For the stranger test use `--prompt-file scripts/prompts/stranger.txt` instead of `--ask`. No automatic retries or extra analyses. Report unavailable checks and continue locally. Verify any finding against the timeline or frames.
 
-## Step 2 - Visual frame audit
+## 3. Verdict and continuity
 
-Render three stills and inspect each one visually (use frame 0 if no dialogue):
+Report a short list with times and impact. Note minor offsets, baseline misses and subjective delivery without making changes. If a key line is missing, the file is broken, sync is unusable or essential text is hidden, label it a blocker and wait for the creator's decision. Only `/video` handles approved retries. Give one suggestion for the next story. For weak performance or reference comparisons use `references/benchmark.md`.
 
-- `npx remotion still src/index.ts Episode out/episode-N/qa/start.png --props=sessions/episode-N/episode.json --scale=0.33 --log=error --frame=<first dialogue frame>`
-- `npx remotion still src/index.ts Episode out/episode-N/qa/mid.png --props=sessions/episode-N/episode.json --scale=0.33 --log=error --frame=<middle frame>`
-- `npx remotion still src/index.ts Episode out/episode-N/qa/end.png --props=sessions/episode-N/episode.json --scale=0.33 --log=error --frame=<last frame - 1>`
+After the creator accepts the result, record it once in `story-bible.json` `episodes`: `{ "episodeNumber", "title", "languageCode", "summary", "cliffhanger", "characters", "environments", "durationSec", "renderedAt" }`. Only for serials, mark the corresponding `series.json` arc beat `played: true`. Save explicit story lessons in `series.json` `rules`, and creator-wide preferences in `~/.cutout-story-engine/profile.json` `rules`. Do not turn an accepted imperfection into a mandatory fix.
 
-Check for: subtitle overlap with social UI zones (subtitles must sit at `bottom: 360px`; nothing important in the bottom 360px or top 250px), layer z-index bugs (characters vs. desk/foreground), facial misalignment, open mouths during thought/narration, and characters outside the canvas.
+## 4. Share kit
 
-## Step 3 - Report & memory update
-Play the opening, each perspective change and the final beat with sound. Compare them to the locked hooks and turns: a memory should read differently with eyes closed as well as with sound muted. Listen for mechanical repeats, masked dialogue, spoken tags or a delivery that contradicts the line. Check captions against the audio on both sides of a pause: every spoken line is captioned unless the plan sets `caption: false`, highlighted lines are yellow, and there is no bracketed direction or placeholder dots. Report the scene/time of any mismatch; distinguish a planning revision from a rendering defect. Agents cannot hear: if `.env` has `GEMINI_API_KEY`, run `npm run listen` (timestamped soundtrack critique into `sessions/episode-N/listen.md`), `npm run watch -- out/episode-N/episode_N.mp4 --prompt-file scripts/prompts/stranger.txt --out sessions/episode-N/stranger.md` (a viewer who never saw the series: would they swipe at 1, 3, 5 s, do they understand it at 5, 15, 30 s) and `npm run watch -- out/episode-N/episode_N.mp4 --out sessions/episode-N/watch.md --ask "<the episode's riskiest beats: tension, clarity, pacing, drag over 3s, whispers, unclear sounds>"`. A stranger who does not understand the episode at 15 s, or would swipe at 1 s, is a planning revision for `/create`, not a note. Verify each finding against stills or the timeline before acting, and keep only real defects. Without the key or playback, mark the listening audit unverified. Also run the writer's room table read (`references/screenwriting.md` section 9) against the render: name any line that spoils a twist or a repeated tactic that slows the middle.
+After acceptance write `out/episode-N/share.md` in the episode language (`references/platforms.md` sections 2-3). Never publish on behalf of the creator.
 
-When the creator sends reference videos or reports weak numbers, run `references/benchmark.md` before proposing changes. Score the episode against the playbook checklist and name the single change that would most improve retention. Report findings in a short table (check, result, details). Fix real defects (re-run `/video` pipeline only if audio changed). Once the user approves, append to `episodes` in `story-bible.json`: `{ "episodeNumber", "title", "languageCode", "summary", "cliffhanger", "characters", "environments", "durationSec", "renderedAt" }`, so future episodes keep continuity, and mark the episode's beat in `series.json` as played (`"played": true`). Write any lesson the creator gave during revisions into a rule so the next `/create` applies it without being told: about this story into `series.json` `rules`; about the creator's taste in general (voice delivery, pacing, sound choices) into `rules` of `~/.cutout-story-engine/profile.json` (create it as `{ "rules": [] }` if missing). Prefer turning a repeated correction into an engine check in the skill when it can be measured.
+- **TikTok:** hook first, 3-6 search terms, 3-5 hashtags, a pinned discussion question and whether the episode exceeds 60 seconds. Only serials get an episode number after the hook and a series playlist.
+- **Instagram:** hook, reason to send to a friend, 3-5 hashtags, pinned question, `out/episode-N/cover.png`, clean render and one alternative hook for a Trial Reel.
+- **Checklist:** face visible on cover, captions inside safe zones, bright first two seconds with a spoken hook. Standalone posts promise no sequel.
 
-## Step 4 - Share kit
-
-After the creator approves, prepare the post; the creator publishes it (posting is outward-facing: never post, schedule or sign in on their behalf). Write `out/episode-N/share.md` in the episode language, with one block per platform (`references/platforms.md` sections 2-3):
-
-- **TikTok:** caption whose first line is this episode's hook (never "Folge N" and never the previous vote first; the episode number after it), 3-6 words people would search for, 3-5 hashtags (genre, language, series), the A/B question to pin as the first comment, the series playlist name, and whether the episode is over 60 s (Creator Rewards).
-- **Instagram:** caption with the hook first and a line that invites a send to a specific person, 3-5 hashtags, the A/B question as the first comment, `out/episode-N/cover.png` as the cover, upload the clean render (never a TikTok download), and one alternative hook to test as a Trial Reel when the account is small.
-- **Checklist:** cover frame face visible, captions inside the safe zone, first 2 seconds bright with a spoken hook.
-
-Then run `npm run results -- init N` and tell the creator to send the TikTok Studio and Instagram insights screenshots at about 24 h, 72 h and 7 days (retention curve, average watch time, full-watch or skip rate, traffic sources, likes, comments, shares or sends, saves, follows) and say `/results`.
+Run `npm run results -- init N` if the results file is missing. Request TikTok Studio and Instagram insights at about 24 h, 72 h and 7 days for `/results` (retention, watch time, full-watch or skip rate, traffic sources, likes, comments, shares, saves and follows).
