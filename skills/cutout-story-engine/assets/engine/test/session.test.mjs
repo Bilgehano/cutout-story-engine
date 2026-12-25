@@ -6,6 +6,7 @@ import { execFileSync, spawnSync } from "node:child_process";
 import test from "node:test";
 import { speechRequest, captionCues } from "../scripts/performance.mjs";
 import { session, validatePlan } from "../scripts/session.mjs";
+import { plate } from "../scripts/cpp3d.mjs";
 
 const example = JSON.parse(fs.readFileSync(new URL("../examples/episode-plan.json", import.meta.url)));
 const spoken = { ...example.scenes[0].lines[0], voiceSettings:{stability:0.5, similarity_boost:0.8} };
@@ -300,6 +301,51 @@ test("approved artwork is locked, states are checked and reuse plans stay short"
   session("lock");
   assert.deepEqual(session("status").plan.scenes[0].lines[0].voiceSettings, {stability:0.5, similarity_boost:0.8});
   assert.equal(session("summary").characters[0].id, "Mara");
+});
+
+test("hybrid backgrounds must match the locked set, lighting and style before audio production", (t) => {
+  const root = process.cwd();
+  const temp = fs.mkdtempSync(path.join(os.tmpdir(), "cutout-hybrid-"));
+  t.after(() => { process.chdir(root); fs.rmSync(temp, {recursive:true, force:true}); });
+  process.chdir(temp);
+  const save = (file, value) => {
+    fs.mkdirSync(path.dirname(file), {recursive:true});
+    fs.writeFileSync(file, typeof value === "string" ? value : JSON.stringify(value));
+  };
+  save(".setup-complete", "elevenlabs-mcp:verified fixture");
+  save("bin/rhubarb", "fixture");
+  save(".env", "ELEVENLABS_API_KEY=offline-test");
+  save("story-bible.json", { narratorVoiceId:example.narratorVoiceId, characters:[], environments:[], episodes:[] });
+  const series = { look:"cpp3d", cppStyle:503, waivers:{ wordsPerSec:"fixture", speechShare:"fixture",
+    pace:"fixture", sets:"fixture", hookStart:"fixture", hookYou:"fixture", hookLore:"fixture" } };
+  save("series.json", series);
+  const dir = session("new").dir;
+  const plan = structuredClone(example);
+  Object.assign(plan.scenes[0], { lines:[], sfx:[], ambience:null });
+  save(`${dir}/plan.json`, plan);
+  session("lock");
+  save("src/components/characters/Mara.tsx", "// actor");
+  save("src/components/backgrounds/Hall.tsx", "// foreground");
+  session("finish-character");
+  assert.throws(() => session("finish-environment"), /select 503/);
+  save("cpp3d/503.json", { number:503, visual:{ palette:Array(5).fill("#4080a0") } });
+  save("cpp3d/Hall.cpp", "// original");
+  session("finish-environment");
+  save(plate(503, "Hall", "day").file, "different light");
+  save(plate(503, "Hall", "night", true).file, "preview");
+  assert.throws(() => session("video"), /build Hall night/);
+  const ready = plate(503, "Hall", "night");
+  save(ready.file, "cached loop");
+  fs.cpSync(path.join(root, "scripts"), "scripts", {recursive:true});
+  fs.symlinkSync(path.join(root, "node_modules"), "node_modules", "junction");
+  fs.mkdirSync("src/data", {recursive:true});
+  execFileSync(process.execPath, ["scripts/produce.mjs", "--no-render"]);
+  const episode = JSON.parse(fs.readFileSync(`${dir}/episode.json`));
+  assert.deepEqual(episode.scenes[0].plate, { src:ready.src, frames:90 });
+  save("cpp3d/Hall.cpp", "// edited");
+  assert.throws(() => session("video"), /Locked artwork changed/);
+  save("series.json", { ...series, cppStyle:113 });
+  assert.throws(() => session("video"), /No completed \/create/);
 });
 
 test("speech slots follow the recorded takes and later cues keep their spacing", async () => {

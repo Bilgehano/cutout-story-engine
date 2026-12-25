@@ -218,9 +218,10 @@ Measured on the creator's four reference shorts (2026-12: a crinkling pad in a s
 - **Public audience.** The escalation peaks when strangers watch: classmates turn, neighbours film, the whole room stares. Draw the watchers.
 - **A recurring look, not a recurring plot.** The same narrator voice, meter, font and art style make videos recognisable; the cast changes with the situation.
 
-## 14. Look: `cel` or `lowpoly`
+## 14. Look: `cel`, `cpp3d` or legacy `lowpoly`
 
 `series.json` `look` sets the art direction for every new character and set.
 
 - `cel` (default): `3px #1E1B18` outlines, flat cel shading, the shared `Puppet` rig.
+- `cpp3d`: choose one study for the whole project (`references/hybrid-3d.md`). Match SVG faces, outfits and interactive props to its colour and light; use C++ for the set's depth and ambient effects.
 - `lowpoly`: the look of the comedy references. No outlines; every form is a block or faceted solid with a lit top, a base front and a shaded side (`Box`, `Facets` and `shade` in `backgrounds/layer.tsx`); bright daylight, light floors, saturated clothes, plain backgrounds behind the character. Characters are blocky (square head, box torso, cylinder limbs), with big simple eyes and brows that carry the acting. Details: `references/characters.md` and `references/environments.md`.

@@ -12,6 +12,7 @@ import {
   useVideoConfig,
 } from "remotion";
 import { CharacterActor } from "./components/CharacterActor";
+import { Plate } from "./components/Plate";
 import { backgroundRegistry } from "./components/backgrounds";
 import { Subtitle } from "./components/Subtitle";
 import { SceneTransitions } from "./components/Transitions";
@@ -307,6 +308,7 @@ const SceneView: React.FC<{ scene: EpisodeScene; languageCode?: string; saturati
       <Freeze frame={frozen?.frame ?? 0} active={Boolean(frozen)}>
       <AbsoluteFill style={{ transform: shotTransform(scene.events, frame) }}>
       <AbsoluteFill style={cameraStyle(scene.events, frozen ? frozen.frame : frame)}>
+      {scene.plate && <Plate {...scene.plate} />}
       {Background ? (
         <Background
           timeOfDay={scene.timeOfDay}

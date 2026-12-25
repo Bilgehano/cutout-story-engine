@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.17.0
+
+- Add hybrid 3D for standalone and continuing stories. Fetch the 630-style catalogue and selected C++ studies on demand, without the film collection. Keep existing SVG projects unchanged.
+- Preview and cache silent C++ background loops behind live props and SVG characters. Check artwork locks and required lighting variants before audio generation.
+
 ## 1.16.0
 
 - Install and verify a pinned Agent Reach CLI during setup and upgrades in an isolated per-user Python environment. Missing Python or unavailable platforms do not block writing.

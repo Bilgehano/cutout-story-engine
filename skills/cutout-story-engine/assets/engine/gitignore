@@ -9,6 +9,8 @@ story-bible.json
 series.json
 sessions/
 research/
+cpp3d/
+public/cpp3d/
 
 # Render output and QA stills
 out/

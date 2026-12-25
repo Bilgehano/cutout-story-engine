@@ -8,6 +8,7 @@
   "tone": "",
   "narration": "storyteller",
   "look": "cel",
+  "cppStyle": null,
   "styleNotes": "",
   "protagonist": {
     "id": "",

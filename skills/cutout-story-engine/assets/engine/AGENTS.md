@@ -15,9 +15,9 @@ If ANY are missing: **HALT IMMEDIATELY**, list exactly what is missing, and inst
 
 After setup, `/create` owns every creative decision. The newest numbered `sessions/episode-N` is active, even if unfinished. `/video` builds missing puppets and sets, checks their stills and renders the locked plan without interviews or creative substitutions. Route unresolved planning decisions to `/create`. Generated components and audio are shared; the brief, design snapshots, timeline, stage receipts and produced episode data belong to their episode.
 
-## 2. 100% Code-Driven SVG Architecture
+## 2. Code-Driven Art
 
-External generative image/video APIs (`fal.ai`, Midjourney, Kling, Runway, etc.) are strictly forbidden. All characters and environments are modular, layered React + SVG components rendered in Remotion at `1080x1920` (9:16 vertical), `30 FPS`. Use ElevenLabs only for speech, sound effects, ambience and music. Review locally unless the creator explicitly opts into sending specific media to Gemini for analysis.
+External generative image/video APIs (`fal.ai`, Midjourney, Kling, Runway, etc.) are strictly forbidden. Remotion composites React + SVG characters and sets at `1080x1920` (9:16 vertical), `30 FPS`. Only `look: "cpp3d"` adds local C++ background loops behind the transparent set. Follow the skill's `references/hybrid-3d.md` for that mode. Use ElevenLabs only for speech, sound effects, ambience and music. Review locally unless the creator explicitly opts into sending specific media to Gemini for analysis.
 
 ## 3. Style-Only Reference Policy (`refs/`)
 

@@ -1,14 +1,14 @@
 # Cutout Story Engine
 
 [![test](https://github.com/Bilgehano/cutout-story-engine/actions/workflows/test.yml/badge.svg)](https://github.com/Bilgehano/cutout-story-engine/actions/workflows/test.yml)
-![version](https://img.shields.io/badge/version-1.16.0-blue)
+![version](https://img.shields.io/badge/version-1.17.0-blue)
 ![license](https://img.shields.io/badge/license-MIT-green)
 ![Remotion](https://img.shields.io/badge/Remotion-4-0B84F3)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6)
 
 **An AI agent skill that turns a one-line premise into a finished, vertical (9:16) animated episode** for TikTok, Reels and Shorts.
 
-Every character and set is drawn in code as a 2D SVG cut-out puppet, rendered with [Remotion](https://www.remotion.dev), voiced with [ElevenLabs](https://elevenlabs.io) and lip-synced with [Rhubarb Lip Sync](https://github.com/DanielSWolf/rhubarb-lip-sync). The agent plans the episode second by second, builds the cast, records the voices and renders a 1080×1920 MP4.
+Characters are drawn in code as SVG cut-out puppets, with either SVG sets or animated C++ backgrounds. [Remotion](https://www.remotion.dev) composites the episode, [ElevenLabs](https://elevenlabs.io) provides voices and [Rhubarb Lip Sync](https://github.com/DanielSWolf/rhubarb-lip-sync) drives mouths. The agent plans the episode second by second, builds the cast, records the voices and renders a 1080×1920 MP4.
 
 It installs into your AI agent (Claude Code, GitHub Copilot, Codex, Gemini CLI, Cursor and others) instead of being cloned as a project. Your series lives in your own folder and never touches this repository.
 
@@ -41,7 +41,7 @@ flowchart LR
 
 | Area | Tools |
 | --- | --- |
-| Rendering | Remotion 4, React 19, SVG |
+| Rendering | Remotion 4, React 19, SVG, optional C++20 backgrounds |
 | Language | TypeScript, Node.js (ES modules) |
 | Audio | ElevenLabs (TTS, SFX, music) via MCP, ffmpeg, Rhubarb Lip Sync |
 | Validation | JSON Schema (Ajv), custom pacing linter |
@@ -119,10 +119,18 @@ Open your agent in an **empty folder** for your account format or series, then:
 
 1. **setup**: installs the engine, Rhubarb and local Agent Reach, verifies ElevenLabs, picks a storyteller voice and creates `story-bible.json`. It offers vidIQ separately.
 2. **research** (optional): explores your topic and presents three original ideas. It keeps dated pitches and their sources in `research/ideas-YYYY-MM-DD.md` and supported format patterns in `research/formats.md`.
-3. **create**: start with a sentence. Choose a complete story (recommended) or continuing episodes, in either 2D comic or shaded, 3D-looking SVG. Attach a style reference or put images in `refs/` to skip the style question. A broad theme gets three choices; a selected idea, specific premise or planned episode goes straight to writing. The agent saves the look in `series.json` and proposes a scene-by-scene script before generating media.
+3. **create**: start with a sentence. Choose a complete story (recommended) or continuing episodes, in either 2D comic or hybrid 3D. Attach a style reference or put images in `refs/` to skip the style question. A broad theme gets three choices; a selected idea, specific premise or planned episode goes straight to writing. The agent saves the look in `series.json` and proposes a scene-by-scene script before generating media.
 4. **video**: checks new puppets and sets using stills, records audio and renders once to `out/episode-<n>/episode_<n>.mp4`. Standalone covers omit episode numbers.
 5. **review**: inspects the existing MP4, sheet and local audit. Small differences are notes. Serious issues are flagged for your decision. After acceptance the agent records continuity and writes the share kit.
 6. **results**: after posting, send the TikTok Studio and Instagram insights (screenshots are fine). It compares episodes per platform against your own median and comparable genre videos you pick, reads the retention curve, and writes up to three fixes that the next **create** applies automatically.
+
+### Hybrid 3D
+
+Ask for **hybrid 3D** and describe the look, attach a reference or choose a number from the [630-style viewer](https://cpp-3d-styles.petergostev.chatgpt.site/). For example: “A standalone story in a rainy station, style #503.” The agent uses the selected recipe and C++ study to build original sets, not to replay a demo or convert the characters to meshes. Live SVG actors, timed props, lip sync, captions and audio stay in Remotion.
+
+Only the first 3D choice downloads the search index and recipes from [petergpt/cpp-3d-styles](https://github.com/petergpt/cpp-3d-styles/tree/21d98c164488e72c8a36d21b4824247d39ea9118) using Git sparse checkout. Only selected source groups are fetched; no sample film pack. Search needs Python 3.9+. The compiler setup uses `clang++`, `g++` or `zig`, installing Zig with Python/pip under `~/.cutout-story-engine` if missing. FFmpeg needs `libx264`. Ordinary setup and existing `cel` and `lowpoly` projects stay SVG-only.
+
+The [hybrid workflow](skills/cutout-story-engine/references/hybrid-3d.md) saves `look: "cpp3d"` and numeric `cppStyle` in `series.json`. Project `cpp3d/` holds the selected recipe, MIT notice and editable C++ sets. Keep the upstream notice with adaptations. `public/cpp3d/` caches silent three-second loops by source, palette, lighting and style. Missing loops stop production before paid speech. Changing a shot's dialogue does not rebuild the backdrop.
 
 ### Story research and upgrades
 

@@ -1,6 +1,6 @@
 ---
 name: cutout-story-engine
-description: Make vertical animated story shorts for TikTok, Reels or Shorts using React/SVG, Remotion, ElevenLabs and Rhubarb. Use for cutout-story-engine setup or upgrades including Agent Reach, researching trends or pitching original shorts, planning or revising a standalone story or serial episode, rendering a locked script, reviewing a render, or analysing posted video results. In a `.cutout-engine.json` project, route these requests to setup, research, create, video, review or results.
+description: Make vertical animated story shorts for TikTok, Reels or Shorts using React/SVG, optional hybrid C++ 3D sets, Remotion, ElevenLabs and Rhubarb. Use for cutout-story-engine setup or upgrades including Agent Reach, researching trends or pitching original shorts, planning or revising a standalone story or serial episode, choosing a cpp-3d-styles look, rendering a locked script, reviewing a render, or analysing posted video results. In a `.cutout-engine.json` project, route these requests to setup, research, create, video, review or results.
 license: MIT
 ---
 
@@ -16,7 +16,7 @@ Turns a premise (a few sentences are enough) into finished 1080x1920, 30 FPS epi
 | --- | --- |
 | Start in a new folder, install Agent Reach for story research, connect ElevenLabs or vidIQ, update the engine | `workflows/setup.md` |
 | Research a topic, find trends or viral formats, suggest three story ideas without starting an episode | `workflows/research.md` |
-| Start a series or standalone story, develop a selected idea, plan the next episode or revise a script | `workflows/create.md` |
+| Start a series or standalone story, select a hybrid 3D style, develop an idea, plan the next episode or revise a script | `workflows/create.md` |
 | "Make the video": build missing characters/sets and render the locked script | `workflows/video.md` |
 | A quality check of the rendered episode, then the share kit (captions, hashtags, cover) for posting | `workflows/review.md` |
 | How a posted episode performed: TikTok or Instagram numbers, screenshots, "how did it do?" | `workflows/results.md` |
@@ -24,7 +24,7 @@ Turns a premise (a few sentences are enough) into finished 1080x1920, 30 FPS epi
 
 Resolve `<skill>` to the directory containing this `SKILL.md`, including when loaded from a plugin or `.github/skills/`. Quote paths with spaces. Paths starting with `workflows/`, `references/`, `scripts/init.mjs` or `assets/` are inside this skill. Every other path (`src/`, `scripts/session.mjs`, `sessions/`, `research/`, `series.json`, `story-bible.json`, `out/`) is inside the user's project, and commands run from the project folder.
 
-**One project folder is one format.** `/setup` prepares the user's folder. The first `/create` resolves story continuity (`standalone` recommended or `serial`) separately from appearance (`cel` comic or `lowpoly` 3D look). Use the creator's references before offering styles. Reuse the choices in `series.json` on later requests.
+**One project folder is one format.** `/setup` prepares the user's folder. The first `/create` resolves continuity (`standalone` recommended or `serial`) separately from appearance (`cel` comic or `cpp3d` hybrid 3D). Preserve legacy `lowpoly` SVG projects. Use the creator's references before offering styles. Reuse the choices in `series.json` on later requests.
 
 **`out/` layout.** Nothing lies loose in `out/`:
 
@@ -43,7 +43,7 @@ Resolve `<skill>` to the directory containing this `SKILL.md`, including when lo
 1. **Find the project.** The project is the folder the user is working in. Without `.cutout-engine.json`, stop and request `/setup` unless already running it. For `/setup`, follow `workflows/setup.md` directly; it checks the folder before installing or upgrading.
 2. **Keep the engine current.** For other workflows run `node "<skill>/scripts/init.mjs" --sync` from the project folder. It prints "up to date" and does nothing when the project already has this skill's engine; otherwise it replaces the changed engine files (old copies go to `.engine-backup/`, series data is never touched). If it says files were replaced, tell the user in one line; if it says dependencies changed, run `npm install`. Engine fixes belong in the skill, not in one project, because the next sync replaces them.
 3. **Read the creator profile** `~/.cutout-story-engine/profile.json` if it exists: `rules` are this creator's standing preferences for every series (for example "thoughts never whispered"). They apply like `series.json` rules; series rules win on conflict.
-4. **Read the project's `AGENTS.md` once.** It is the non-negotiable constitution: setup gatekeeper, SVG-only art, show-don't-tell, the three speech modes and mandatory visual QA.
+4. **Read the project's `AGENTS.md` once.** It is the non-negotiable constitution: setup gatekeeper, code-driven art, show-don't-tell, the three speech modes and mandatory visual QA.
 
 ## Gates and audit
 
@@ -72,7 +72,7 @@ Picture effects: `shake`, `punchZoom`, `freeze` (with desaturation and glitch), 
 
 ## Shared contracts (`src/types.ts`)
 
-Canvas: **1080x1920 (9:16), 30 FPS**, 100% React + SVG in Remotion. Look from `series.json` `look`: `cel` (default) is a `3px #1E1B18` outline with flat cel shading (one base tone + one shadow tone + optional highlight); `lowpoly` has no outlines and builds forms from flat-shaded planes (`Box`, `Facets`, `shade` in `backgrounds/layer.tsx`). No raster art, no external generative image/video APIs.
+Canvas: **1080x1920 (9:16), 30 FPS**, composited in Remotion. Look from `series.json` `look`: `cel` (default) is a `3px #1E1B18` outline with flat cel shading (one base tone + one shadow tone + optional highlight); `lowpoly` uses flat-shaded SVG planes (`Box`, `Facets`, `shade` in `backgrounds/layer.tsx`). `cpp3d` adds locally rendered C++ plates behind transparent SVG sets. No imported footage, raster reference layers or external generative image/video APIs.
 
 - `CharacterProps`: `pose`, `mouthShape`, `isTalking`, `eyeLook {x,y}` (-1..1), `mood`, `prevMood`, `moodBlend` (0..1), `gestureIntensity`, `flip`, `colors`.
 - `BackgroundProps`: `timeOfDay`, `doorState` (0..1), `phoneVibrate`, `lightFlicker` (0..1), `children` (the character slot).
@@ -87,6 +87,7 @@ Canvas: **1080x1920 (9:16), 30 FPS**, 100% React + SVG in Remotion. Look from `s
 | --- | --- |
 | `/research` | `references/formats.md`, `references/discovery.md` |
 | `/create` with a new brief, not a prior selection, revision or planned beat | `references/discovery.md` in addition to the writing references |
+| First hybrid 3D choice, building or restoring C++ sets | `references/hybrid-3d.md` |
 | `/create` | `references/formats.md`, `references/storytelling.md`, `references/screenwriting.md`, `references/sound.md` |
 | `/video` | `references/characters.md` or `references/environments.md`, only when that kind of asset is missing |
 | `/review` | `references/animation.md`, `references/storytelling.md` (section 8) |

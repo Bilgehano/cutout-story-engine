@@ -1,5 +1,7 @@
 # Environment building
 
+For `look: "cpp3d"`, use `references/hybrid-3d.md`: the plate supplies the back layer and ambient movement. Keep the SVG layers below transparent around the actors and props.
+
 ## 7. Environment layer hierarchy
 
 A background component receives `BackgroundProps` and renders, inside one `AbsoluteFill`:

@@ -396,6 +396,7 @@ async function produceScene(planned, sceneIndex, draft, ctx) {
   return {
     id: scene.id ?? `scene_${sceneIndex + 1}`,
     environmentId: scene.environmentId,
+    ...(scene.plate ? { plate: scene.plate } : {}),
     transition: scene.transition,
     perspective: scene.perspective,
     exit: scene.exit,
