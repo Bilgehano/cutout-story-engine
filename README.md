@@ -8,7 +8,7 @@
 
 **An AI agent skill that turns a one-line premise into a finished, vertical (9:16) animated episode** for TikTok, Reels and Shorts.
 
-Characters are drawn in code as SVG cut-out puppets, with either SVG sets or animated C++ backgrounds. [Remotion](https://www.remotion.dev) composites the episode, [ElevenLabs](https://elevenlabs.io) provides voices and [Rhubarb Lip Sync](https://github.com/DanielSWolf/rhubarb-lip-sync) drives mouths. The agent plans the episode second by second, builds the cast, records the voices and renders a 1080×1920 MP4.
+Choose 2D SVG puppets in [Remotion](https://www.remotion.dev) or a native 3D film made with [Code to Video (C++)](https://github.com/petergpt/cpp-3d-styles). Both routes use [ElevenLabs](https://elevenlabs.io) for voices and [Rhubarb Lip Sync](https://github.com/DanielSWolf/rhubarb-lip-sync) for dialogue. The agent plans the episode second by second, builds the cast, records the voices and renders a 1080×1920 MP4.
 
 It installs into your AI agent (Claude Code, GitHub Copilot, Codex, Gemini CLI, Cursor and others) instead of being cloned as a project. Your series lives in your own folder and never touches this repository.
 
@@ -16,7 +16,7 @@ It installs into your AI agent (Claude Code, GitHub Copilot, Codex, Gemini CLI, 
 
 - **Six shared workflows**: `setup` → optional `research` → `create` → `video` → `review` → `results`.
 - **Schema-validated plans**: every episode is a locked JSON plan, checked against a JSON Schema (Ajv) and a linter for pacing (words per second, speech coverage, silent shots, missing music) before any credits are spent.
-- **Automatic direction**: transitions, camera moves, cut sounds and text-pop sounds are added to every plan, so a watchable episode never depends on the planner remembering the basics.
+- **Direction**: 2D plans get automatic transitions, camera moves and sound cues. In 3D the agent directs each shot in C++.
 - **Deterministic, cached media pipeline**: speech, sound effects, ambience and music are cached by SHA-256, so re-renders and tempo changes cost no credits.
 - **Broadcast-style audio**: every clip is levelled to a target loudness (LUFS), music is ducked under speech, and the episode is normalised to −14 LUFS.
 - **Speech-fitted timing**: scene timing follows the recorded voice lines; lip sync runs only on dialogue, never on narration or thoughts.
@@ -32,7 +32,7 @@ flowchart LR
     C -->|locked| D[direct<br/>transitions, camera, SFX]
     D --> E[ElevenLabs<br/>voices, SFX, music<br/>cached by SHA-256]
     E --> F[ffmpeg + Rhubarb<br/>loudness, lip sync]
-    F --> G[Remotion render<br/>1080x1920 MP4]
+    F --> G[Remotion or Code to Video C++<br/>1080x1920 MP4]
     G --> H[review<br/>QA + story bible]
     H -->|continuity| B
 ```
@@ -41,7 +41,7 @@ flowchart LR
 
 | Area | Tools |
 | --- | --- |
-| Rendering | Remotion 4, React 19, SVG, optional C++20 backgrounds |
+| Rendering | 2D: Remotion 4, React 19, SVG. 3D: Code to Video, C++20, FFmpeg |
 | Language | TypeScript, Node.js (ES modules) |
 | Audio | ElevenLabs (TTS, SFX, music) via MCP, ffmpeg, Rhubarb Lip Sync |
 | Validation | JSON Schema (Ajv), custom pacing linter |
@@ -119,18 +119,18 @@ Open your agent in an **empty folder** for your account format or series, then:
 
 1. **setup**: installs the engine, Rhubarb and local Agent Reach, verifies ElevenLabs, picks a storyteller voice and creates `story-bible.json`. It offers vidIQ separately.
 2. **research** (optional): explores your topic and presents three original ideas. It keeps dated pitches and their sources in `research/ideas-YYYY-MM-DD.md` and supported format patterns in `research/formats.md`.
-3. **create**: start with a sentence. Choose a complete story (recommended) or continuing episodes, in either 2D comic or hybrid 3D. Attach a style reference or put images in `refs/` to skip the style question. A broad theme gets three choices; a selected idea, specific premise or planned episode goes straight to writing. The agent saves the look in `series.json` and proposes a scene-by-scene script before generating media.
-4. **video**: checks new puppets and sets using stills, records audio and renders once to `out/episode-<n>/episode_<n>.mp4`. Standalone covers omit episode numbers.
+3. **create**: start with a sentence. Choose a complete story (recommended) or continuing episodes, in either 2D comic or full 3D. Attach a style reference or put images in `refs/` to skip the style question. A broad theme gets three choices; a selected idea, specific premise or planned episode goes straight to writing. The agent saves the look in `series.json` and proposes a scene-by-scene script before generating media.
+4. **video**: checks SVG artwork using stills or rehearses a short C++ shot, records audio and renders once to `out/episode-<n>/episode_<n>.mp4`. Standalone covers omit episode numbers.
 5. **review**: inspects the existing MP4, sheet and local audit. Small differences are notes. Serious issues are flagged for your decision. After acceptance the agent records continuity and writes the share kit.
 6. **results**: after posting, send the TikTok Studio and Instagram insights (screenshots are fine). It compares episodes per platform against your own median and comparable genre videos you pick, reads the retention curve, and writes up to three fixes that the next **create** applies automatically.
 
-### Hybrid 3D
+### Native 3D
 
-Ask for **hybrid 3D** and describe the look, attach a reference or choose a number from the [630-style viewer](https://cpp-3d-styles.petergostev.chatgpt.site/). For example: “A standalone story in a rainy station, style #503.” The agent uses the selected recipe and C++ study to build original sets, not to replay a demo or convert the characters to meshes. Live SVG actors, timed props, lip sync, captions and audio stay in Remotion.
+Ask for **3D** and describe the look, attach a reference or choose a number from the [630-style viewer](https://cpp-3d-styles.petergostev.chatgpt.site/). For example: “A standalone 3D story in a rainy station, style #503.” The agent follows Code to Video for the entire picture: original characters, sets, acting, lights, camera, transitions and text. No SVG actors or Remotion pass.
 
-Only the first 3D choice downloads the search index and recipes from [petergpt/cpp-3d-styles](https://github.com/petergpt/cpp-3d-styles/tree/21d98c164488e72c8a36d21b4824247d39ea9118) using Git sparse checkout. Only selected source groups are fetched; no sample film pack. Search needs Python 3.9+. The compiler setup uses `clang++`, `g++` or `zig`, installing Zig with Python/pip under `~/.cutout-story-engine` if missing. FFmpeg needs `libx264`. Ordinary setup and existing `cel` and `lowpoly` projects stay SVG-only.
+The [3D workflow](skills/cutout-story-engine/references/cpp3d.md) installs the [pinned skill](https://github.com/petergpt/cpp-3d-styles/tree/21d98c164488e72c8a36d21b4824247d39ea9118/skills/code-to-video-cpp), guides, scripts and catalogue on demand using Git sparse checkout. Only selected source groups are fetched, not the film collection. Keep `cpp3d/LICENSE` with adaptations. Requires Python 3.11+, FFmpeg with libx264, AAC and analysis filters, ffprobe and a C++20 compiler. Setup uses `clang++`, `g++` or `zig`, installing Zig under `~/.cutout-story-engine` with pip if missing. Existing `cel` and `lowpoly` projects need no C++ tools.
 
-The [hybrid workflow](skills/cutout-story-engine/references/hybrid-3d.md) saves `look: "cpp3d"` and numeric `cppStyle` in `series.json`. Project `cpp3d/` holds the selected recipe, MIT notice and editable C++ sets. Keep the upstream notice with adaptations. `public/cpp3d/` caches silent three-second loops by source, palette, lighting and style. Missing loops stop production before paid speech. Changing a shot's dialogue does not rebuild the backdrop.
+`series.json` stores `look: "cpp3d"` and numeric `cppStyle`. The agent rehearses motion before recording. `npm run produce` passes fitted cues and a stereo mix to the native film and the upstream `print_film.py` shot printer. Unchanged shots are cached. The printer checks the exact encode; independent film approval additionally requires GPT-6.3-Astra with Video Tool. If unavailable, the agent reports that review as outstanding.
 
 ### Story research and upgrades
 
@@ -161,21 +161,21 @@ skills/cutout-story-engine/
 ├── references/              Storytelling, characters, environments, animation, sound
 ├── scripts/init.mjs         Installs or upgrades the engine in a series folder
 └── assets/
-    ├── engine/              Remotion project: components, plan schema, pipeline scripts, tests
+    ├── engine/              SVG and C++ production, plan schema, pipeline scripts, tests
     └── mcp/                 MCP configs for Copilot, Claude Code, VS Code and Antigravity
 ```
 
 | In this repository (the skill) | In your series folder |
 | --- | --- |
 | `SKILL.md`, workflows, art/sound/animation references | `story-bible.json`, `research/`, `sessions/episode-N/` (briefs, scripts) |
-| The installer and the Remotion engine (`assets/engine/`) | Your characters and sets (`src/components/...`) |
+| The installer and shared engine (`assets/engine/`) | Characters and sets (`src/components/` or `cpp3d/`), native episode source (`sessions/episode-N/film.hpp`) |
 | | Audio caches, `out/` renders, `.env`, `bin/rhubarb` |
 
 Back up your series folder yourself. Its `.gitignore` keeps your story, characters and sets, secrets, caches and renders out of Git, so nothing of your series ends up in a repository by accident.
 
 ## Rules at a glance
 
-No external image or video generators: every character and set is React + SVG. `refs/` images are style references only. Nobody narrates physical actions; sound effects, ambience and animation show them. Only `dialogue` moves mouths; thoughts and narration keep them closed. The full rules are in the engine's `AGENTS.md` and the skill's [`SKILL.md`](skills/cutout-story-engine/SKILL.md).
+No external image or video generators: every character and set is drawn in code. `refs/` images are style references only. Nobody narrates physical actions; sound effects, ambience and animation show them. Only `dialogue` moves mouths; thoughts and narration keep them closed. The full rules are in the engine's `AGENTS.md` and the skill's [`SKILL.md`](skills/cutout-story-engine/SKILL.md).
 
 ## Development
 

@@ -1,6 +1,6 @@
 # /review
 
-Review the existing MP4 locally. Read `references/animation.md` and `references/storytelling.md` section 8. Review never starts production, edits the plan or art, unlocks assets, changes tags or regenerates sound.
+Review the existing MP4 locally. For `look: "cpp3d"`, follow **Review** in `references/cpp3d.md` alongside these checks. For SVG, read `references/animation.md` and `references/storytelling.md` section 8. Review never starts production, edits the plan or art, unlocks assets, changes tags or regenerates sound.
 
 ## 1. Technical checks
 

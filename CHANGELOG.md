@@ -2,8 +2,8 @@
 
 ## 1.17.0
 
-- Add hybrid 3D for standalone and continuing stories. Fetch the 630-style catalogue and selected C++ studies on demand, without the film collection. Keep existing SVG projects unchanged.
-- Preview and cache silent C++ background loops behind live props and SVG characters. Check artwork locks and required lighting variants before audio generation.
+- Route standalone and continuing 3D stories through the pinned Code to Video (C++) skill, including its filmmaking guides, 630-style catalogue, selected source studies and shot printer. Existing `cel` and `lowpoly` projects keep Remotion.
+- Rehearse the native cast, sets and motion before recording. Pass fitted event, mouth and caption cues to C++, mix cached audio on the same clock and verify the encode. Keep the retry gates and report any missing independent review.
 
 ## 1.16.0
 

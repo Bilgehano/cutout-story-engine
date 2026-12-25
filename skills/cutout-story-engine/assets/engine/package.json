@@ -2,7 +2,7 @@
   "name": "cutout-story-engine",
   "version": "1.0.0",
   "private": true,
-  "description": "Modular 2D SVG cut-out puppet animation studio powered by Remotion, ElevenLabs and Rhubarb Lip Sync.",
+  "description": "Vertical story studio with SVG/Remotion or native Code to Video (C++), ElevenLabs and Rhubarb Lip Sync.",
   "type": "module",
   "scripts": {
     "studio": "remotion studio src/index.ts",

@@ -16,7 +16,7 @@ Run `node -v` (Node 18+ required; if missing, stop and tell the user how to inst
    - Projects from the old template layout (pipeline under `.github/skills/cutout-animator/`) upgrade the same way; afterwards the user may delete that old folder.
 2. Run `npm install`.
 
-The engine includes hybrid 3D tools. Defer the style catalogue, source studies and C++ compiler until `/create` first selects hybrid 3D (`references/hybrid-3d.md`). Ordinary setup, upgrades and SVG projects require none of these downloads.
+For a requested 3D setup or an existing `look: "cpp3d"` project, run **Install and load** in `references/cpp3d.md` after installing the engine and media tools. Otherwise defer it until the first 3D choice. SVG projects need no C++ downloads.
 
 ## Step 2 - Binary & system audit
 

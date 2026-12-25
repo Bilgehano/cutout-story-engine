@@ -17,7 +17,7 @@ After setup, `/create` owns every creative decision. The newest numbered `sessio
 
 ## 2. Code-Driven Art
 
-External generative image/video APIs (`fal.ai`, Midjourney, Kling, Runway, etc.) are strictly forbidden. Remotion composites React + SVG characters and sets at `1080x1920` (9:16 vertical), `30 FPS`. Only `look: "cpp3d"` adds local C++ background loops behind the transparent set. Follow the skill's `references/hybrid-3d.md` for that mode. Use ElevenLabs only for speech, sound effects, ambience and music. Review locally unless the creator explicitly opts into sending specific media to Gemini for analysis.
+External generative image/video APIs are strictly forbidden. Render at `1080x1920` (9:16 vertical), `30 FPS`. For `series.json` `look: "cpp3d"`, follow the skill's `references/cpp3d.md` and the pinned Code to Video (C++) skill for planning, native rendering and review. All characters, sets, animation and camera belong to the C++ film. Use React + SVG and Remotion only for `cel` and legacy `lowpoly`. Use ElevenLabs only for speech, sound effects, ambience and music. Review locally unless the creator explicitly opts into sending specific media to Gemini for analysis.
 
 ## 3. Style-Only Reference Policy (`refs/`)
 
@@ -25,7 +25,7 @@ Inspect supplied images and `refs/` for style, not as raster layers. Use `series
 
 ## 4. Show, Don't Tell (Zero Action Narration)
 
-Characters and the storyteller MUST NEVER verbally describe physical actions, device notifications, footsteps, door movements or ambient events (never "My phone vibrates", never "The door opens"). Every physical action is conveyed through ElevenLabs **Sound Effects (`sfx`)**, continuous **Scene Ambience (`ambience`)** and synchronized **Visual SVG Animations** (`events`).
+Characters and the storyteller MUST NEVER verbally describe physical actions, device notifications, footsteps, door movements or ambient events (never "My phone vibrates", never "The door opens"). Convey actions through **sound effects (`sfx`)**, **scene ambience (`ambience`)** and synchronized **animation (`events`)**.
 
 ## 5. 3-Mode Speech & Lip-Sync Rule
 

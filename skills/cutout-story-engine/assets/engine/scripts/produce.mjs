@@ -5,7 +5,7 @@
  *   locked session plan -> ElevenLabs TTS / ambience / SFX / music bed (cached by SHA-256)
  *                     -> ffmpeg + Rhubarb Lip Sync (ONLY for "dialogue" lines)
  *                     -> ffprobe durations -> src/data/episode.json
- *                     -> npx remotion render Episode out/episode-<n>/episode_<n>.mp4
+ *                     -> Remotion (SVG) or Code to Video (C++) -> out/episode-<n>/episode_<n>.mp4
  *                        (the previous render moves to out/episode-<n>/revisions/)
  *
  * Usage: node scripts/produce.mjs [--no-render] [--keep-timing] [--approve-rerender] [--approve-audio]
@@ -22,6 +22,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import dotenv from "dotenv";
 import { session } from "./session.mjs";
+import { printFilm, checkTools } from "./cpp3d.mjs";
 import { speechRequest, captionCues, captionChunks, fitScene } from "./performance.mjs";
 import { auditVideo, report as auditReport, lufs } from "./audit.mjs";
 
@@ -396,7 +397,6 @@ async function produceScene(planned, sceneIndex, draft, ctx) {
   return {
     id: scene.id ?? `scene_${sceneIndex + 1}`,
     environmentId: scene.environmentId,
-    ...(scene.plate ? { plate: scene.plate } : {}),
     transition: scene.transition,
     perspective: scene.perspective,
     exit: scene.exit,
@@ -425,6 +425,7 @@ async function main() {
   const skipRender = process.argv.includes("--no-render");
 
   const { dir, plan: draft, bible } = session("video");
+  const native = SERIES.look === "cpp3d";
   const outDir = `out/episode-${draft.episodeNumber}`;
   const output = `${outDir}/episode_${draft.episodeNumber}.mp4`;
   const raw = `${outDir}/episode_${draft.episodeNumber}.raw.mp4`;
@@ -435,6 +436,7 @@ async function main() {
     fail(`Episode ${draft.episodeNumber} already has a render or an attempted render. Keep the existing files. Ask the creator before a full retry (--approve-rerender).`);
   }
   allowNewAudio = (!repeat && !fs.existsSync(props)) || process.argv.includes("--approve-audio");
+  if (native) checkTools();
   // Claim the first pass before any paid work. A failed render also needs approval to retry.
   if (!skipRender && !repeat) fs.writeFileSync(attempt, new Date().toISOString(), { flag: "wx" });
 
@@ -505,6 +507,7 @@ async function main() {
   }
 
   const episode = {
+    ...(native ? { renderer: "code-to-video-cpp" } : {}),
     episodeNumber: draft.episodeNumber,
     languageCode: draft.languageCode,
     ...(music ? { music } : {}),
@@ -520,7 +523,7 @@ async function main() {
   const timing = { plannedSec: planned / FPS, fittedSec: startFrame / FPS, changes: ctx.changes };
   const saveTimeline = () => {
     fs.writeFileSync(props, `${JSON.stringify(episode, null, 2)}\n`);
-    fs.copyFileSync(props, "src/data/episode.json");
+    if (!native) fs.copyFileSync(props, "src/data/episode.json");
     fs.writeFileSync(`${dir}/timing.json`, `${JSON.stringify(timing, null, 2)}\n`);
   };
   if (ctx.changes.length) {
@@ -536,27 +539,15 @@ async function main() {
 
   if (skipRender) {
     saveTimeline();
-    log("--no-render set: skipping Remotion render.");
+    log("--no-render set: skipping render.");
     return;
   }
   // Each episode keeps its own folder: the current render, its sheet, QA stills and earlier renders.
   fs.mkdirSync(`${outDir}/revisions`, { recursive: true });
-  const pendingProps = `${dir}/episode.pending.json`;
   const pending = `${outDir}/episode_${draft.episodeNumber}.pending.mp4`;
-  fs.writeFileSync(pendingProps, JSON.stringify(episode));
   log(`Rendering ${output} ...`);
-  const render = spawnSync(
-    "npx",
-    ["remotion", "render", "src/index.ts", "Episode", raw, `--props=${pendingProps}`, "--pixel-format=yuv420p", "--color-space=bt709", "--log=error"],
-    { stdio: "inherit", shell: true },
-  );
-  fs.rmSync(pendingProps);
-  if (render.status !== 0) fail(`Remotion render failed: ${render.error?.message ?? `exit code ${render.status}`}. Ask the creator before retrying.`);
-  // Standard limited-range yuv420p / bt709 (phones and Instagram show full-range yuvj420p washed out).
-  // Platform loudness: normalise to LOUDNESS LUFS, then a limiter keeps peaks under -1.5 dBFS.
-  execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-i", raw, "-c:v", "copy",
-    "-af", `loudnorm=I=${LOUDNESS}:TP=-1.5:LRA=11,alimiter=limit=0.84:level=false`, "-c:a", "aac", "-b:a", "256k", "-ar", "48000", "-movflags", "+faststart", pending]);
-  fs.rmSync(raw);
+  if (native) printFilm(dir, episode, draft, SERIES.cppStyle, pending, LOUDNESS);
+  else renderSvg(dir, episode, raw, pending);
   // Keep the previous MP4 and its timeline usable until both render and mux succeed.
   if (fs.existsSync(output)) {
     const stamp = fs.statSync(output).mtime.toISOString().replace(/[:.]/g, "-");
@@ -569,12 +560,28 @@ async function main() {
   fs.renameSync(pending, output);
   saveTimeline();
   fs.rmSync(`${dir}/audit.json`, { force: true });
-  // Picture and sound audit against the viral baseline (brightness, darkness, colour, visible changes, silence).
   const audit = auditVideo(output);
   fs.writeFileSync(`${dir}/audit.json`, `${JSON.stringify(audit, null, 2)}\n`);
   console.log(auditReport(audit));
   if (!audit.ok) warn(`Review ${dir}/audit.json with the creator. Keep the MP4 and audio; no automatic retry.`);
   log(`Done: ${output}${warnings.length ? ` (${warnings.length} warning(s) above)` : ""}. Run /review next.`);
+}
+
+function renderSvg(dir, episode, raw, pending) {
+  const pendingProps = `${dir}/episode.pending.json`;
+  fs.writeFileSync(pendingProps, JSON.stringify(episode));
+  const render = spawnSync(
+    "npx",
+    ["remotion", "render", "src/index.ts", "Episode", raw, `--props=${pendingProps}`, "--pixel-format=yuv420p", "--color-space=bt709", "--log=error"],
+    { stdio: "inherit", shell: true },
+  );
+  fs.rmSync(pendingProps);
+  if (render.status !== 0) fail(`Remotion render failed: ${render.error?.message ?? `exit code ${render.status}`}. Ask the creator before retrying.`);
+  // Standard limited-range yuv420p / bt709 (phones and Instagram show full-range yuvj420p washed out).
+  // Platform loudness: normalise to LOUDNESS LUFS, then a limiter keeps peaks under -1.5 dBFS.
+  execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-i", raw, "-c:v", "copy",
+    "-af", `loudnorm=I=${LOUDNESS}:TP=-1.5:LRA=11,alimiter=limit=0.84:level=false`, "-c:a", "aac", "-b:a", "256k", "-ar", "48000", "-movflags", "+faststart", pending]);
+  fs.rmSync(raw);
 }
 
 main().catch((error) => {

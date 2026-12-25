@@ -42,6 +42,16 @@ if (!source) {
   process.exit(1);
 }
 
+if (episode.renderer === "code-to-video-cpp") {
+  if (titleArg || cameraArg) throw new Error("C++ covers use the printed framing and text. Choose a shot with --scene.");
+  const file = `out/episode-${number}`;
+  const frame = source.startFrame + Math.floor(source.durationInFrames / 2);
+  execFileSync("ffmpeg", ["-v", "error", "-y", "-ss", String(frame / episode.fps), "-i", `${file}/episode_${number}.mp4`,
+    "-frames:v", "1", "-update", "1", `${file}/cover.png`], { stdio: "inherit" });
+  console.log(`[cover] ${file}/cover.png: printed frame ${frame} from ${source.id}.`);
+  process.exit(0);
+}
+
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 const cameras = source.events.filter((e) => e.type === "camera");
 const last = cameras.at(-1)?.value ?? { x: 540, y: 960, zoom: 1 };

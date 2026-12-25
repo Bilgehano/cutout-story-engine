@@ -1,12 +1,12 @@
 {
   "name": "cutout-story-engine",
   "owner": { "name": "Bilgehano" },
-  "metadata": { "description": "Cut-out puppet animation for vertical story series." },
+  "metadata": { "description": "2D and native 3D animation for vertical stories." },
   "plugins": [
     {
       "name": "cutout-story-engine",
       "source": "./",
-      "description": "Plan, voice, lip-sync and render 9:16 animated story episodes with code-drawn SVG puppets.",
+      "description": "Plan, voice, lip-sync and render 9:16 stories with SVG puppets or Code to Video (C++).",
       "version": "1.17.0"
     }
   ]

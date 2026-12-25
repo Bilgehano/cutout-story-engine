@@ -150,10 +150,7 @@ export type SceneCharacter = {
   conditions?: string[];
 };
 
-export type BackgroundPlate = { src: string; frames: number };
-
 export type EpisodeScene = {
-  plate?: BackgroundPlate;
   /** "whip": fast sideways swish into the scene (same moment, new angle or place). */
   transition?: "cut" | "hardCut" | "blink" | "flash" | "fadeFromBlack" | "eyesOpen" | "whip" | "glitch" | "bloom";
   exit?: "flash" | "eyesClose" | "crtOff";

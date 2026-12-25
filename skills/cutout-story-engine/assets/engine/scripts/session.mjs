@@ -7,7 +7,7 @@ import Ajv from "ajv";
 import dotenv from "dotenv";
 
 import { direct, withIntro } from "./direct.mjs";
-import { requirePlate, setSource, styleNumber } from "./cpp3d.mjs";
+import { rehearse, requireRehearsal, styleNumber } from "./cpp3d.mjs";
 const json = (file) => JSON.parse(fs.readFileSync(file, "utf8"));
 const validate = new Ajv({ allErrors: true }).compile(json(new URL("./plan.schema.json", import.meta.url)));
 const check = (ok, message) => { if (!ok) throw new Error(message); };
@@ -24,16 +24,10 @@ const ASSET_KEYS = {
 const LOCKED = ["component", "design", "voiceId", "voiceSettings"];
 const pick = (value, keys) => Object.fromEntries(keys.filter((k) => value[k] !== undefined).map((k) => [k, value[k]]));
 const saveBible = (bible) => fs.writeFileSync("story-bible.json", `${JSON.stringify(bible, null, 2)}\n`);
-const assetFile = (folder, component) => `src/components/${folder}/${component}.tsx`;
+const assetFile = (folder, component) => series()?.look === "cpp3d"
+  ? `cpp3d/${folder}/${component}.hpp` : `src/components/${folder}/${component}.tsx`;
 /** Line endings are normalised so a Windows checkout does not count as a change. */
-function fingerprint(file) {
-  const hash = createHash("sha256").update(fs.readFileSync(file, "utf8").replace(/\r\n/g, "\n"));
-  const style = styleNumber(series());
-  if (style && file.startsWith("src/components/backgrounds/")) {
-    hash.update(setSource(style, path.basename(file, ".tsx")).key);
-  }
-  return hash.digest("hex");
-}
+const fingerprint = (file) => createHash("sha256").update(fs.readFileSync(file, "utf8").replace(/\r\n/g, "\n")).digest("hex");
 
 /** Returning assets only need {id, source: "reuse"} in a plan; the rest comes from the story bible. */
 export function expand(plan, bible) {
@@ -424,9 +418,10 @@ export function session(command, arg) {
   const raw = fs.readFileSync(file, "utf8");
   let parsed;
   try { parsed = JSON.parse(raw); } catch (e) { planned(false, `${file}: ${e.message}`); }
-  const plan = direct(validatePlan(withIntro(parsed, series()), bible, latest));
   const style = styleNumber(series());
-  const hash = createHash("sha256").update(raw).update(style ? `cpp3d:${style}` : "").digest("hex");
+  const plan = direct(validatePlan(withIntro(parsed, series()), bible, latest), { native: Boolean(style) });
+  if (style) unique(plan.scenes.map((s) => s.id.toLowerCase()), "C++ shot file name");
+  const hash = createHash("sha256").update(raw).update(style ? `code-to-video-cpp:${style}` : "").digest("hex");
   const marked = (stage) => fs.existsSync(`${dir}/${stage}.lock`) && fs.readFileSync(`${dir}/${stage}.lock`, "utf8") === hash;
   const mark = (stage) => fs.writeFileSync(`${dir}/${stage}.lock`, hash);
   if (command !== "lock") planned(marked("create"), "No completed /create for this version of the active plan.");
@@ -449,6 +444,8 @@ export function session(command, arg) {
     bible.narratorVoiceSettings ??= { ...DEFAULT_VOICE };
     saveBible(bible);
     mark("create");
+  } else if (command === "preview-3d") {
+    rehearse(dir, plan, style, arg, Number(process.argv[4] ?? 0));
   } else if (command?.startsWith("finish-")) {
     const kind = command.slice(7);
     check(Object.hasOwn(kinds, kind), `Unknown stage ${kind}.`);
@@ -460,9 +457,7 @@ export function session(command, arg) {
       check(!missing[kind].length, `Missing ${kind}: ${missing[kind].join(", ")}. Resume /video to build assets.`);
       check(marked(kind) || settled(kind), `Resume /video: ${kind} QA is incomplete for this plan.`);
     }
-    if (style) {
-      for (const scene of plan.scenes) scene.plate = requirePlate(style, scene.environmentId, scene.timeOfDay);
-    }
+    if (style) requireRehearsal(dir, plan, style);
   } else check(command === "status", `Unknown session command: ${command}`);
   return { dir, plan, bible, missing, ...(command === "status" ? { gates: gate(plan) } : {}), ...(["lock", "status"].includes(command) ? { warnings: lint(plan) } : {}) };
 }

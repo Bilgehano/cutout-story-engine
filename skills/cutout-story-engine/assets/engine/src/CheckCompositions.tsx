@@ -2,13 +2,11 @@ import React from "react";
 import { AbsoluteFill } from "remotion";
 import { CharacterActor, type CharacterActorProps } from "./components/CharacterActor";
 import { backgroundRegistry } from "./components/backgrounds";
-import { Plate } from "./components/Plate";
 import {
   CHARACTER_BOX,
   CHARACTER_FLOOR_Y,
   VIDEO_HEIGHT,
   VIDEO_WIDTH,
-  type BackgroundPlate,
   type Mood,
   type MouthShape,
   type Pose,
@@ -27,7 +25,6 @@ export type CharacterCheckProps = {
 
 export type EnvironmentCheckProps = {
   environmentId: string;
-  plate?: BackgroundPlate;
   characterId?: string;
   pose?: Pose;
   x?: number;
@@ -74,7 +71,6 @@ export const CharacterCheck: React.FC<CharacterCheckProps> = ({
 /** Environment QA still with an optional registered character inside the character slot. */
 export const EnvironmentCheck: React.FC<EnvironmentCheckProps> = ({
   environmentId,
-  plate,
   characterId,
   pose = "standing",
   x = 0.5,
@@ -96,8 +92,6 @@ export const EnvironmentCheck: React.FC<EnvironmentCheckProps> = ({
     );
   }
   return (
-    <>
-    {plate && <Plate {...plate} />}
     <Background
       timeOfDay={timeOfDay}
       doorState={doorState}
@@ -119,7 +113,6 @@ export const EnvironmentCheck: React.FC<EnvironmentCheckProps> = ({
         />
       ) : null}
     </Background>
-    </>
   );
 };
 

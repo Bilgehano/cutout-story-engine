@@ -69,7 +69,7 @@ export function withIntro(plan, series) {
   return out;
 }
 
-export function direct(plan) {
+export function direct(plan, { native = false } = {}) {
   const out = structuredClone(plan);
   out.scenes.forEach((s, i) => {
     // Event sounds start with their event.
@@ -82,7 +82,7 @@ export function direct(plan) {
     }
     // Visible, audible scene changes.
     const before = out.scenes[i - 1];
-    if (before && s.transition === "cut" && !before.exit) {
+    if (!native && before && s.transition === "cut" && !before.exit) {
       if (s.label) s.transition = "flash";
       else if (before.environmentId !== s.environmentId) {
         s.transition = "whip";
@@ -92,7 +92,7 @@ export function direct(plan) {
     const hard = s.transition === "hardCut";
     if (hard) s.transition = "cut";
     // Sound on every cut and every pop: the references never cut or pop in silence.
-    if (plan.autoSfx !== false) {
+    if (native ? plan.autoSfx === true : plan.autoSfx !== false) {
       const add = (kind, atSec) => {
         const free = !s.sfx.some((x) => Math.abs(x.atSec - atSec) < 0.15);
         const length = Math.min(0.5, s.durationSec - atSec);
@@ -106,6 +106,7 @@ export function direct(plan) {
       }
     }
     for (const e of s.events) if (e.sfx === false) delete e.sfx;
+    if (native) return;
     // The camera follows the voice.
     if (s.characters.length >= 2 && !s.events.some((e) => e.type === "camera")) {
       let current = null;

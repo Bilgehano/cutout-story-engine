@@ -6,7 +6,7 @@ import { execFileSync, spawnSync } from "node:child_process";
 import test from "node:test";
 import { speechRequest, captionCues } from "../scripts/performance.mjs";
 import { session, validatePlan } from "../scripts/session.mjs";
-import { plate } from "../scripts/cpp3d.mjs";
+import { writeShot } from "../scripts/cpp3d.mjs";
 
 const example = JSON.parse(fs.readFileSync(new URL("../examples/episode-plan.json", import.meta.url)));
 const spoken = { ...example.scenes[0].lines[0], voiceSettings:{stability:0.5, similarity_boost:0.8} };
@@ -303,9 +303,9 @@ test("approved artwork is locked, states are checked and reuse plans stay short"
   assert.equal(session("summary").characters[0].id, "Mara");
 });
 
-test("hybrid backgrounds must match the locked set, lighting and style before audio production", (t) => {
+test("Code to Video needs native actors, sets and a motion rehearsal before recording", (t) => {
   const root = process.cwd();
-  const temp = fs.mkdtempSync(path.join(os.tmpdir(), "cutout-hybrid-"));
+  const temp = fs.mkdtempSync(path.join(os.tmpdir(), "cutout-native-"));
   t.after(() => { process.chdir(root); fs.rmSync(temp, {recursive:true, force:true}); });
   process.chdir(temp);
   const save = (file, value) => {
@@ -323,29 +323,35 @@ test("hybrid backgrounds must match the locked set, lighting and style before au
   const plan = structuredClone(example);
   Object.assign(plan.scenes[0], { lines:[], sfx:[], ambience:null });
   save(`${dir}/plan.json`, plan);
-  session("lock");
+  const locked = session("lock");
+  assert.deepEqual(locked.plan.scenes[0].events, plan.scenes[0].events);
   save("src/components/characters/Mara.tsx", "// actor");
   save("src/components/backgrounds/Hall.tsx", "// foreground");
+  assert.throws(() => session("finish-character"), /Missing character/);
+  assert.throws(() => session("finish-environment"), /Missing environment/);
+  save("cpp3d/characters/Mara.hpp", "// original");
+  save("cpp3d/backgrounds/Hall.hpp", "// hall");
   session("finish-character");
-  assert.throws(() => session("finish-environment"), /select 503/);
-  save("cpp3d/503.json", { number:503, visual:{ palette:Array(5).fill("#4080a0") } });
-  save("cpp3d/Hall.cpp", "// original");
   session("finish-environment");
-  save(plate(503, "Hall", "day").file, "different light");
-  save(plate(503, "Hall", "night", true).file, "preview");
-  assert.throws(() => session("video"), /build Hall night/);
-  const ready = plate(503, "Hall", "night");
-  save(ready.file, "cached loop");
-  fs.cpSync(path.join(root, "scripts"), "scripts", {recursive:true});
-  fs.symlinkSync(path.join(root, "node_modules"), "node_modules", "junction");
-  fs.mkdirSync("src/data", {recursive:true});
-  execFileSync(process.execPath, ["scripts/produce.mjs", "--no-render"]);
-  const episode = JSON.parse(fs.readFileSync(`${dir}/episode.json`));
-  assert.deepEqual(episode.scenes[0].plate, { src:ready.src, frames:90 });
-  save("cpp3d/Hall.cpp", "// edited");
+  assert.throws(() => session("video"), /rehearsal/);
+  save("cpp3d/characters/Mara.hpp", "// edited");
   assert.throws(() => session("video"), /Locked artwork changed/);
   save("series.json", { ...series, cppStyle:113 });
   assert.throws(() => session("video"), /No completed \/create/);
+});
+
+test("native shots put captions, action and dialogue mouths on the fitted local clock", (t) => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "cutout-shot-"));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const line = { speakerId: "Mara", startFrame: 5, durationInFrames: 10,
+    captions: [{ start: 0.1, end: 0.5, text: "Aç kapıyı" }], mouthCues: [{ start: 0, end: 0.1, value: "B" }] };
+  const shot = writeShot(root, { id: "arrival", durationInFrames: 60, startFrame: 90,
+    events: [{ frame: 2, durationInFrames: 8, type: "doorState", value: "ajar" }],
+    segments: [{ ...line, lineType: "dialogue", highlight: true }, { ...line, lineType: "thought", startFrame: 30 }] });
+  assert.equal(shot.frames, 60);
+  assert.deepEqual(fs.readFileSync(path.join(root, shot.inputs[0]), "utf8").split("\n"), [
+    "2\t8\tdoorState\t-\tajar", "5\t3\tmouth\tMara\tB", "8\t7\thighlight\tMara\tAç kapıyı", "33\t7\tcaption\tMara\tAç kapıyı",
+  ]);
 });
 
 test("speech slots follow the recorded takes and later cues keep their spacing", async () => {
