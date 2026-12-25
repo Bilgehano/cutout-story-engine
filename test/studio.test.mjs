@@ -155,10 +155,15 @@ test("Studio isolates projects, accepts only current renders and reuses the sele
 });
 
 test("migrate v1 projects and Library once, exposing only independent copies of finished media", (t) => {
-  const temp = fs.mkdtempSync(path.join(os.tmpdir(), "studio migration-"));
+  const temp = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "studio migration-")));
   t.after(() => fs.rmSync(temp, { recursive: true, force: true }));
-  const studio = (...args) => execFileSync(process.execPath, [cli, ...args], { cwd: temp, encoding: "utf8", stdio: "pipe" });
-  const root = path.join(temp, "Studio");
+  // Model macOS /var and /private/var even on runners without a linked temp directory.
+  const physical = path.join(temp, "private");
+  const alias = path.join(temp, "var");
+  fs.mkdirSync(physical);
+  fs.symlinkSync(physical, alias, "junction");
+  const studio = (...args) => execFileSync(process.execPath, [cli, ...args], { cwd: physical, encoding: "utf8", stdio: "pipe" });
+  const root = path.join(alias, "Studio");
   const engine = path.join(root, ".engine");
   const mkdir = (dir) => fs.mkdirSync(dir, { recursive: true });
   mkdir(path.join(root, "Library"));
@@ -209,6 +214,14 @@ test("migrate v1 projects and Library once, exposing only independent copies of 
   assert.ok(fs.existsSync(path.join(root, "Library", "keep.txt")));
   assert.equal(fs.existsSync(path.join(engine, "projects")), false);
   fs.unlinkSync(collision);
+  const sessions = path.join(root, "2D-Series", "My-Story", ".work", "sessions");
+  const original = fs.readlinkSync(sessions);
+  fs.unlinkSync(sessions);
+  fs.symlinkSync(path.join(root, "2D-Standalone", "My-Story", "Episodes"), sessions, "junction");
+  assert.throws(() => studio("migrate"), /Unexpected project link/);
+  assert.equal(fs.existsSync(path.join(engine, "projects")), false);
+  fs.unlinkSync(sessions);
+  fs.symlinkSync(original, sessions, "junction");
   // Resume a move interrupted before the project's absolute links were retargeted.
   const moved = path.join(engine, "projects", "2D-Standalone", "My-Story");
   mkdir(path.dirname(moved));

@@ -10,7 +10,7 @@ const read = (file) => JSON.parse(fs.readFileSync(file, "utf8"));
 const save = (file, value) => fs.writeFileSync(file, `${JSON.stringify(value, null, 2)}\n`, { flag: "wx" });
 const mkdir = (dir) => fs.mkdirSync(dir, { recursive: true });
 const cwd = fs.realpathSync(process.cwd());
-const root = path.resolve(path.basename(cwd) === "Studio" ? "." : "Studio");
+const root = path.basename(cwd) === "Studio" ? cwd : path.join(cwd, "Studio");
 const engine = path.join(root, ".engine");
 const projects = path.join(engine, "projects");
 const library = path.join(engine, "Library");
@@ -104,6 +104,15 @@ function localLinks(look) {
   return pairs;
 }
 
+function matchesProjectLink(target, expected) {
+  if (target === expected) return true;
+  // Only the path to Studio may be aliased. The old project may already have moved.
+  const suffix = path.sep + path.relative(root, expected);
+  if (!path.isAbsolute(target) || !target.endsWith(suffix)) return false;
+  const studio = target.slice(0, -suffix.length);
+  return fs.existsSync(studio) && fs.realpathSync(studio) === root;
+}
+
 function migrate() {
   const config = read(marker);
   if (config.version === 2) return hideInternals();
@@ -125,7 +134,8 @@ function migrate() {
       const file = path.join(moving ? from : to, alias);
       const stat = fs.lstatSync(file, { throwIfNoEntry: false });
       if (!stat) continue;
-      if (!stat.isSymbolicLink() || ![from, to].some((dir) => fs.readlinkSync(file) === path.join(dir, real))) {
+      const target = stat.isSymbolicLink() && fs.readlinkSync(file);
+      if (!target || ![from, to].some((dir) => matchesProjectLink(target, path.join(dir, real)))) {
         throw new Error(`Unexpected project link: ${file}. Nothing moved.`);
       }
     }
@@ -137,7 +147,7 @@ function migrate() {
     if (moving) fs.renameSync(from, to);
     for (const [real, alias] of links) {
       const file = path.join(to, alias);
-      if (fs.lstatSync(file, { throwIfNoEntry: false }) && fs.readlinkSync(file) === path.join(from, real)) fs.unlinkSync(file);
+      if (fs.lstatSync(file, { throwIfNoEntry: false }) && matchesProjectLink(fs.readlinkSync(file), path.join(from, real))) fs.unlinkSync(file);
       link(path.join(to, real), file);
     }
     exportRenders(path.join(to, ".work"));
