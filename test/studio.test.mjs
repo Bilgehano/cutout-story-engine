@@ -154,6 +154,54 @@ test("Studio isolates projects, accepts only current renders and reuses the sele
   assert.equal(fs.readFileSync(action.file, "utf8"), "// portable motion");
 });
 
+test("style recipes are searchable across Studio, renderer-specific in projects and never imported as source", (t) => {
+  const temp = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "studio styles-")));
+  t.after(() => fs.rmSync(temp, { recursive: true, force: true }));
+  execFileSync(process.execPath, [cli, "setup"], { cwd: temp });
+  const engine = path.join(temp, "Studio", ".engine");
+  const run = (cwd, args, input) => JSON.parse(execFileSync(process.execPath,
+    [path.join(engine, "scripts", "library.mjs"), ...args], { cwd, input: JSON.stringify(input), encoding: "utf8", stdio: "pipe" }));
+  const style = { name: "Paper Shadows", tags: ["Suspense", "paper"], drawing: "Layered flat shapes",
+    palette: "Ink and gold", motion: "Hold the silhouette", editing: "Cut on a clue",
+    captions: "Leave the window clear", sound: "A soft tick before the cut" };
+  assert.throws(() => run(engine, ["add-style"], { ...style, file: "reference.mp4" }), /Expected style fields/);
+  assert.throws(() => run(engine, ["add-style"], { ...style, motion: "" }), /Expected style fields/);
+  const first = run(engine, ["add-style"], style);
+  assert.equal(first.added, true);
+  assert.equal(run(engine, ["add-style"], { ...style, look: "cel", tags: ["paper", "suspense"] }).added, false);
+  const project = (section) => {
+    const work = path.join(engine, "projects", section, "Example", ".work");
+    fs.mkdirSync(work, { recursive: true });
+    save(path.join(work, ".studio-project.json"), { section });
+    return work;
+  };
+  const two = project("2D-Standalone");
+  const three = project("3D/Series");
+  assert.deepEqual(run(engine, ["list", "Styles"]).map((e) => e.id), [first.id]);
+  assert.equal(run(two, ["list", "SUSPENSE"])[0].id, first.id);
+  assert.equal(read(run(two, ["get", first.id]).file).editing, style.editing);
+  assert.throws(() => run(two, ["use", first.id]), /source asset/);
+  assert.deepEqual(run(three, ["list", "Styles"]), []);
+  assert.throws(() => run(three, ["add-style"], style), /same renderer/);
+  const native = { ...style, look: "cpp3d", cppStyle: 569 };
+  for (const cppStyle of [undefined, 0, 1.5, 631, "569"]) {
+    assert.throws(() => run(engine, ["add-style"], { ...native, cppStyle }), /cppStyle/);
+  }
+  assert.throws(() => run(engine, ["add-style"], { ...native, look: "cel" }), /cppStyle/);
+  assert.throws(() => run(engine, ["add-style"], { ...style, look: "lowpoly" }), /look/);
+  assert.throws(() => run(two, ["add-style"], native), /same renderer/);
+  const second = run(engine, ["add-style"], native);
+  assert.equal(run(three, ["add-style"], native).added, false);
+  assert.deepEqual(run(engine, ["list", "paper"]).map((e) => e.look), ["cel", "cpp3d"]);
+  assert.deepEqual(run(two, ["list", "Styles"]).map((e) => e.id), [first.id]);
+  assert.deepEqual(run(three, ["list", "Styles"]).map((e) => e.id), [second.id]);
+  assert.equal(read(run(three, ["get", second.id]).file).cppStyle, 569);
+  assert.throws(() => run(three, ["use", second.id]), /source asset/);
+  save(first.file, "changed");
+  assert.throws(() => run(engine, ["add-style"], style), /Library file changed/);
+  assert.equal(fs.readFileSync(first.file, "utf8"), "changed");
+});
+
 test("migrate v1 projects and Library once, exposing only independent copies of finished media", (t) => {
   const temp = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "studio migration-")));
   t.after(() => fs.rmSync(temp, { recursive: true, force: true }));

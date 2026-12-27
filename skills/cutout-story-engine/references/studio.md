@@ -24,6 +24,8 @@ Use the printed `Studio/.engine/projects/<section>/<name>/.work` as the working 
 
 ## Reuse and acceptance
 
+For a new brief, search from the shared engine before choosing a project. For 2D and 3D style selection, reference studies and saving recipes see `references/styles.md`. Style cards are descriptive JSON, not code or a new renderer.
+
 Before planning new assets or coding a new effect, run `npm run library -- list <term>` with a category or name. Prioritize supplied references and the current cast. Project results match its renderer plus shared sound. Run `npm run library -- get <id>` only for a chosen item. Inspect returned code before adapting it.
 
 - **Character or set:** plan a new `build` with the listed ID and cast voices locally. During `/video`, `npm run library -- use <id>` copies the inspected source into the project without overwriting files. Run normal QA. Only a registered asset in this story bible can use `source: "reuse"`.
@@ -31,6 +33,8 @@ Before planning new assets or coding a new effect, run `npm run library -- list 
 - **SFX:** use the catalogue name as the prompt and the exact `durationSec`. Matching local sound requests use the library before purchasing audio.
 
 After the creator accepts the reviewed MP4, `npm run session -- accept` records continuity and indexes only assets used in that export. Repeating it does not duplicate entries. It never renders, purchases audio or uploads files. A review request alone is not acceptance.
+
+If an accepted cel or native 3D film used a new or substantially adapted visual direction, follow **Save a recipe** in `references/styles.md` once. Report the style separately from the asset count. Reuse the existing ID for an unchanged recipe.
 
 **Local script archive.** `script.file` is relative to `Studio/.engine`, under `Library/Scripts/<section>/<project>/`. The filename distinguishes episodes and revisions. This readable screenplay is separate from `catalog.json` and the private remote. The original locked plan stays in the project. If `script.needsTranslation` is true, write an English translation to that exact path now, labelled with the source language. Use the approved scene order, fitted times, action beats, speakers, speech modes, lines and sound cues. Keep identifiers intact and omit account settings, voice IDs, cache paths and private notes. Verify every scene and spoken line against the accepted timeline; never mark a missing or partial translation complete. For a previously accepted export missing its script, verify the same version and rerun `accept` only with established approval. Preserve prior versions and stop on conflicting edits.
 

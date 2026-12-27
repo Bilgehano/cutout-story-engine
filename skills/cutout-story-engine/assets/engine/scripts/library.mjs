@@ -6,7 +6,7 @@ import { fileHash, isMain, workspace } from "./workspace.mjs";
 
 const json = (file) => JSON.parse(fs.readFileSync(file, "utf8"));
 const hash = (bytes) => createHash("sha256").update(bytes).digest("hex");
-const categories = ["Characters", "Environments", "Animations", "Effects", "Transitions", "SoundEffects"];
+const categories = ["Characters", "Environments", "Animations", "Effects", "Transitions", "SoundEffects", "Styles"];
 const animations = new Set(["characterEnter", "eyeLook", "mood", "jump", "eyes", "standUp", "fall", "walk", "mouthAlong", "doorState", "phoneVibrate"]);
 const fileFor = (entry) => `${entry.category}/${entry.id}.${entry.extension}`;
 const library = (studio) => path.join(studio.engine, "Library");
@@ -52,11 +52,15 @@ export function renderReceipt(dir, output, plan) {
       actions: nativeActions(dir, episode.scenes).map(({ file }) => fileHash(file)) } : {}) };
 }
 
+const styleText = (value, max) => typeof value === "string" && value.trim().length > 0 && value.length <= max;
+const styleTags = (tags) => Array.isArray(tags) && tags.length > 0 && tags.length <= 12 && tags.every((tag) => styleText(tag, 48));
+
 function validEntry(e) {
   if (!e || !categories.includes(e.category) || typeof e.name !== "string" ||
       !checksum.test(e.id) || !checksum.test(e.sha256)) return false;
   if (e.category === "SoundEffects") return e.look === "shared" && e.extension === "mp3" && checksum.test(e.cacheKey);
   if (!["cel", "cpp3d"].includes(e.look)) return false;
+  if (e.category === "Styles") return e.extension === "json" && styleText(e.name, 80) && styleTags(e.tags);
   if (modelFolders[e.category]) return modelId.test(e.name) && e.extension === (e.look === "cel" ? "tsx" : "hpp");
   return e.extension === "json" || (e.look === "cpp3d" && e.extension === "hpp" && /^[a-zA-Z0-9]+$/.test(e.name));
 }
@@ -104,6 +108,44 @@ export function archiveScript(studio, plan, episode, receipt) {
   return { file, needsTranslation: false };
 }
 
+function storeAsset(root, known, look, category, name, extension, data, extra = {}) {
+  const sha256 = hash(data);
+  const id = hash(JSON.stringify([category, look, name, sha256, extra.cacheKey]));
+  const entry = { id, category, name, look, extension, sha256, ...extra };
+  if (!validEntry(entry)) throw new Error(`Invalid library asset: ${name}`);
+  const dest = path.join(root, fileFor(entry));
+  fs.mkdirSync(path.dirname(dest), { recursive: true });
+  if (!fs.existsSync(dest)) fs.writeFileSync(dest, data, { flag: "wx" });
+  else if (fileHash(dest) !== sha256) throw new Error(`Library file changed: ${dest}`);
+  known.set(id, entry);
+  return id;
+}
+
+function addStyle(studio, local, input) {
+  const { look = "cel", cppStyle, ...recipe } = input ?? {};
+  if (!["cel", "cpp3d"].includes(look)) throw new Error("Expected style look cel or cpp3d.");
+  if (studio.look && studio.look !== look) throw new Error("Save styles from Studio or a project with the same renderer.");
+  const native = look === "cpp3d";
+  if (native ? !Number.isInteger(cppStyle) || cppStyle < 1 || cppStyle > 630 : cppStyle !== undefined) {
+    throw new Error("Only cpp3d styles require a cppStyle number from 1 to 630.");
+  }
+  const fields = ["name", "tags", "drawing", "palette", "motion", "editing", "captions", "sound"];
+  if (!styleTags(recipe.tags) || Object.keys(recipe).some((key) => !fields.includes(key)) ||
+      !fields.every((key) => key === "tags" || styleText(recipe[key], key === "name" ? 80 : 500))) {
+    throw new Error(`Expected style fields: ${fields.join(", ")}. Supply tags as a non-empty array.`);
+  }
+  const tags = [...new Set(recipe.tags.map((tag) => tag.trim().toLowerCase()))].sort();
+  const style = Object.fromEntries(fields.map((key) => [key, key === "tags" ? tags : recipe[key].trim()]));
+  // Keep the original cel serialization so existing content-addressed IDs stay stable.
+  if (native) Object.assign(style, { look, cppStyle });
+  const root = library(studio);
+  const known = new Map(local.map((e) => [e.id, e]));
+  const id = storeAsset(root, known, look, "Styles", style.name, "json", `${JSON.stringify(style, null, 2)}\n`, { tags });
+  const added = known.size > local.length;
+  if (added) writeCatalog(path.join(root, "catalog.json"), [...known.values()]);
+  return { id, added, file: path.join(root, fileFor(known.get(id))) };
+}
+
 export function collectAssets(studio, episode, dir) {
   const root = library(studio);
   const index = path.join(root, "catalog.json");
@@ -112,16 +154,7 @@ export function collectAssets(studio, episode, dir) {
   const used = new Set();
   const add = (category, name, extension, data, cacheKey, durationSec) => {
     const look = category === "SoundEffects" ? "shared" : studio.look;
-    const sha256 = hash(data);
-    const id = hash(JSON.stringify([category, look, name, sha256, cacheKey]));
-    const entry = { id, category, name, look, extension, sha256, ...(cacheKey ? { cacheKey, durationSec } : {}) };
-    if (!validEntry(entry)) throw new Error(`Invalid library asset: ${name}`);
-    const dest = path.join(root, fileFor(entry));
-    fs.mkdirSync(path.dirname(dest), { recursive: true });
-    if (!fs.existsSync(dest)) fs.writeFileSync(dest, data, { flag: "wx" });
-    else if (fileHash(dest) !== sha256) throw new Error(`Library file changed: ${dest}`);
-    known.set(id, entry);
-    used.add(id);
+    used.add(storeAsset(root, known, look, category, name, extension, data, cacheKey ? { cacheKey, durationSec } : {}));
   };
   const native = studio.look === "cpp3d";
   const ext = native ? "hpp" : "tsx";
@@ -202,12 +235,13 @@ function run(command, value) {
   const root = library(studio);
   const index = path.join(root, "catalog.json");
   const local = catalog(index);
+  if (command === "add-style") return addStyle(studio, local, json(value ?? 0));
   const all = new Map([...catalog(path.join(root, ".shared.json")), ...local].map((e) => [e.id, e]));
   if (command === "list") return [...all.values()].filter((e) =>
     (!studio.look || e.look === "shared" || e.look === studio.look) &&
-    `${e.category} ${e.name} ${e.look}`.toLowerCase().includes((value ?? "").toLowerCase()));
+    [e.category, e.name, e.look, ...(e.category === "Styles" ? e.tags : [])].join(" ").toLowerCase().includes((value ?? "").toLowerCase()));
   const entry = all.get(value);
-  if (!["get", "use"].includes(command) || !entry) throw new Error("Usage: library list [term] | get <id> | use <id> | connect");
+  if (!["get", "use"].includes(command) || !entry) throw new Error("Usage: library list [term] | get <id> | use <id> | add-style [file] | connect");
   const dest = path.join(root, fileFor(entry));
   if (command === "use") {
     if (!studio.look || entry.look !== studio.look || !["tsx", "hpp"].includes(entry.extension)) {

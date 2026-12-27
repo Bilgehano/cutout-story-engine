@@ -1,6 +1,6 @@
 ---
 name: cutout-story-engine
-description: Make vertical animated shorts using React/SVG in 2D or Code to Video (C++) in 3D. Use for cutout-story-engine Studio setup or upgrades, choosing a series or standalone project, reusing library assets, researching trends, pitching stories, writing or comparing viral hooks for youth Shorts, Reels and TikTok, planning or revising an episode, choosing a cpp-3d-styles look, rendering a locked script, reviewing or accepting a render, archiving a script, analysing posted results, or resuming a video workflow ("what's next?"). Supports Studio and legacy .cutout-engine.json projects.
+description: Make vertical animated shorts using React/SVG in 2D or Code to Video (C++) in 3D. Use for cutout-story-engine Studio setup or upgrades, choosing a series or standalone project, reusing library assets, studying Reels, TikToks, Shorts or uploaded clips for 2D and 3D styles, researching trends, pitching stories, writing or comparing viral hooks for youth Shorts, Reels and TikTok, planning or revising an episode, choosing a cpp-3d-styles look, rendering a locked script, reviewing or accepting a render, archiving a script, analysing posted results, or resuming a video workflow ("what's next?"). Supports Studio and legacy .cutout-engine.json projects.
 license: MIT
 ---
 
@@ -16,6 +16,7 @@ Plan the story and shooting script (`create`), produce a voiced 1080x1920, 30 FP
 | --- | --- |
 | Start in a new folder, install Agent Reach for story research, connect ElevenLabs or vidIQ, update the engine | `workflows/setup.md` |
 | Find a Studio project, reuse assets or connect a private library | `references/studio.md` |
+| Find, compare or save 2D or 3D styles from public posts or supplied clips, including a follow-up upload | `references/styles.md` → **Study a reference** |
 | Research a topic, find trends or viral formats, suggest three story ideas, or write/critique hooks without editing an episode | `workflows/research.md` |
 | Start a series or standalone story, select a 3D style, develop an idea, plan the next episode or revise a script | `workflows/create.md` |
 | "Make the video": build missing characters/sets and render the locked script | `workflows/video.md` |
@@ -25,7 +26,9 @@ Plan the story and shooting script (`create`), produce a voiced 1080x1920, 30 FP
 
 Resolve `<skill>` to the directory containing this `SKILL.md`, including when loaded from a plugin or `.github/skills/`. Quote paths with spaces. `workflows/`, `references/`, `scripts/init.mjs`, `scripts/studio.mjs` and `assets/` are inside this skill. Resolve other paths and commands from the selected working directory, never the skill tree.
 
-**One project folder is one format.** Resolve continuity (`standalone` recommended or `serial`) separately from appearance (`cel` comic or `cpp3d` native 3D). Preserve legacy `lowpoly` SVG projects. Use the creator's references before offering styles. Reuse `series.json` on later requests.
+**Speak like a collaborator.** On a bare "create" or "let's make a video" with no pending decision, first ask what the creator wants to make in their language. A few words are enough. Wait before setup checks, tools or technical choices. With a brief, go straight to `workflows/create.md`. Run commands yourself; ask about story and appearance in everyday language, not folders, IDs or workflow names.
+
+**One project folder is one format.** Resolve continuity (`standalone` or `serial`) separately from appearance (`cel` for 2D style recipes or `cpp3d` for native 3D). Preserve legacy `lowpoly` SVG projects. Use the creator's references before offering styles. Reuse `series.json` on later requests.
 
 **3D selection, creation, revision, render or review:** load `references/cpp3d.md` and follow the pinned **Code to Video (C++)** skill for the entire film. The SVG art contracts, automatic camera, transitions and effects pack below apply only to `cel` and `lowpoly`.
 

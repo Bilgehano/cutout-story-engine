@@ -1,5 +1,7 @@
 # /research
 
+**2D or 3D reference collection:** for a style search, video link or follow-up upload, use **Study a reference** in `references/styles.md` instead of pitching stories.
+
 In Studio use `.engine/research/` for general discovery and the selected `.work/research/` for story-specific notes. Carry the chosen pitch into the project's brief, not the shared asset catalogue.
 
 When saving a study to the shared library, follow **Library language** in `SKILL.md`. Store the dated report and any workbook in `Studio/.engine/Library/Research/`, link them from the research note and library index, and keep previous batches intact. Separate spoken keywords, on-screen text, music and opening effects. Mark translated keywords as translations, not verbatim speech.
@@ -14,5 +16,5 @@ When saving a study to the shared library, follow **Library language** in `SKILL
 ## Optional vidIQ
 
 - Check `vidiq_balance` for free. Quote the current cost and maximum number of searches and analyses; wait for explicit approval **before** any paid call. A request to research is not spending approval. Skip unpriced operations. Use only the approved scope; no automatic replacement or retry.
-- **Discovery:** use `vidiq_instagram_tiktok_outlier_search` for the requested concept, format or hook, up to one search per type. Set `descriptionLanguage` to the episode language, `resultsPerPlatform` to 8 and `audienceQuery` from the supplied audience. Describe medium, narration, perspective and genre. Distinguish adjacent formats from direct matches. Prefer performance relative to the creator's median over raw views.
+- **Discovery:** use `vidiq_instagram_tiktok_outlier_search` for the requested concept, format or hook, up to one search per type per requested medium. Set `descriptionLanguage` to the episode language, `resultsPerPlatform` to 8 and `audienceQuery` from the supplied audience. Describe medium, narration, perspective and genre. Distinguish adjacent formats from direct matches. Prefer performance relative to the creator's median over raw views.
 - **Breakdown:** use `vidiq_watch_shortform_content` only on selected public TikTok, Reel or Short URLs within the approved budget. Poll `vidiq_job_poll` for those jobs. Ask for shot times, visible action, narration and caption summaries, sound, opening technique, escalating turns, twist, pacing and ending. Record only what the response supports. Check the final balance; do not assume a failed job was refunded.
