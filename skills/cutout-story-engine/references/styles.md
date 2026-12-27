@@ -4,7 +4,7 @@
 
 1. In Studio, start in `.engine` for a new story. Read the nearest genre or audience entry in `Library/Research/README.md` and relevant local notes if available. Search `Library/Scripts/` for one comparable accepted story. Take a structural lesson, not its plot, cast or lines. Search `npm run library -- list <term>` for a setting, action or effect that could make the new conflict visible. Use an actual match, not an inventory dump. On an empty library or legacy project, use the local format playbook and invent what is missing. Never require the creator to supply assets.
 2. For a fresh brief use **Find an audience question** in `references/discovery.md`, local evidence first. A genre alone calls for **one** original story. Give alternatives only when requested. With a chosen idea, preserve its core and skip discovery.
-3. Show a short, readable draft in the creator's language: the opening image and line, what the person wants, two causally linked changes, the clue that explains them and the ending. Make the stakes and deadline plain. Keep dialogue in the episode language. This is the story, not the final timed shooting script. Offer the look choice with this draft, not before it. If the creator changes the story, revise this draft in place.
+3. Take the conflict and one relevant lesson back to `/create` step 2. If the only archived story belongs to another genre, borrow a technique rather than its structure. Finish the screenplay before offering a look.
 
 ## Choose the look
 
@@ -12,7 +12,7 @@ Search the Library again **for this draft**. In Studio use `npm run library -- l
 
 Otherwise ask one question: how should this story look? Offer two or three distinct directions by showing how the **same key moment** would read in each. Use plain names, a concrete difference in shapes, colour or movement and one recommendation with a reason. Label original proposals separately from saved ones. A single match can be paired with an original variation. Allow a different direction, a story change or a pause. If the medium is open, make 3D available without leading with a technical questionnaire. Wait for the choice; a number refers to the most recent options, not a new premise or permission to render.
 
-Return to `/create` step 1 with the chosen card. Translate its six cues into `styleNotes` and the plan, including the light that separates the subject, what motivates the cut and the sound that lands with it. For `cel` use supported SVG events and inspect stills. For `cpp3d` follow **Plan** in `references/cpp3d.md` with the chosen study; confirm movement in rehearsal. A card is guidance, not an automatic filter or a second style vote.
+Return to `/create` step 4 with the chosen card. Translate its cues into `styleNotes` and the plan, including the light that separates the subject, what motivates the cut and the sound that lands with it. Verify staging during `/video`. A card is guidance, not an automatic filter or a second style vote.
 
 ## Study a reference
 

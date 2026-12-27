@@ -52,7 +52,6 @@ test("Studio isolates projects, accepts only current renders and reuses the sele
   const { dir } = session("new");
   assert.equal(dir, "sessions/episode-1");
   assert.throws(() => session("new"), /One standalone/);
-  save("series.json", { ...read("series.json"), waivers: Object.fromEntries(["runtime", "wordsPerSec", "speechShare", "pace", "sets", "hookStart", "hookYou", "hookLore"].map((k) => [k, "fixture"])) });
   save("../Episodes/episode-1/plan.json", plan);
   session("lock");
   save("../Characters/Mara.tsx", "// model");

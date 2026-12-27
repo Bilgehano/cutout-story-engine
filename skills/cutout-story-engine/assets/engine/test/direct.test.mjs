@@ -1,7 +1,57 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { AUTO_SFX, WHOOSH, direct, faceShot, withIntro } from "../scripts/direct.mjs";
-import { fitScene } from "../scripts/performance.mjs";
+import { continuousTakes, effectVolume, fitScene } from "../scripts/performance.mjs";
+
+test("authored cuts keep their framing, event sounds and silence across locations", () => {
+  const door = scene("door", { environmentId: "Hall", events: [
+    { type: "title", atSec: 0, durationSec: 1, value: "Listen" },
+    { type: "doorState", atSec: 2, durationSec: 1, value: "ajar", sfx: { prompt: "hinge" } },
+  ] });
+  const draft = plan([scene("room"), door]);
+  const shot = direct({ ...draft, direction: "authored" }).scenes[1];
+  assert.equal(shot.transition, "cut");
+  assert.deepEqual(shot.events.map((e) => e.type), ["title", "doorState"]);
+  assert.deepEqual(shot.sfx, [{ prompt: "hinge", atSec: 2, durationSec: 1 }]);
+  assert.deepEqual(direct({ ...draft, autoSfx: false }).scenes[1].sfx, shot.sfx);
+  door.events[1].atSec = 3.8;
+  door.events[1].durationSec = 0.2;
+  assert.throws(() => direct({ ...draft, direction: "authored" }), /doorState sound/);
+});
+
+test("authored timing preserves short takes and reactions, moving later cues only for overflow", () => {
+  const shot = scene("wait", { durationSec: 10, lines: [line("A", 1, 2), line("B", 6, 2)],
+    events: [{ type: "mood", atSec: 5, durationSec: 0.5 }], sfx: [{ atSec: 5, durationSec: 0.5 }] });
+  assert.deepEqual(fitScene(shot, [0.5, 0.5], [], { authored: true }), shot);
+  const longer = fitScene(shot, [3, 1], [], { authored: true });
+  assert.ok(longer.durationSec > 11);
+  assert.equal(longer.events[0].atSec, longer.sfx[0].atSec);
+  assert.equal(longer.lines[1].atSec - longer.events[0].atSec, 1);
+  shot.lines.forEach((l) => { l.hold = true; });
+  shot.holdEnd = true;
+  assert.deepEqual(fitScene(shot, [0.5, 0.5]), shot);
+});
+
+test("a continuous v3 performance never joins across a cue, pause or delivery change", () => {
+  const a = line("A", 0);
+  const b = { ...line("A", 1), text: "Warte." };
+  const shot = scene("a", { lines: [a, b] });
+  assert.deepEqual(continuousTakes(shot), [{ ...a, text: "Hallo. Warte.", durationSec: 2 }]);
+  assert.equal(a.text, "Hallo.");
+  for (const change of [{ hold: true }, { speakerId: "B" }, { space: "door" }, { atSec: 1.1 },
+    { tags: ["afraid"] }, { lineType: "thought" }, { intent: "plead" }, { tempo: 1.1 }]) {
+    assert.equal(continuousTakes({ ...shot, lines: [a, { ...b, ...change }] }).length, 2);
+  }
+  assert.deepEqual(continuousTakes({ ...shot, events: [{ atSec: 1 }] }), shot.lines);
+});
+
+test("effect gain follows the fitted speech interval unless explicitly mixed", () => {
+  const voice = [{ startFrame: 20, durationInFrames: 30 }];
+  const cue = { startFrame: 10, durationInFrames: 11 };
+  assert.ok(effectVolume(cue, voice) < effectVolume({ ...cue, durationInFrames: 10 }, voice));
+  assert.equal(effectVolume({ ...cue, volume: 0 }, voice), 0);
+  assert.equal(effectVolume({ ...cue, volume: 0.7 }, voice), 0.7);
+});
 
 const scene = (id, o = {}) => ({ id, durationSec: 4, environmentId: "Room", timeOfDay: "day", perspective: "present", transition: "cut",
   ambience: null, characters: [], lines: [], sfx: [], events: [], beats: ["x"], turn: "x", ...o });

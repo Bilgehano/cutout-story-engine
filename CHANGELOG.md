@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Write the untimed screenplay before choosing a look. Map passages to ordered shots in authored plans and reject missing, duplicated or reordered shots at lock.
+- Derive runtime and pacing from the story. Keep explicit creator limits and standalone continuity, without requiring a speech quota, location changes or a fixed opening.
+- Use authored direction for new plans: preserve reactions and motivated silence, protect speech against overlapping effects and keep compatible v3 lines together. Check genre, performance and readability independently of reference metrics.
+
 ## 1.18.0
 
 - New setups create an external Studio with one shared runtime and separate 2D and 3D sections for series and standalone films. Existing projects upgrade in place.

@@ -20,6 +20,24 @@
     "scenes"
   ],
   "properties": {
+    "screenplay": {
+      "type": "array",
+      "minItems": 1,
+      "description": "Untimed screenplay in viewing order. Map each passage to its consecutive scene IDs, excluding automatically inserted intros.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["passage", "shots"],
+        "properties": {
+          "passage": { "$ref": "#/definitions/text" },
+          "shots": {
+            "type": "array",
+            "minItems": 1,
+            "items": { "$ref": "#/definitions/id" }
+          }
+        }
+      }
+    },
     "openingHook": {
       "$ref": "#/definitions/text"
     },
@@ -109,9 +127,13 @@
         }
       }
     },
+    "direction": {
+      "enum": ["authored", "automatic"],
+      "description": "Use authored for new stories: keep planned cuts, camera, pauses and sounds. Omitted retains automatic direction for legacy plans."
+    },
     "autoSfx": {
       "type": "boolean",
-      "description": "Automatic cut and pop sounds (default true)"
+      "description": "Automatic cut and pop sounds (default off for authored or native plans, on for automatic SVG)"
     },
     "hud": {
       "type": "array",

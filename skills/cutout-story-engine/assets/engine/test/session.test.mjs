@@ -11,6 +11,22 @@ import { writeShot } from "../scripts/cpp3d.mjs";
 const example = JSON.parse(fs.readFileSync(new URL("../examples/episode-plan.json", import.meta.url)));
 const spoken = { ...example.scenes[0].lines[0], voiceSettings:{stability:0.5, similarity_boost:0.8} };
 
+test("authored lighting reports a dark reference miss but still rejects blank frames", async (t) => {
+  if (spawnSync("ffmpeg", ["-version"]).error?.code === "ENOENT") return t.skip("ffmpeg unavailable");
+  const { auditStill } = await import("../scripts/audit.mjs");
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "lighting-"));
+  const file = path.join(dir, "frame.pgm");
+  t.after(() => { fs.rmSync(file, { force: true }); fs.rmdirSync(dir); });
+  const write = (pixels) => fs.writeFileSync(file, Buffer.concat([Buffer.from("P5\n64 64\n255\n"), pixels]));
+  write(Buffer.alloc(4096, 12));
+  assert.equal(auditStill(file, { authored: true }).ok, false);
+  write(Buffer.alloc(4096, 12).fill(150, 0, 512));
+  assert.equal(auditStill(file).ok, false);
+  const result = auditStill(file, { authored: true });
+  assert.equal(result.ok, true);
+  assert.ok(result.checks.some((c) => c.key === "brightness" && !c.ok && c.soft));
+});
+
 test("perform the tagged line but caption only its words, with a gap for the pause", () => {
   const line = {...spoken, text:"Wait ... Mama.", tags:["sorrowful","sighs"]};
   const {body} = speechRequest([line], 0, "voice", example.modelId, "de");
@@ -38,6 +54,10 @@ test("send nearby turns as context, not as words to speak or private thoughts to
   assert.equal(request(0).previous_text, undefined);
   assert.equal(request(2).next_text, undefined);
   assert.equal(request(3).previous_text, undefined);
+  const v3 = speechRequest(lines, 1, "voice", "eleven_v3", "de").body;
+  assert.equal("previous_text" in v3, false);
+  assert.equal("next_text" in v3, false);
+  assert.equal(v3.text, request(1).text);
 });
 
 test("incomplete or inconsistent creative decisions cannot lock", () => {
@@ -61,6 +81,22 @@ test("incomplete or inconsistent creative decisions cannot lock", () => {
   }
 });
 
+test("screenplay order survives shot splits but catches a lost cause, reversal or duplicate", () => {
+  const plan = structuredClone(example);
+  plan.screenplay = [
+    { passage: "Mara tries her only key. It will not turn.", shots: ["wait", "try"] },
+    { passage: "Someone turns the lock from inside.", shots: ["open"] },
+  ];
+  const shot = (id) => ({ ...example.scenes[0], id });
+  const check = (...ids) => validatePlan({ ...plan, scenes: ids.map(shot), durationSec: ids.length * 5 }, example, 1);
+  assert.doesNotThrow(() => check("wait", "try", "open"));
+  assert.throws(() => check("wait", "open"), /screenplay.*try.*open/i);
+  assert.throws(() => check("try", "wait", "open"), /screenplay.*wait.*try/i);
+  assert.throws(() => check("wait", "try", "open", "extra"), /screenplay.*extra/i);
+  plan.screenplay[1].shots.unshift("try");
+  assert.throws(() => check("wait", "try", "open"), /screenplay.*try/i);
+});
+
 test("a sequel keeps its own plan, reuses built assets and renders only after both stages", (t) => {
   const root = process.cwd();
   const temp = fs.mkdtempSync(path.join(os.tmpdir(), "cutout-session-test-"));
@@ -74,8 +110,7 @@ test("a sequel keeps its own plan, reuses built assets and renders only after bo
   for (const file of [".setup-complete", "bin/rhubarb"]) save(file, "fixture");
   save(".env", "ELEVENLABS_API_KEY=offline-test");
   const bible = { narratorVoiceId:example.narratorVoiceId, characters:[], environments:[], episodes:[] };
-  // These tests check asset locking, not pacing: the example plan is a short shape demo, so the creator waives the retention gates.
-  save("series.json", { waivers: Object.fromEntries(["runtime", "wordsPerSec", "speechShare", "pace", "sameSet", "sets", "voteCard", "hookStart", "hookYou", "hookLore"].map((k) => [k, "test fixture"])) });
+  save("series.json", {});
 
   save("story-bible.json", bible);
   assert.throws(() => session("new"), /MCP verification/);
@@ -88,6 +123,17 @@ test("a sequel keeps its own plan, reuses built assets and renders only after bo
   assert.deepEqual(session("summary").referenceImages, ["refs/cast/Hero.JPG", "refs/palette.webp"]);
   const one = session("new").dir;
   assert.throws(() => session("status"), /Complete \/create/);
+  const legacy = structuredClone(example);
+  delete legacy.screenplay;
+  save(`${one}/plan.json`, legacy);
+  assert.throws(() => session("lock"), /screenplay/);
+  delete legacy.direction;
+  save(`${one}/plan.json`, legacy);
+  assert.doesNotThrow(() => session("lock"));
+  save("series.json", { intro: { scenes: [{ ...example.scenes[0], id: "intro" }] } });
+  save(`${one}/plan.json`, example);
+  assert.deepEqual(session("lock").plan.scenes.map((s) => s.id), ["wait", "intro"]);
+  save("series.json", {});
   save(`${one}/plan.json`, example);
   assert.deepEqual(session("lock").missing, {character:["Mara"], environment:["Hall"]});
   for (const [collection, folder] of [["characters","characters"],["environments","backgrounds"]]) {
@@ -107,9 +153,13 @@ test("a sequel keeps its own plan, reuses built assets and renders only after bo
   const yard = {...sequel.environments[0], id:"Yard", component:"Yard", source:"build"};
   sequel.environments.push(yard);
   sequel.scenes.push({...structuredClone(sequel.scenes[0]), id:"outside", environmentId:"Yard", transition:"hardCut"});
+  sequel.screenplay[0].shots.push("outside");
   sequel.durationSec *= 2;
   // A silent fixture exercises real production scheduling without paid APIs or binaries.
   for (const scene of sequel.scenes) Object.assign(scene, {lines:[], sfx:[], ambience:null});
+  save(`${two}/plan.json`, { ...sequel, scenes: sequel.scenes.slice(1), durationSec: 5 });
+  assert.throws(() => session("lock"), /Screenplay shot 1: expected wait, found outside/);
+  assert.equal(fs.existsSync(`${two}/create.lock`), false);
   save(`${two}/plan.json`, sequel);
   assert.deepEqual(session("lock").missing, {character:[], environment:["Yard"]});
   session("finish-character");
@@ -145,11 +195,11 @@ test("a sequel keeps its own plan, reuses built assets and renders only after bo
         fs.writeFileSync(args[4], "raw");
         return { status: 0 };
       }
-      if (cmd === "ffmpeg") return { stderr: "lavfi.signalstats.YAVG=80 lavfi.signalstats.SATAVG=10" };
+      if (cmd === "ffmpeg") return { stderr: "lavfi.signalstats.YAVG=80 lavfi.signalstats.SATAVG=10 lavfi.signalstats.YMIN=12 lavfi.signalstats.YMAX=185" };
       throw new Error(cmd);
     };
     cp.execFileSync = (cmd, args) => {
-      if (cmd === "ffprobe") return "10";
+      if (cmd === "ffprobe") return JSON.stringify({format:{duration:"10"}, streams:[{codec_type:"video"}]});
       if (cmd === "ffmpeg") return fs.writeFileSync(args.at(-1), "original");
       throw new Error(cmd);
     };
@@ -160,7 +210,9 @@ test("a sequel keeps its own plan, reuses built assets and renders only after bo
   });
   const first = produce();
   assert.equal(first.status, 0, first.stderr);
-  assert.equal(JSON.parse(fs.readFileSync(`${two}/audit.json`)).ok, false);
+  const audit = JSON.parse(fs.readFileSync(`${two}/audit.json`));
+  assert.equal(audit.ok, false);
+  assert.deepEqual(audit.checks.filter((c) => !c.ok && !c.soft).map((c) => c.key), ["audio"]);
   for (const flags of [[], ["--no-render"], ["--approve-audio"]]) {
     const result = produce(...flags);
     assert.notEqual(result.status, 0);
@@ -251,8 +303,7 @@ test("approved artwork is locked, states are checked and reuse plans stay short"
   for (const file of [".setup-complete", "bin/rhubarb"]) save(file, "elevenlabs-mcp:verified fixture");
   save(".env", "ELEVENLABS_API_KEY=offline-test");
   save("story-bible.json", { planTier:"free", narratorVoiceId:example.narratorVoiceId, characters:[], environments:[], episodes:[] });
-  // These tests check asset locking, not pacing: the example plan is a short shape demo, so the creator waives the retention gates.
-  save("series.json", { waivers: Object.fromEntries(["runtime", "wordsPerSec", "speechShare", "pace", "sameSet", "sets", "voteCard", "hookStart", "hookYou", "hookLore"].map((k) => [k, "test fixture"])) });
+  save("series.json", {});
 
   save(`${session("new").dir}/plan.json`, example);
   session("lock");
@@ -316,8 +367,7 @@ test("Code to Video needs native actors, sets and a motion rehearsal before reco
   save("bin/rhubarb", "fixture");
   save(".env", "ELEVENLABS_API_KEY=offline-test");
   save("story-bible.json", { narratorVoiceId:example.narratorVoiceId, characters:[], environments:[], episodes:[] });
-  const series = { look:"cpp3d", cppStyle:503, waivers:{ wordsPerSec:"fixture", speechShare:"fixture",
-    pace:"fixture", sets:"fixture", hookStart:"fixture", hookYou:"fixture", hookLore:"fixture" } };
+  const series = { look:"cpp3d", cppStyle:503 };
   save("series.json", series);
   const dir = session("new").dir;
   const plan = structuredClone(example);
@@ -384,7 +434,7 @@ test("speech slots follow the recorded takes and later cues keep their spacing",
   assert.deepEqual(exact, held, "takes that fit their slots leave the timing alone");
 });
 
-test("the retention lint flags a slow, unlabelled opening", async () => {
+test("a slow opening is allowed but an unmarked memory is flagged", async () => {
   const { lint } = await import("../scripts/session.mjs");
   const quiet = { atSec: 0, durationSec: 1 };
   const scene = (id, extra) => ({ id, durationSec: 10, perspective: "present", lines: [], sfx: [], events: [], ...extra });
@@ -392,32 +442,22 @@ test("the retention lint flags a slow, unlabelled opening", async () => {
     scene("open", { lines: [{ ...quiet, atSec: 2, text: "Hallo" }] }),
     scene("memory", { perspective: "memory" }),
   ] });
-  for (const expected of ["runtime 20s", "no title card", "first sound at 2s", "opening shot runs 10s", "no endCard", "time jump without a transition", "memory without a time label", "10s without a camera move"]) {
+  assert.ok(!warnings.some((w) => w.startsWith("runtime ")));
+  for (const expected of ["time jump without a transition", "memory without a time label"]) {
     assert.ok(warnings.some((w) => w.includes(expected)), `missing warning: ${expected}`);
   }
 });
 
-test("the narration lint flags thin, dialogue-heavy, silent and music-less episodes", async () => {
+test("lint distinguishes deliberate quiet from timing risks and caption collisions", async () => {
   const { lint } = await import("../scripts/session.mjs");
   const say = (speaker, atSec, type = "dialogue") => ({ lineType: type, speakerId: speaker, text: "Ja.", atSec, durationSec: 0.5 });
   const scene = (id, lines) => ({ id, durationSec: 2, perspective: "present", lines, sfx: [], events: [] });
-  // The lint reads series.json from the working folder; run it in an empty one.
-  const home = process.cwd();
-  process.chdir(fs.mkdtempSync(path.join(os.tmpdir(), "lint-")));
-  const scenes = [scene("a", [say("A", 0), say("B", 1)]), scene("b", [say("A", 0), say("B", 1)]), scene("c", [say("A", 0)]), scene("quiet", [])];
-  let warnings;
-  try {
-    warnings = lint({ durationSec: 8, scenes });
-    // Storyteller mode allows up to ten dialogue punches and narration in every scene.
-    fs.writeFileSync("series.json", JSON.stringify({ narration: "storyteller" }));
-    const told = lint({ durationSec: 8, scenes: [...scenes, scene("n1", [say("narrator", 0, "narration")]), scene("n2", [say("narrator", 0, "narration")]), scene("n3", [say("narrator", 0, "narration")])] });
-    assert.ok(!told.some((w) => w.includes("dialogue lines") || w.includes("more than two scenes")));
-  } finally {
-    process.chdir(home);
-  }
-  for (const expected of ["speech covers", "words per second", "5 dialogue lines", "quiet: 2s without a word", "no music bed"]) {
-    assert.ok(warnings.some((w) => w.includes(expected)), `missing warning: ${expected}`);
-  }
+  const wait = scene("wait", [say("A", 0), say("B", 1.5)]);
+  assert.ok(lint({ scenes: [wait] }).some((w) => w.includes("unmarked pause")));
+  assert.deepEqual(lint({ direction: "authored", scenes: [wait, scene("quiet", [])] }), []);
+  assert.deepEqual(lint({ scenes: [{ ...wait, ambience: "room tone" }] }), []);
+  wait.lines[1].hold = true;
+  assert.deepEqual(lint({ scenes: [wait] }), []);
   const muted = lint({ durationSec: 2, music: { prompt: "lofi" }, scenes: [{ ...scene("beat", []), music: false }] });
   const popped = lint({ durationSec: 2, scenes: [{ ...scene("pop", [say("A", 0)]), events: [{ type: "numberPop", value: "3", atSec: 0.2, durationSec: 0.6 }] }] });
   assert.ok(popped.some((w) => w.includes("numberPop over a spoken line")));
@@ -450,7 +490,7 @@ test("captions come in chunks of at most two words that keep each word's timing"
   assert.ok(chunks[0].words.every((w, i, a) => i === 0 || w.start >= a[i - 1].end - 1e-9));
 });
 
-test("a hook told in voiced thoughts, continued by a close-up of the same set, raises no hook warnings", async () => {
+test("a visual opening and a return to the same setting do not require narration", async () => {
   const { lint } = await import("../scripts/session.mjs");
   const thought = { lineType: "thought", speakerId: "A", text: "Heute bin ich gestorben.", atSec: 0.1, durationSec: 1.5 };
   const scene = (id, extra) => ({ id, durationSec: 2, environmentId: "Room", timeOfDay: "night", perspective: "present", lines: [thought], sfx: [], events: [], ...extra });
@@ -458,28 +498,36 @@ test("a hook told in voiced thoughts, continued by a close-up of the same set, r
   const warnings = lint({ durationSec: 6, scenes: [hook, scene("clock"), scene("street", { environmentId: "Street" })] });
   assert.ok(!warnings.some((w) => w.includes("spoken promise") || w.includes("reuse a later shot")), warnings.join("\n"));
   const silent = lint({ durationSec: 6, scenes: [{ ...hook, lines: [] }, scene("street", { environmentId: "Street" }), scene("back")] });
-  assert.ok(silent.some((w) => w.includes("spoken promise")) && silent.some((w) => w.includes("reuse a later shot")));
+  assert.deepEqual(silent, []);
 });
 
-test("the retention gates block slow, dark-door, recap-first plans and accept the creator's waivers", async () => {
-  const { gate } = await import("../scripts/session.mjs");
+test("lock permits a quiet single location but respects standalone continuity and creator limits", async () => {
+  const { gate, lint } = await import("../scripts/session.mjs");
   const home = process.cwd();
   process.chdir(fs.mkdtempSync(path.join(os.tmpdir(), "gate-")));
   const say = (text, atSec = 0, durationSec = 1.8) => ({ lineType: "narration", speakerId: "narrator", text, atSec, durationSec });
   const scene = (id, environmentId, lines, events = []) => ({ id, environmentId, durationSec: 4, perspective: "present", lines, sfx: [], events });
   try {
     fs.writeFileSync("series.json", JSON.stringify({ narration: "storyteller" }));
-    const slow = { durationSec: 64, characters: [{ id: "Brueckner", name: "Herr Brückner" }], scenes: [
+    const slow = { durationSec: 80, characters: [{ id: "Brueckner", name: "Herr Brückner" }], scenes: [
       scene("hook", "Door", [say("Wer laut ist, ist dran.")]),
       scene("vote", "Door", [say("Ihr habt gewählt.")], [{ type: "choice", atSec: 0, value: { winner: "right" } }]),
       scene("more", "Door", [say("Brückner wartet.")]),
-      ...Array.from({ length: 13 }, (_, i) => scene(`s${i}`, i % 2 ? "Door" : "Hall", [say("Ja.")])),
+      ...Array.from({ length: 17 }, (_, i) => scene(`s${i}`, i % 2 ? "Door" : "Hall", [say("Ja.")])),
     ] };
     const keys = gate(slow).map((e) => e.key);
-    for (const expected of ["runtime", "wordsPerSec", "speechShare", "pace", "sameSet", "sets", "voteCard", "hookYou"]) assert.ok(keys.includes(expected), `missing gate: ${expected}`);
-    const named = gate({ durationSec: 4, characters: [{ id: "Brueckner", name: "Herr Brückner" }], scenes: [scene("hook", "Door", [say("Du hörst Herr Brückner klopfen.")])] });
-    assert.ok(named.some((e) => e.key === "hookLore"));
-    fs.writeFileSync("series.json", JSON.stringify({ narration: "storyteller", waivers: { runtime: "creator wants 64s for monetisation" } }));
+    assert.ok(!keys.includes("runtime"), "a long story needs no runtime waiver by default");
+    assert.ok(!lint(slow).some((w) => w.startsWith("runtime ")));
+    assert.ok(keys.length && keys.every((key) => key === "standalone"));
+    const quiet = { durationSec: 120, scenes: Array.from({ length: 3 }, (_, i) =>
+      ({ ...scene(`s${i}`, "Door", i ? [say("Brückner wartet.", 3)] : []), durationSec: 40 })) };
+    assert.deepEqual(gate(quiet), []);
+    assert.deepEqual(lint(quiet), []);
+    fs.writeFileSync("series.json", JSON.stringify({ format: "serial" }));
+    assert.deepEqual(gate(slow), []);
+    fs.writeFileSync("series.json", JSON.stringify({ narration: "storyteller", maxRuntimeSec: 45 }));
+    assert.ok(gate(slow).some((e) => e.key === "runtime"), "honor the creator's explicit limit");
+    fs.writeFileSync("series.json", JSON.stringify({ narration: "storyteller", maxRuntimeSec: 45, waivers: { runtime: "creator wants the longer cut" } }));
     assert.ok(!gate(slow).some((e) => e.key === "runtime"), "a creator waiver lifts the gate");
   } finally {
     process.chdir(home);

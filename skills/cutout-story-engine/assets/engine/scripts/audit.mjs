@@ -7,7 +7,7 @@
  *   node scripts/audit.mjs out/episode-2/episode_2.mp4 [--out sessions/episode-2/audit.json]
  *   node scripts/audit.mjs out/environments/Hallway.png   # a set still: brightness and colour only
  *
- * Exit code 1 when a threshold is missed. Report findings; only the creator can approve another pass.
+ * --authored reports the reference thresholds as notes. An unreadable picture still fails.
  */
 import fs from "node:fs";
 import { spawnSync, execFileSync } from "node:child_process";
@@ -31,19 +31,31 @@ export function lufs(file) {
   return Number(log.slice(log.lastIndexOf("Summary")).match(/I:\s+(-?[0-9.]+)/)?.[1]);
 }
 
-export function auditStill(file) {
+function pictureChecks(stats, checks, authored) {
+  const high = values(stats, "lavfi.signalstats.YMAX");
+  const low = values(stats, "lavfi.signalstats.YMIN");
+  const decoded = high.length > 0 && low.length === high.length && high.some((y, i) => y > low[i]);
+  return [
+    { key: "picture", ok: decoded, value: decoded ? "decoded" : "missing or flat", want: "decoded frames with luma detail" },
+    ...checks.map((c) => authored ? { ...c, soft: true } : c),
+  ];
+}
+
+export function auditStill(file, { authored = false } = {}) {
   const log = ff(file, ["-vf", "signalstats,metadata=mode=print"]);
   const y = mean(values(log, "lavfi.signalstats.YAVG"));
   const sat = mean(values(log, "lavfi.signalstats.SATAVG"));
-  const checks = [
-    { key: "brightness", ok: y >= AUDIT.stillBrightness, value: Math.round(y), want: `>= ${AUDIT.stillBrightness} (night sets too: draw night as lit blue, not black)` },
+  const checks = pictureChecks(log, [
+    { key: "brightness", ok: y >= AUDIT.stillBrightness, value: Math.round(y), want: `>= ${AUDIT.stillBrightness}` },
     { key: "saturation", ok: sat >= AUDIT.saturation, value: Math.round(sat * 10) / 10, want: `>= ${AUDIT.saturation}` },
-  ];
-  return { file, checks, ok: checks.every((c) => c.ok) };
+  ], authored);
+  return { file, checks, ok: checks.every((c) => c.ok || c.soft) };
 }
 
-export function auditVideo(file) {
-  const duration = Number(execFileSync("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", file], { encoding: "utf8" }).trim());
+export function auditVideo(file, { authored = false } = {}) {
+  const probe = JSON.parse(execFileSync("ffprobe", ["-v", "error", "-show_entries", "format=duration:stream=codec_type", "-of", "json", file], { encoding: "utf8" }));
+  const duration = Number(probe.format.duration);
+  if (!(duration > 0)) throw new Error(`Invalid video duration: ${file}`);
   const stats = ff(file, ["-an", "-vf", "fps=2,signalstats,metadata=mode=print"]);
   const ys = values(stats, "lavfi.signalstats.YAVG");
   const sats = values(stats, "lavfi.signalstats.SATAVG");
@@ -53,10 +65,11 @@ export function auditVideo(file) {
   ys.forEach((y, i) => { run = y < AUDIT.darkY ? run + 1 : 0; if (run > longest) { longest = run; longestAt = (i - run + 1) / 2; } });
   const darkShare = ys.filter((y) => y < AUDIT.darkY).length / Math.max(1, ys.length);
   const changes = (ff(file, ["-an", "-vf", "select='gt(scene,0.25)',showinfo"]).match(/pts_time:/g) ?? []).length;
-  const silences = [...ff(file, ["-vn", "-af", "silencedetect=n=-45dB:d=" + AUDIT.silenceSec]).matchAll(/silence_end: ([0-9.]+) \| silence_duration: ([0-9.]+)/g)]
+  const audio = ff(file, ["-vn", "-af", "silencedetect=n=-45dB:d=" + AUDIT.silenceSec]);
+  const silences = [...audio.matchAll(/silence_end: ([0-9.]+) \| silence_duration: ([0-9.]+)/g)]
     .map((m) => ({ at: Number(m[1]) - Number(m[2]), sec: Number(m[2]) }))
     .filter((s) => s.at + s.sec < duration - 0.3);
-  const checks = [
+  const checks = pictureChecks(stats, [
     { key: "brightness", ok: mean(ys) >= AUDIT.brightness, value: Math.round(mean(ys)), want: `>= ${AUDIT.brightness} (references 110-130)` },
     { key: "openingBrightness", ok: opening >= AUDIT.openingBrightness, value: Math.round(opening), want: `>= ${AUDIT.openingBrightness} in the first 2s` },
     { key: "darkRun", ok: longest / 2 <= AUDIT.darkRunSec, value: `${longest / 2}s at ${longestAt}s`, want: `dark (Y < ${AUDIT.darkY}) at most ${AUDIT.darkRunSec}s in a row` },
@@ -64,15 +77,17 @@ export function auditVideo(file) {
     { key: "saturation", ok: mean(sats) >= AUDIT.saturation, value: Math.round(mean(sats) * 10) / 10, want: `>= ${AUDIT.saturation} (references 14-34)` },
     { key: "changes", soft: true, ok: (changes / duration) * 10 >= AUDIT.changesPer10, value: Math.round((changes / duration) * 100) / 10, want: `>= ${AUDIT.changesPer10} visible changes per 10s (references 3-6; reported only)` },
     { key: "silence", ok: !silences.length, value: silences.length ? silences.map((s) => `${s.sec.toFixed(1)}s at ${s.at.toFixed(1)}s`).join(", ") : "none", want: `no silence over ${AUDIT.silenceSec}s` },
-  ];
+  ], authored);
+  const hasAudio = probe.streams.some((stream) => stream.codec_type === "audio");
+  checks.push({ key: "audio", ok: hasAudio, value: hasAudio ? "present" : "missing", want: "audio stream" });
   // Per-second brightness, so a fix can find the dark stretch.
   const perSecond = ys.filter((_, i) => i % 2 === 0).map(Math.round);
   return { file, duration, checks, perSecond, ok: checks.every((c) => c.ok || c.soft) };
 }
 
 export function report(result) {
-  const lines = result.checks.map((c) => `${c.ok ? "ok  " : c.soft ? "low " : "FAIL"} ${c.key}: ${c.value} (want ${c.want})`);
-  return `[audit] ${result.file}\n${lines.join("\n")}${result.ok ? "\n[audit] passed" : "\n[audit] Baseline missed. Report the findings; ask before another render or audio generation."}`;
+  const lines = result.checks.map((c) => `${c.ok ? "ok  " : c.soft ? "note" : "FAIL"} ${c.key}: ${c.value} (${c.soft ? "reference" : "want"} ${c.want})`);
+  return `[audit] ${result.file}\n${lines.join("\n")}${result.ok ? "\n[audit] Technical checks passed; review picture and sound in context." : "\n[audit] Check failed. Report the findings; ask before another render or audio generation."}`;
 }
 
 if (isMain(import.meta.url)) {
@@ -80,12 +95,15 @@ if (isMain(import.meta.url)) {
   const outAt = args.indexOf("--out");
   const out = outAt >= 0 ? args[outAt + 1] : undefined;
   let file = args.find((a, i) => !a.startsWith("--") && args[i - 1] !== "--out");
+  let authored = args.includes("--authored");
   if (!file) {
     const latest = Math.max(0, ...fs.readdirSync("sessions").map((d) => Number(d.match(/^episode-(\d+)$/)?.[1] ?? 0)));
     file = `out/episode-${latest}/episode_${latest}.mp4`;
+    const plan = `sessions/episode-${latest}/plan.json`;
+    if (fs.existsSync(plan)) authored ||= JSON.parse(fs.readFileSync(plan, "utf8")).direction === "authored";
   }
   if (!fs.existsSync(file)) { console.error(`[audit] missing ${file}`); process.exit(1); }
-  const result = /\.(png|jpe?g)$/i.test(file) ? auditStill(file) : auditVideo(file);
+  const result = /\.(png|jpe?g)$/i.test(file) ? auditStill(file, { authored }) : auditVideo(file, { authored });
   console.log(report(result));
   if (out) fs.writeFileSync(out, `${JSON.stringify(result, null, 2)}\n`);
   if (!result.ok) process.exitCode = 1;

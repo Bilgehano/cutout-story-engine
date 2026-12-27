@@ -1,7 +1,36 @@
+import { isDeepStrictEqual } from "node:util";
+
+// v3 has no neighbouring-text hints. Keep a continuous delivery in one aligned take
+// only when no cue, pause or performance change depends on the split.
+export function continuousTakes(scene) {
+  const lines = [];
+  const cues = [...scene.events, ...scene.sfx];
+  const delivery = ({ text, atSec, durationSec, hold, ...settings }) => settings;
+  for (const line of scene.lines) {
+    const prev = lines.at(-1);
+    if (prev && !line.hold && Math.abs(prev.atSec + prev.durationSec - line.atSec) < 1e-6 &&
+        isDeepStrictEqual(delivery(prev), delivery(line)) &&
+        !cues.some((c) => c.atSec > prev.atSec && c.atSec < line.atSec + line.durationSec)) {
+      prev.text += ` ${line.text}`;
+      prev.durationSec += line.durationSec;
+    } else lines.push({ ...line });
+  }
+  return lines;
+}
+
+// The levelled effect is slightly louder than speech at unity gain. Leave the
+// foreground to the voice unless the plan explicitly mixes this cue.
+export function effectVolume(cue, segments) {
+  if (cue.volume !== undefined) return cue.volume;
+  const overlaps = segments.some((line) => line.startFrame < cue.startFrame + cue.durationInFrames &&
+    cue.startFrame < line.startFrame + line.durationInFrames);
+  return overlaps ? 0.35 : 0.85;
+}
+
 export function speechRequest(lines, index, voiceId, modelId, languageCode) {
   const line = lines[index];
-  // Neighbouring spoken turns are continuity hints, never part of the rendered line.
-  const adjacent = (other) => other?.lineType === line.lineType &&
+  // Eleven v3 rejects both neighbouring-text continuity hints.
+  const adjacent = (other) => modelId !== "eleven_v3" && other?.lineType === line.lineType &&
     (line.lineType === "dialogue" || other.speakerId === line.speakerId);
   const before = lines[index - 1];
   const after = lines[index + 1];
@@ -104,7 +133,7 @@ const READ_CARDS = new Set(["endCard", "choice"]);
  * Fits a scene to its recorded speech. Every cue that starts at or after the end of a resized slot
  * moves by the same amount, so reactions, sound effects and camera moves keep their spacing.
  */
-export function fitScene(scene, spoken, changes = [], { tail = MAX_TAIL } = {}) {
+export function fitScene(scene, spoken, changes = [], { tail, authored = false } = {}) {
   const fitted = structuredClone(scene);
   const cues = () => [...fitted.lines, ...(fitted.sfx ?? []), ...(fitted.events ?? [])];
   fitted.lines.forEach((line, index) => {
@@ -113,7 +142,8 @@ export function fitScene(scene, spoken, changes = [], { tail = MAX_TAIL } = {}) 
     const take = Math.ceil(spoken[index] * FPS) / FPS;
     let delta = 0;
     if (take > line.durationSec + 1e-9) delta = take + FIT_PAD - line.durationSec;
-    else if (line.durationSec - take > FIT_SLACK) delta = -(line.durationSec - take - FIT_PAD);
+    else if (!authored && !fitted.lines[index + 1]?.hold && !(scene.holdEnd && index === fitted.lines.length - 1)
+        && line.durationSec - take > FIT_SLACK) delta = -(line.durationSec - take - FIT_PAD);
     delta = round(delta);
     if (!delta) return;
     const end = line.atSec + line.durationSec;
@@ -122,7 +152,7 @@ export function fitScene(scene, spoken, changes = [], { tail = MAX_TAIL } = {}) 
     fitted.durationSec = round(Math.max(1, fitted.durationSec + delta));
     changes.push({ scene: scene.id, line: index + 1, text: line.text, seconds: delta });
   });
-  tightenScene(scene, fitted, cues, changes);
+  if (!authored) tightenScene(scene, fitted, cues, changes);
   const plannedEnd = scene.durationSec;
   // Events planned to last until the scene end (a held prop, a title, running in place) follow the new end,
   // so they neither cut off early nor hold a tightened scene at its old length. Cards the viewer has to read
@@ -136,7 +166,8 @@ export function fitScene(scene, spoken, changes = [], { tail = MAX_TAIL } = {}) 
   // A cue that ran past the old end (for example a camera move) still has to fit inside the scene.
   for (const cue of others) fitted.durationSec = Math.max(fitted.durationSec, round(cue.atSec + (cue.durationSec ?? 0)));
   // With speech, the scene ends a breath after its last line or cue instead of holding silence.
-  if (fitted.lines.length && !scene.holdEnd) {
+  if (fitted.lines.length && !scene.holdEnd && (!authored || tail !== undefined)) {
+    tail ??= MAX_TAIL;
     const last = Math.max(...others.map((cue) => round(cue.atSec + (cue.durationSec ?? 0))));
     if (fitted.durationSec - last > tail + 1e-6) {
       changes.push({ scene: scene.id, tail: true, seconds: round(last + tail - fitted.durationSec) });
@@ -154,7 +185,7 @@ export function fitScene(scene, spoken, changes = [], { tail = MAX_TAIL } = {}) 
 function tightenScene(scene, fitted, cues, changes) {
   const lines = [...fitted.lines].sort((a, b) => a.atSec - b.atSec);
   const fills = (from, to) => [...(fitted.sfx ?? []), ...(fitted.events ?? [])]
-    .some((c) => c.type !== "camera" && c.atSec >= from - 0.05 && c.atSec < to - 1e-6);
+    .some((c) => c.type !== "camera" && c.atSec + c.durationSec > from && c.atSec < to - 1e-6);
   const shift = (from, delta) => {
     for (const cue of cues()) if (cue.atSec >= from - 1e-6) cue.atSec = round(Math.max(0, cue.atSec + delta));
     fitted.durationSec = round(Math.max(1, fitted.durationSec + delta));

@@ -7,6 +7,11 @@
   "openingHook": "Two steps stop outside a locked door. Mara has the only key.",
   "closingHook": "The door opens anyway. Whoever is behind it knows the lock.",
   "modelId": "eleven_v4",
+  "direction": "authored",
+  "screenplay": [{
+    "passage": "Mara waits with the only key pinned to her lapel. Two heels click beyond the locked door. On the missing third step she looks at the handle. Mara thinks, 'Who else knows?' The door eases open, just wide enough to see the dark gap.",
+    "shots": ["wait"]
+  }],
   "durationSec": 5,
   "languageCode": "en",
   "narratorVoiceId": "EXAMPLE_STORYTELLER",

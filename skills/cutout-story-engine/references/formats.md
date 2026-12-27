@@ -2,11 +2,11 @@
 
 Measured 2026-12-19 with vidIQ (`/research`). German captions, posted after 2026-09-01, audience Germany 14-25. Sources: three outlier searches (concept, format, hook), five second-by-second breakdowns of the closest outliers (30-130x their creator's median), and the four creator references in `benchmark.md`. Every pattern below appeared in at least two of them. When a finding is older than three months, re-check it before relying on it.
 
-`/create` picks one entry from each table (hook family, escalation engine, ending), names them in `brief.md`, and builds the beat list on them.
+These are observations from a comedy-heavy sample. Borrow only what supports the chosen genre and ending; the Library's matching style and the creator's brief take priority.
 
-## 1. Milestones (second by second)
+## 1. Observed milestones in the sample
 
-| Time | What must be on screen and in the ear |
+| Time | What the sampled videos showed and sounded like |
 | --- | --- |
 | 0-0.3 s | The situation is already in motion on a body or face (a POV from inside the fridge, parents in the doorway, a face leaning in). The voice and the beat start together. |
 | 0-2 s | First sentence = the hook family below, 4-10 words. The same words, or their 2-6 word core, sit as a caps headline at the top ("WENN DU LESH BIST UND PAPA AUCH"). |
@@ -15,7 +15,7 @@ Measured 2026-12-19 with vidIQ (`/research`). German captions, posted after 2026
 | about 75% | The peak: the most absurd or most public image (the house blinks like an airport, the cheese goes to the moon, three years in prison). |
 | last 5-10 s | The ending type below, cut hard on the last word. |
 
-Runtime 40-66 s (outliers 28-71 s). The narrator speaks 2.8-3.3 words per second, so 160-200 words per minute.
+The sample ran 40-66 s (outliers 28-71 s). These timings describe the sample, not a target for new stories. The narrator speaks 2.8-3.3 words per second, so 160-200 words per minute.
 
 ## 2. Hook families (first sentence)
 

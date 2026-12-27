@@ -1,8 +1,16 @@
 # Screenwriting: the writer's room pass
 
-`/create` runs this pass in step 3, before any timing or `plan.json`. The playbook (`storytelling.md`) decides how an episode holds a viewer; this file decides whether the story is any good: who wants what, what stands in the way, what the viewer knows when, and whether every line earns its place. It is written for 45-95 second vertical episodes, where a feature film's craft has to fit into 15-25 beats.
+`/create` step 2 uses this pass before style selection, casting or timing. The same dramatic choices must survive either renderer. Keep working notes for `brief.md` under `## Writer's room` once the project exists.
 
-Work in this order. Each step writes one short block into `brief.md` under `## Writer's room`, so a later revision can see why the story is built this way.
+## Standalone: build a story that ends here
+
+Start from the human conflict, even if the premise is a striking visual. What does this particular person want to protect? What do they believe will work, and why would a reasonable person in their position believe it? Give them a reason to act instead of simply leaving. Give the opposing person, force or circumstance a consistent way of pushing back.
+
+Privately try two different ways the protagonist could respond to the same pressure. Follow each to its cost. Prefer the path whose ending depends most on this person's earlier behaviour. If the creator supplied an ending, compare two routes to it instead. Preserve the chosen premise; show one story, not the discarded alternatives.
+
+Make the decisive action change something that cannot simply be reset. Let an early detail acquire a different meaning through that action. If the same ending happens with the protagonist removed, strengthen their involvement. If the solution arrives through a new fact at the end, plant the evidence earlier. A short, simple premise can sustain a difficult decision; avoid unrelated complications.
+
+**Example of the difference:** "A woman finds a letter and discovers her brother lied" is a reveal, not the whole incident. She has spent years returning his letters unopened. Today she needs his signature to sell their mother's house. She opens one to find the signed form, dated before she first accused him of refusing. Now she must decide what to tell the family at the sale. The signature changes both the external problem and her responsibility for it. Finish the decision on screen.
 
 ## 1. Series engine (new series only)
 
@@ -15,7 +23,7 @@ A series is a machine that produces a new conflict every episode. Before the fir
 
 ## 2. Genre: hit the beats the audience expects
 
-Pick a primary genre and mix in one or two more. Each genre promises the viewer a specific experience; missing its beats feels generic even when the craft is fine.
+Pick a primary genre. Mix in another only when the brief calls for it. Test the ending against the primary promise.
 
 | Genre | The promise | Beats a short episode must hit | Fails when |
 | --- | --- | --- | --- |
@@ -28,13 +36,13 @@ Pick a primary genre and mix in one or two more. Each genre promises the viewer 
 
 **Horror in particular:**
 
-- **The monster is a double.** It embodies a fear or a desire of the protagonist (a neighbour obsessed with silence threatens the one who lives in silence). Say in one sentence which fear or desire it mirrors; if you cannot, the monster only startles.
+- **Make the threat personal.** Explain why this danger exploits the protagonist's particular habit, need or protection. A double is one possibility, not the default monster.
 - **Dread beats shock.** What we almost see is scarier than what we see. Hold back the last piece for the payoff in a standalone story or the cliffhanger in a serial.
 
 ## 3. Episode spine
 
 - **The want this episode:** concrete, small and now ("keep the door shut until the light comes back"), not the season goal.
-- **Stakes said aloud once,** in the narrator's words, early.
+- **Establish stakes** through a concrete loss the viewer can anticipate.
 - **Each scene changes a value.** Safe becomes unsafe, hope becomes doubt. A scene that ends where it began is cut or merged.
 - **Enter late, leave early.** Start a scene at its last possible moment and cut as soon as the change lands.
 - **Escalate by tactic, not repetition.** When a character pushes the same want again, it uses a new tactic (polite, then flattering, then begging, then demanding). Two lines with the same tactic become one.
@@ -42,9 +50,9 @@ Pick a primary genre and mix in one or two more. Each genre promises the viewer 
 
 ## 4. Suspense and information control
 
-Suspense needs the viewer to know enough to fear, and a clock. Before writing lines, decide for every beat what the viewer learns, what is withheld, and whether they are being misled.
+For suspense, decide what the viewer knows that the character does not, or vice versa. Track what each learns and what can still be done about it. Use a clock only if the situation has a real deadline.
 
-**The suspicion ladder.** Anything uncanny climbs step by step, one beat and one image per step, never skipping:
+**The suspicion ladder.** When ordinary life turns uncanny, one possible progression is:
 
 1. normal, a little annoying;
 2. one odd detail;
@@ -52,7 +60,7 @@ Suspense needs the viewer to know enough to fear, and a clock. Before writing li
 4. a threat;
 5. a partial reveal.
 
-For example: "Three in the morning, and he's complaining again?", then "Wait, why does he look so strange?", then "His eyes. Something's off. And he's shaking." Each step is a close-up that proves the line.
+Let an image or a sound carry a discovery without a matching sentence. If the audience knows first, give them time to anticipate the character's response.
 
 **Half-hidden reveals.** Show a transformation or a monster through:
 
@@ -73,9 +81,7 @@ The camera may come close, but never shows the full thing in light until the pay
 
 ## 6. The narrator's voice
 
-- **The narrator is a person in the room, not a rulebook.** They have an attitude: sarcastic about the everyday first, then curious, then scared. That shift is the tension curve the viewer hears.
-- **Humour comes from the attitude,** not from jokes: a dry comparison, an annoyed question, understatement in the middle of danger.
-- **Short sentences,** 3-8 words, one per picture.
+- **The narrator has a viewpoint.** Map what they believe before and after the discovery. Let the shift change phrasing, breath and emphasis. Use humour only when it belongs to that voice and genre.
 - **Second person** (storyteller mode, `storytelling.md` section 5) makes the viewer the protagonist; first person makes the protagonist a friend telling a story. Pick one per series.
 
 ## 7. Dialogue
@@ -83,8 +89,7 @@ The camera may come close, but never shows the full thing in light until the pay
 - **Every line is an action.** The speaker tries to get something: persuade, threaten, plead, deflect. Write the action next to the line in `intent` ("flatters to get in").
 - **Subtext.** What they say is not what they want: "It's so quiet at yours" means "let me in". On-the-nose lines ("I want to come in and hurt you") kill tension.
 - **One voice per character.** Vocabulary, sentence length and rhythm differ. Cover-the-names test: cover the speaker names; each line should still tell who speaks.
-- **Short punches.** At most 8 words per dialogue line in short form; one take per thought.
-- **The last words carry the turn.** A monster or villain voice changes on the final words of a line, never on the whole speech.
+- **One take per thought.** Let the listener's reaction determine the break. A voice change should reveal something the listener can act on.
 
 ## 8. Setups and payoffs
 
@@ -98,14 +103,22 @@ Read the script top to bottom twice and fix what fails:
 
 1. **Ears only:** does it make sense with eyes closed? Is every reveal heard: a line, a sound or a silence?
 2. **Eyes only:** does it make sense muted? Is every reveal seen?
-3. **Want and stakes:** is the protagonist's want clear in the first 10 seconds, and the stakes said aloud?
-4. **Scene changes:** does every scene change a value, and does the pressure only rise?
-5. **The ladder:** does the suspicion ladder climb without skipping a step?
+3. **Want and stakes:** can a newcomer tell what the protagonist wants and could lose before the decisive choice?
+4. **Scene changes:** can you explain why this character reacts now and how it causes the next beat?
+5. **Suspense:** when relevant, does suspicion grow through evidence the viewer can recognize?
 6. **Spoilers:** does any line spoil a twist or state a conclusion?
 7. **Voices:** do the voices pass the cover-the-names test?
 8. **Tactics:** is any tactic repeated, and can two lines merge?
-9. **Choice:** does the ending choice cost something either way?
+9. **Ending:** does the payoff follow from an earlier choice or clue?
 10. **Seeds:** are the seeds planted and listed?
+
+## Complete screenplay
+
+Write the film from opening to last image in continuous, untimed passages. Include the location and who is present when that changes, the action we can see or hear, each spoken line with its speaker, and the response it produces. Distinguish private thought, spoken dialogue and narration. A passage may span several shots, contain a conversation or have no words. Keep technical cues, asset IDs, prompts and time estimates out of the prose.
+
+For a standalone, use **Standalone** above instead of section 1. For a serial, check continuity and resolve this episode's incident. In both, apply the relevant craft sections and run the table read in section 9 on the actual text. Check the selected hook against the finished ending before presenting it.
+
+**Cold read:** set aside the writer's notes. Retell what happened using only the screenplay. Which earlier action made the ending possible? Where did the character learn enough to take it? What changed for them afterwards? If an answer exists only in the notes, put it into the film. Remove one essential setup mentally: if its payoff still works unchanged, either the setup is redundant or the payoff needs a stronger connection. Repair the weakest link, then read the changed sequence again.
 
 ## 10. Deeper craft (optional)
 

@@ -1,6 +1,6 @@
 ---
 name: cutout-story-engine
-description: Make vertical animated shorts using React/SVG in 2D or Code to Video (C++) in 3D. Use for cutout-story-engine Studio setup or upgrades, choosing a series or standalone project, reusing library assets, studying Reels, TikToks, Shorts or uploaded clips for 2D and 3D styles, researching trends, pitching stories, writing or comparing viral hooks for youth Shorts, Reels and TikTok, planning or revising an episode, choosing a cpp-3d-styles look, rendering a locked script, reviewing or accepting a render, archiving a script, analysing posted results, or resuming a video workflow ("what's next?"). Supports Studio and legacy .cutout-engine.json projects.
+description: Make vertical animated shorts using React/SVG in 2D or Code to Video (C++) in 3D. Use for cutout-story-engine Studio setup or upgrades, choosing a series or standalone project, reusing library assets, studying Reels, TikToks, Shorts or uploaded clips for 2D and 3D styles, researching trends, pitching stories, writing standalone or serial screenplays, comparing hooks for Shorts, Reels and TikTok, planning or revising an episode, choosing a cpp-3d-styles look, rendering a locked script, reviewing or accepting a render, archiving a script, analysing posted results, or resuming a video workflow ("what's next?"). Supports Studio and legacy .cutout-engine.json projects.
 license: MIT
 ---
 
@@ -40,7 +40,8 @@ Finish every authorized step, including checks and local saves, before handing b
 | --- | --- |
 | Setup complete | Ask whether to explore ideas or start from a brief. |
 | Pitches ready | Ask which numbered idea to script. Carry the choice straight into `/create`. |
-| Script presented | Ask to approve this version and proceed to `/video` or revise it. Identify any paid audio separately. |
+| Untimed screenplay ready | Show the complete incident before the look choice. Respect writing-only scope. Continue with `/create` step 3, not production. |
+| Locked shooting script presented | Ask to approve this version and proceed to `/video` or revise it. Identify any paid audio separately. |
 | Stills checked, production not yet approved | Ask for one render and separate permission for any new paid audio. Skip permission already granted for this version. |
 | Render complete | Continue directly into local `/review` on this MP4. Show it with the verdict and ask whether to accept and archive it or request changes. |
 | Export explicitly accepted | Finish `/review` steps 3-4 together: continuity, archive, share kit and results template. Verify and report the saved paths and counts. |
@@ -79,14 +80,14 @@ Finish every authorized step, including checks and local saves, before handing b
 
 **Local review by default.** Only use Gemini when the creator explicitly requests it for the specified media and agrees to send it to Google. An existing key is not consent. Optional analysis never blocks the normal workflow or authorizes a revision.
 
-## Automatic direction (`scripts/direct.mjs`)
+## Direction (`scripts/direct.mjs`)
 
-The SVG engine applies these before lint and render:
+New plans use `direction: "authored"`: keep the written cuts, camera, pauses and sound cues. Plan movement explicitly. Automatic sounds are opt-in. Legacy SVG plans without `direction` and plans using `"automatic"` keep these transition and camera defaults:
 
 - **Series intro:** `series.json` `intro.scenes` open every episode; the plan sets `"intro": false` to skip it.
 - **Transitions:** a scene planned as `cut` that changes set gets `whip` plus a whoosh; one with a time `label` gets `flash`. `hardCut` keeps a deliberate hard cut. Same-set cuts stay cuts.
 - **Camera:** a scene with two or more characters and no planned `camera` event glides to each new speaker (face shot, 0.35s); any other scene without camera moves gets a slow 4% push-in, so no shot is static. Plan any camera event to direct the scene yourself.
-- **Intro position:** `introAfter: "<scene id>"` puts the series intro after that scene (usually the hook), so the episode can open on a bright close-up.
+- **Intro position:** `introAfter: "<scene id>"` puts the series intro after that scene (usually the hook).
 - **Event sounds:** an event's `sfx` (`{ prompt, volume?, durationSec? }`) starts with the event and moves with it when timing is fitted. Use it for every sound that belongs to something visible (writing, a door, a slam).
 - **Delivery:** lines carry `intensity` 1 (everyday, default), 2 or 3; whisper, shout or crying tags need 3 or lint warns. `produce` warns when a take is more than 4 dB louder or quieter than the speaker's usual level.
 
@@ -94,7 +95,7 @@ Revisions edit the plan in place: `npm run session -- set <path> <json>`, `inser
 
 ## Effects pack
 
-Picture effects: `shake`, `punchZoom`, `freeze` (with desaturation and glitch), `particles` (confetti, coins, leaves), `speedLines`. Text effects: `typewriter`, `numberPop`, `slam`, `timeCard`, `choice` (A/B ending, or a result card with `winner`), `compare` (before/after split of the same shot). Transitions into a scene: `cut`, `hardCut`, `whip`, `flash`, `blink`, `bloom` (light dissolve), `glitch`, `fadeFromBlack`, `eyesOpen`; exits: `flash`, `eyesClose`, `crtOff` (TV power-off). A tilt or snap zoom is a `camera` event. Values and behaviour: `references/sound.md`. Cuts and text pops get a sound automatically and a music bed (`series.json` `music`) runs under every episode, ducked under speech; `events[].sfx` replaces an automatic sound with a specific one. Effects are seasoning: a hook can stack three or four, a quiet scene needs none.
+Use `references/sound.md` for SVG effects, transitions, camera, music and synced sounds. Choose a cue for a specific change in what the viewer sees or hears. An unadorned cut or a held reaction can be the stronger choice.
 
 ## Shared contracts (`src/types.ts`)
 

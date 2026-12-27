@@ -1,6 +1,6 @@
 /**
- * Automatic direction applied to every locked plan before it is linted or produced, so the
- * basics of a watchable episode never depend on the planner remembering them:
+ * Direction before lint and production. Authored shots keep their framing and cuts;
+ * only automatic SVG plans get the camera and transition defaults below.
  *
  * - Series intro: `series.json` `intro.scenes` follow the hook (the first scene) in every episode unless
  *   the plan sets `intro: false`; `introAfter` names another scene, or "start" to open on the intro.
@@ -71,28 +71,29 @@ export function withIntro(plan, series) {
 
 export function direct(plan, { native = false } = {}) {
   const out = structuredClone(plan);
+  const automatic = !native && plan.direction !== "authored";
+  const autoSfx = plan.autoSfx ?? automatic;
   out.scenes.forEach((s, i) => {
     // Event sounds start with their event.
     for (const e of s.events) {
       if (!e.sfx) continue;
       const { prompt, volume, durationSec } = e.sfx;
       const length = Math.min(Math.max(0.5, durationSec ?? e.durationSec), s.durationSec - e.atSec);
+      if (plan.direction === "authored" && (length < 0.5 || length > 30 || (durationSec && length + 1e-6 < durationSec))) {
+        throw new Error(`${s.id}: leave room for the ${e.type} sound at ${e.atSec}s (0.5-30s, within the shot).`);
+      }
       if (length >= 0.5) s.sfx.push({ prompt, atSec: e.atSec, durationSec: r2(length), ...(volume !== undefined ? { volume } : {}) });
       delete e.sfx;
     }
     // Visible, audible scene changes.
     const before = out.scenes[i - 1];
-    if (!native && before && s.transition === "cut" && !before.exit) {
+    if (automatic && before && s.transition === "cut" && !before.exit) {
       if (s.label) s.transition = "flash";
-      else if (before.environmentId !== s.environmentId) {
-        s.transition = "whip";
-        if (!s.sfx.some((x) => x.atSec < 0.2 && /whoosh|swish/i.test(x.prompt))) s.sfx.push({ prompt: WHOOSH, atSec: 0, durationSec: 0.5, volume: 0.5 });
-      }
+      else if (before.environmentId !== s.environmentId) s.transition = "whip";
     }
     const hard = s.transition === "hardCut";
     if (hard) s.transition = "cut";
-    // Sound on every cut and every pop: the references never cut or pop in silence.
-    if (native ? plan.autoSfx === true : plan.autoSfx !== false) {
+    if (autoSfx) {
       const add = (kind, atSec) => {
         const free = !s.sfx.some((x) => Math.abs(x.atSec - atSec) < 0.15);
         const length = Math.min(0.5, s.durationSec - atSec);
@@ -106,7 +107,7 @@ export function direct(plan, { native = false } = {}) {
       }
     }
     for (const e of s.events) if (e.sfx === false) delete e.sfx;
-    if (native) return;
+    if (!automatic) return;
     // The camera follows the voice.
     if (s.characters.length >= 2 && !s.events.some((e) => e.type === "camera")) {
       let current = null;

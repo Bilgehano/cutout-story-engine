@@ -76,7 +76,7 @@ The findings that hold become rules, so nobody has to repeat the analysis:
 
 ## Gates and audit
 
-The baseline below is enforced, not just compared: `session -- lock` gates the plan and `npm run audit` checks every render and set still (playbook section 0). Re-run the audit on new references when the baseline is updated, and recalibrate `AUDIT` in `scripts/audit.mjs` so the references pass and the flops fail.
+The baseline below describes one sample, not a lock requirement. Compare like genres and audiences. For authored plans the audit reports style differences as notes; inspect the actual subject, reaction and mix before proposing a change.
 
 ## Baseline (viral German story shorts, 2026)
 

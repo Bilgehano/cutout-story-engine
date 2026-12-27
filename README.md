@@ -16,7 +16,7 @@ It installs into your AI agent (Claude Code, GitHub Copilot, Codex, Gemini CLI, 
 
 - **Six shared workflows**: `setup` → optional `research` → `create` → `video` → `review` → `results`.
 - **Schema-validated plans**: every episode is a locked JSON plan, checked against a JSON Schema (Ajv) and a linter for pacing (words per second, speech coverage, silent shots, missing music) before any credits are spent.
-- **Direction**: 2D plans get automatic transitions, camera moves and sound cues. In 3D the agent directs each shot in C++.
+- **Direction**: new plans use `direction: "authored"` to preserve planned cuts, pauses and sound cues. Legacy SVG plans retain automatic direction. In 3D the agent directs each shot in C++. Runtime follows the story unless `series.json` sets `maxRuntimeSec`.
 - **Deterministic, cached media pipeline**: speech, sound effects, ambience and music are cached by SHA-256, so re-renders and tempo changes cost no credits.
 - **Broadcast-style audio**: every clip is levelled to a target loudness (LUFS), music is ducked under speech, and the episode is normalised to −14 LUFS.
 - **Speech-fitted timing**: scene timing follows the recorded voice lines; lip sync runs only on dialogue, never on narration or thoughts.
@@ -119,7 +119,7 @@ Open your agent in a workspace outside the skill checkout. Use the same workspac
 
 1. **setup**: creates `Studio/`, installs the shared engine, Rhubarb and local Agent Reach, verifies ElevenLabs and sets the default storyteller. It offers vidIQ separately.
 2. **research** (optional): explores your topic and presents three original ideas. It keeps dated pitches and their sources in `research/ideas-YYYY-MM-DD.md` and supported format patterns in `research/formats.md`.
-3. **create**: say “Let's make a video” and the agent asks what you have in mind. Even “a creepy elevator” is enough. It uses the Library to draft one original story, then shows how the same moment could look in different styles. Pick a direction, describe your own or let the agent choose. Existing series keep their look. The final scene-by-scene script still comes before any media.
+3. **create**: give a premise such as “a creepy elevator”. The agent uses the Library to write one complete, untimed screenplay before offering visual styles. Pick a direction, describe your own or let the agent choose. Existing series keep their look. New authored plans store each `screenplay` passage and its ordered `shots` in `plan.json`. Lock checks coverage and order; the agent checks whether the staged actions actually tell the same story. The final shooting script still comes before any media.
 4. **video**: checks SVG artwork using stills or rehearses a short C++ shot, records audio and renders once. The delivery folders receive only the MP4 and its PNG cover. Standalone covers omit episode numbers.
 5. **review**: follows the render automatically and inspects the existing MP4, sheet and local audit. Small differences are notes. Serious issues are flagged for your decision. Only after you accept the export does the agent record continuity, collect reusable assets, archive the screenplay locally under `Studio/.engine/Library/Scripts/` and prepare the share kit and results template. Scripts stay out of the shared asset catalogue.
 6. **results**: after posting, send the TikTok Studio and Instagram insights (screenshots are fine). It compares episodes per platform against your own median and comparable genre videos you pick, reads the retention curve, and writes up to three fixes that the next **create** applies automatically.
@@ -144,7 +144,7 @@ On new installs and upgrades, **setup** runs `node scripts/setup-research.mjs` i
 
 For a new topic, the agent first considers your references and recent notes. Where useful it sends a generic topic to YouTube and public web search for Reddit and can read a YouTube caption excerpt. Ask for **offline ideas** to skip external searches. If Python or the sources are unavailable, you still get original ideas, not claims of a verified trend. Only **research** can spend vidIQ credits, after you approve the budget.
 
-[Hook Writer](skills/cutout-story-engine/references/hook-writer.md) compares five ways into the same story for youth scripts and new briefs without a specified audience. For a text-only comparison, try **"Give me two English hooks for a teen Short about a solo singer winning best duet. Keep the ending: a friend was singing through a vent."** You get two opening shots, titles and lines, the next beat and a recommendation without starting an episode.
+[Hook Writer](skills/cutout-story-engine/references/hook-writer.md) compares five ways into the same story for every new opening. For a text-only comparison, try **"Give me two English hooks for a teen Short about a solo singer winning best duet. Keep the ending: a friend was singing through a vent."** You get two opening shots, titles and lines, the next beat and a recommendation without starting an episode.
 
 ### Revisions and optional analysis
 
